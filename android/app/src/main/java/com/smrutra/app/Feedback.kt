@@ -29,20 +29,22 @@ internal class FeedbackDispatcher {
     }
 }
 
-internal class FeedbackPlayer(context: Context) : AutoCloseable {
+internal class FeedbackPlayer(context: Context, soundEnabled: Boolean) : AutoCloseable {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
-    private val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(
+    private val pool = if (soundEnabled) SoundPool.Builder().setMaxStreams(1).setAudioAttributes(
         AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-    ).build()
+    ).build() else null
     private val ready = mutableSetOf<Int>()
-    private val samples: Map<FeedbackEvent, Int>
+    private val samples: Map<Int, Int>
     private var stream = 0
 
     init {
-        pool.setOnLoadCompleteListener { _, sample, status -> if (status == 0) ready.add(sample) }
-        samples = FeedbackEvent.entries.associateWith { pool.load(context, it.sound, 1) }
+        pool?.setOnLoadCompleteListener { _, sample, status -> if (status == 0) ready.add(sample) }
+        samples = pool?.let { player ->
+            FeedbackEvent.entries.map(FeedbackEvent::sound).distinct().associateWith { player.load(context, it, 1) }
+        }.orEmpty()
     }
 
     fun play(event: FeedbackEvent, view: View, volume: Float, haptics: Boolean) {
@@ -50,16 +52,17 @@ internal class FeedbackPlayer(context: Context) : AutoCloseable {
         if (haptics && event !in setOf(FeedbackEvent.Hint, FeedbackEvent.Next, FeedbackEvent.Preview)) {
             view.performHapticFeedback(haptic(event))
         }
-        val sound = samples[event] ?: return
+        val player = pool ?: return
+        val sound = samples[event.sound] ?: return
         if (shouldPlaySound(volume, audio?.ringerMode, notifications?.currentInterruptionFilter, sound in ready)) {
-            if (stream != 0) pool.stop(stream)
-            stream = pool.play(sound, volume, volume, 1, 0, 1f)
+            if (stream != 0) player.stop(stream)
+            stream = player.play(sound, volume, volume, 1, 0, 1f)
         }
     }
 
     override fun close() {
-        pool.setOnLoadCompleteListener(null)
-        pool.release()
+        pool?.setOnLoadCompleteListener(null)
+        pool?.release()
     }
 
     private fun haptic(event: FeedbackEvent) = when (event) {

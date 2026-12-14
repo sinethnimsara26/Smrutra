@@ -545,10 +545,11 @@ internal fun SmrutraApp() {
     val controller: AppController = viewModel()
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(controller, lifecycle, view) {
+    val soundEnabled = controller.soundEnabled
+    LaunchedEffect(controller, lifecycle, view, soundEnabled) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             // A resumed screen owns its samples. Backgrounding releases them and drops pending cues.
-            val player = FeedbackPlayer(view.context)
+            val player = FeedbackPlayer(view.context, soundEnabled)
             try {
                 controller.feedback.events.collect { event ->
                     player.play(event, view, if (controller.soundEnabled) controller.soundVolume else 0f,
