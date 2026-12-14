@@ -282,7 +282,7 @@ internal class AppController(
 }
 
 @Composable
-private fun SmrutraApp() {
+internal fun SmrutraApp() {
     val controller: AppController = viewModel()
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) controller.open(uri, false)
