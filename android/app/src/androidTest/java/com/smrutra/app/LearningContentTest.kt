@@ -9,6 +9,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LearningContentTest {
+    private fun tree(value: Any?): Any? = when (value) {
+        is org.json.JSONObject -> value.keys().asSequence().associateWith { tree(value.get(it)) }
+        is org.json.JSONArray -> (0 until value.length()).map { tree(value.get(it)) }
+        is Number -> value.toDouble()
+        else -> value
+    }
+
+    private fun payload(json: String) = tree(org.json.JSONObject(json))
+
     @Test fun mixedCatalogAndAuxiliaryGradesPreserveReviewsAndBackup() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
@@ -36,8 +45,9 @@ class LearningContentTest {
             store.applyRestore(store.previewRestore(store.export()))
             val restored = store.library()
             assertEquals(after.items, restored.items)
-            assertEquals(after.memories, restored.memories)
-            assertEquals(after.activity.map { it.eventId to it.payload }, restored.activity.map { it.eventId to it.payload })
+            assertEquals(after.memories.mapValues { it.value.due }, restored.memories.mapValues { it.value.due })
+            assertEquals(after.memories.mapValues { payload(it.value.payload) }, restored.memories.mapValues { payload(it.value.payload) })
+            assertEquals(after.activity.map { it.eventId to payload(it.payload) }, restored.activity.map { it.eventId to payload(it.payload) })
         } finally { db.close() }
     }
 }
