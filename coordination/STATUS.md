@@ -22,3 +22,4 @@
 SM-EXPERIENCE-01 candidate pushed at 4bdc7523bc8f670cd7503e5c280744de9300da2c in draft PR #4, stacked on #3. Four JVM tests, four Android 14 connected tests and release vital lint passed. Device sandbox opened both bank senses and awarded 10 XP and the first-recall achievement after a Good rating. Upgrade and extended layout checks in progress.
 SM-EXPERIENCE-01 implemented at 6819ec4f8f29e6f2b3aa9026004a4439e489f1da. PR #4 ready for review. Final APK installed and verified on the phone.
 2026-12-14 — Codex claimed SM-IDENTITY-01 on work/008-brand-motion from the verified open PR #4 head 6819ec4f8f29e6f2b3aa9026004a4439e489f1da.
+SM-IDENTITY-01 delivered on work/008-brand-motion ea6b63f1871a30497590dce5bb175175c408a1af. PR #5 is ready for review and stacked on #4. 0.2.1-dev verified on the phone. Final character art remains in its separate assignment.

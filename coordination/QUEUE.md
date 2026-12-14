@@ -6,7 +6,7 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | SM-002/003/005A (SM-RAPID-01) | Codex | IMPLEMENTED; verified debug APK, PR #2 | [Full offline Android vertical slice](../prompts/codex/002-003-005a-rapid.md) | work/002-003-rapid |
 | SM-004/005B (SM-ANDROID-AUDIT-02) | Codex | IMPLEMENTED — physical critical checks passed, PR #3, manual accessibility follow-up | [Codex Android audit takeover](../prompts/codex/006-android-audit-takeover.md) | work/006-android-audit |
 | SM-005 remainder (SM-EXPERIENCE-01) | Codex | IMPLEMENTED — installed and tested 0.2.0-dev, PR #4 | [Native learning experience and progression](../prompts/codex/007-learning-experience.md) | work/007-learning-experience |
-| SM-IDENTITY-01 | Codex | READY — portrait, brand, color, multisensory feedback | [Identity and feedback sprint](../prompts/codex/008-brand-motion-feedback.md) | work/008-brand-motion |
+| SM-IDENTITY-01 | Codex | IMPLEMENTED — 0.2.1-dev installed and tested, PR #5 | [Identity and feedback sprint](../prompts/codex/008-brand-motion-feedback.md) | work/008-brand-motion |
 | SM-CAST-01 | Codex | QUEUED after identity checkpoint; art approval gate | [Jake & Rachel model pilot](../prompts/codex/009-cast-model-pilot.md) | work/009-cast-pilot |
 | SM-CAST-02 | Codex | PLANNED after user art approval | [Expression production pipeline](../docs/CHARACTER-BIBLE-PLAN.md) | TBD |
 | SM-STORY/CONTENT/SYNC | Codex | PLANNED | [Updated roadmap](../docs/ROADMAP-IDENTITY-ADDENDUM.md) | TBD |
