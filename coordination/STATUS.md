@@ -29,3 +29,4 @@ SM-CAST-01 delivered on work/009-cast-pilot b53ecd834c4fac1fee31ac1686841b62b772
 SM-CAST-01-R2 delivered at a3312af74c13c796905b0b6e4d25f94f195f7fdc in existing PR #6. Four original local reference sheets awaiting independent approval.
 2026-12-14 — User approved Rachel R-C and Jake J-D from round 2 as the lead model references.
 2026-12-14 — Codex claimed SM-CAST-02 on work/011-cast-expressions from verified PR #6 a3312af74c13c796905b0b6e4d25f94f195f7fdc.
+SM-CAST-02 first visual checkpoint reached 12 Jake and 12 Rachel poses. Draft PR #7 on work/011-cast-expressions. Local PNG masters, labeled review sheets and staged WebPs retained outside Git. Follow-up generation and final device verification in progress.
