@@ -31,3 +31,4 @@ SM-CAST-01-R2 delivered at a3312af74c13c796905b0b6e4d25f94f195f7fdc in existing 
 2026-12-14 — Codex claimed SM-CAST-02 on work/011-cast-expressions from verified PR #6 a3312af74c13c796905b0b6e4d25f94f195f7fdc.
 SM-CAST-02 first visual checkpoint reached 12 Jake and 12 Rachel poses. Draft PR #7 on work/011-cast-expressions. Local PNG masters, labeled review sheets and staged WebPs retained outside Git. Follow-up generation and final device verification in progress.
 SM-CAST-02 delivered on work/011-cast-expressions at 878dda166bab2cfb96afb6c1f94c03779258e85c, PR #7. 48 local waist-up poses ready for review and bundled in verified development APK 0.2.2-cast-dev.
+2026-12-14 — Codex claimed SM-LEARNING-02 on work/012-learning-content from verified PR #7 head 878dda166bab2cfb96afb6c1f94c03779258e85c.
