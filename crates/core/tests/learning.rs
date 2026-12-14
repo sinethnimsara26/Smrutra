@@ -109,3 +109,20 @@ fn rejects_answer_leak_bad_links_and_duplicate_options() {
             .contains("more than one")
     );
 }
+
+#[test]
+fn reports_duplicate_lemmas_without_merging_distinct_ids() {
+    let original = fixture();
+    let mut alternate = original.clone();
+    let entry = &mut alternate["entries"][0];
+    entry["id"] = json!("entry-alternate");
+    entry["language"] = json!("EN");
+    entry["form"] = json!("Impulsive");
+    let first = Content::from_json(&original.to_string()).unwrap();
+    let second = Content::from_json(&alternate.to_string()).unwrap();
+    assert!(first.duplicate_lemmas(Some(&first)).is_empty());
+    assert_eq!(
+        second.duplicate_lemmas(Some(&first)),
+        [("entry-alternate".to_owned(), "entry-impulsive".to_owned())]
+    );
+}

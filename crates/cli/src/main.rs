@@ -143,8 +143,10 @@ fn run(command: Command) -> Result<(), String> {
             preview,
         } => {
             let incoming = portable::read_token(&read(&file, portable::MAX_CONTENT)?)?;
-            let (merged, counts) = if let Some(path) = catalog {
-                load(path)?.merge(incoming.clone())?
+            let baseline = catalog.map(load).transpose()?;
+            let duplicate_lemmas = incoming.duplicate_lemmas(baseline.as_ref());
+            let (merged, counts) = if let Some(existing) = baseline {
+                existing.merge(incoming.clone())?
             } else {
                 let added = incoming.questions(false).count();
                 (
@@ -162,6 +164,7 @@ fn run(command: Command) -> Result<(), String> {
                     "senses": incoming.questions(false).count(),
                     "scenes": incoming.questions(false).filter(|q| q.learning.is_some_and(|l| l.scene.is_some())).count(),
                     "exercises": incoming.questions(false).map(|q| q.learning.map_or(0, |l| l.exercises.len())).sum::<usize>(),
+                    "duplicate_lemma_candidates": duplicate_lemmas,
                     "phone_imported": false
                 })
             );

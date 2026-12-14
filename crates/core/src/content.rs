@@ -205,6 +205,37 @@ impl Content {
         Ok(())
     }
 
+    /// Same-language, same-form entries with distinct stable IDs are review candidates.
+    pub fn duplicate_lemmas(&self, baseline: Option<&Self>) -> Vec<(String, String)> {
+        let mut index = std::collections::HashMap::<_, std::collections::BTreeSet<&str>>::new();
+        for entry in self
+            .entries
+            .iter()
+            .chain(baseline.into_iter().flat_map(|c| &c.entries))
+        {
+            let key = (
+                entry.language.to_ascii_lowercase(),
+                normalize(&entry.form, &entry.language),
+            );
+            index.entry(key).or_default().insert(&entry.id);
+        }
+        let mut matches = std::collections::BTreeSet::new();
+        for entry in &self.entries {
+            let key = (
+                entry.language.to_ascii_lowercase(),
+                normalize(&entry.form, &entry.language),
+            );
+            for &other in &index[&key] {
+                if other != entry.id {
+                    let mut pair = [entry.id.as_str(), other];
+                    pair.sort_unstable();
+                    matches.insert((pair[0].to_owned(), pair[1].to_owned()));
+                }
+            }
+        }
+        matches.into_iter().collect()
+    }
+
     pub fn author_entries(&self, item_ids: &[String]) -> Result<serde_json::Value, String> {
         if item_ids.len() > 24 {
             return Err("select at most 24 items".into());
