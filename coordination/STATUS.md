@@ -33,3 +33,4 @@ SM-CAST-02 first visual checkpoint reached 12 Jake and 12 Rachel poses. Draft PR
 SM-CAST-02 delivered on work/011-cast-expressions at 878dda166bab2cfb96afb6c1f94c03779258e85c, PR #7. 48 local waist-up poses ready for review and bundled in verified development APK 0.2.2-cast-dev.
 2026-12-14 — Codex claimed SM-LEARNING-02 on work/012-learning-content from verified PR #7 head 878dda166bab2cfb96afb6c1f94c03779258e85c.
 SM-LEARNING-02 core delivered at 0ca0e5cb42174417b7c2557761a7e41f4eb27f27, PR #8 over PR #7. 0.3.0-dev installed and Windows authoring verified.
+SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178fd0 in PR #8 with final recreation test. Installed app still matches the bf86ae0 production build because the follow-up is test-only.
