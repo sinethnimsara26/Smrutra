@@ -11,3 +11,6 @@
 | 7 | True two-way sync, optimizer, migration | replay idempotence, conflicts, corruption, restore; optional APKG importer with license audit | Codex |
 | 8 | Optional audio, offline dictionary, share inbox, polish | rights and size checks; no mandatory internet; measured device quality | Codex/AG |
 Phases may overlap when independent; keep one vertical slice usable early. Stop speculative spikes once decision evidence exists. New ideas enter FEEDBACK.md or backlog; classify must/should/later; change phase gate via ADR, retain history. No promised dates or agent-credit percentages.
+
+## Newer identity amendment
+[ROADMAP-IDENTITY-ADDENDUM.md](ROADMAP-IDENTITY-ADDENDUM.md) governs next assignments after 0.2.0-dev. Codex is sole implementation agent; prior AG references historical. Portrait-only phone focus supersedes landscape polish.

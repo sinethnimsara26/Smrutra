@@ -6,7 +6,9 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | SM-002/003/005A (SM-RAPID-01) | Codex | IMPLEMENTED; verified debug APK, PR #2 | [Full offline Android vertical slice](../prompts/codex/002-003-005a-rapid.md) | work/002-003-rapid |
 | SM-004/005B (SM-ANDROID-AUDIT-02) | Codex | IMPLEMENTED — physical critical checks passed, PR #3, manual accessibility follow-up | [Codex Android audit takeover](../prompts/codex/006-android-audit-takeover.md) | work/006-android-audit |
 | SM-005 remainder (SM-EXPERIENCE-01) | Codex | IMPLEMENTED — installed and tested 0.2.0-dev, PR #4 | [Native learning experience and progression](../prompts/codex/007-learning-experience.md) | work/007-learning-experience |
-| SM-006+ | Codex | PLANNED | Rich multilingual exercises, two-way sync, optimization, migration | TBD |
+| SM-IDENTITY-01 | Codex | READY — portrait, brand, color, multisensory feedback | [Identity and feedback sprint](../prompts/codex/008-brand-motion-feedback.md) | work/008-brand-motion |
+| SM-CAST-01/02 | ChatGPT + Codex | PLANNED | [Original anime cast and expression pipeline](../docs/CHARACTER-BIBLE-PLAN.md) | TBD |
+| SM-STORY/CONTENT/SYNC | Codex | PLANNED | [Updated roadmap](../docs/ROADMAP-IDENTITY-ADDENDUM.md) | TBD |
 SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.
 
 2026-12-14: SM-PARALLEL-QA toolkit and review completed; prioritize SM-ANDROID-AUDIT-01 before further features. PR #2 remains open at assignment publication.
@@ -14,3 +16,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-14: User reports AG subscription ended. Codex owns all remaining assignments. Preserve prior AG toolkit and QA review; SM-ANDROID-AUDIT-02 inherits full SM-ANDROID-AUDIT-01 scope. Actual toolkit remote ref at takeover d300300d6bb3f16f079d36e405cd559178270fbc (verify current ref, historical handoff SHA differs). No audit repair branch visible at takeover; check local partial work before edits.
 
 2026-12-14: User personally tested installed 0.1.1 and accepted it as a primitive prototype; next phase authorized. PR #2/#3 remain open, stack new work on audited head unless integrated with authorization. No need for another broad audit; preserve remaining manual coverage and regressions. SM-EXPERIENCE-01 prioritizes design, meaningful gameplay, durable progression and provisional character registry; final art, advanced exercises and sync later.
+
+2026-12-14: New user visual and character requirements override older landscape/monochrome direction. Current experience head 6819ec4; verify current refs before launch, don't interfere with any ongoing Codex integration. See DESIGN-DIRECTION and ROADMAP-IDENTITY-ADDENDUM.
