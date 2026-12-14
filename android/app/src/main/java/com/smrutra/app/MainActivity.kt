@@ -289,9 +289,14 @@ internal class AppController(
         feedback.send(current.eventId, outcome)
         val after = library?.progression
         if (before != null && after != null) {
-            if (after.level > before.level) feedback.send(current.eventId, FeedbackEvent.LevelUp)
-            else if (after.achievements.zip(before.achievements).any { (new, old) -> new.earned && !old.earned })
+            val unlocked = after.achievements.zip(before.achievements).firstOrNull { (new, old) -> new.earned && !old.earned }
+            if (after.level > before.level) {
+                feedback.send(current.eventId, FeedbackEvent.LevelUp)
+                notice("You reached level ${after.level}.")
+            } else if (unlocked != null) {
                 feedback.send(current.eventId, FeedbackEvent.Achievement)
+                notice("Achievement earned · ${unlocked.first.title}")
+            }
         }
     }
 

@@ -48,10 +48,8 @@ internal class FeedbackPlayer(context: Context) : AutoCloseable {
     fun play(event: FeedbackEvent, view: View, volume: Float, haptics: Boolean) {
         if (!view.hasWindowFocus()) return
         if (haptics) view.performHapticFeedback(haptic(event))
-        val permitted = audio?.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
-            notifications?.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
         val sound = samples[event] ?: return
-        if (volume > 0 && permitted && sound in ready) {
+        if (shouldPlaySound(volume, audio?.ringerMode, notifications?.currentInterruptionFilter, sound in ready)) {
             if (stream != 0) pool.stop(stream)
             stream = pool.play(sound, volume, volume, 1, 0, 1f)
         }
@@ -71,3 +69,7 @@ internal class FeedbackPlayer(context: Context) : AutoCloseable {
         FeedbackEvent.Hint, FeedbackEvent.Next -> HapticFeedbackConstants.CLOCK_TICK
     }
 }
+
+internal fun shouldPlaySound(volume: Float, ringer: Int?, interruption: Int?, loaded: Boolean): Boolean =
+    volume > 0f && loaded && ringer == AudioManager.RINGER_MODE_NORMAL &&
+        interruption == NotificationManager.INTERRUPTION_FILTER_ALL

@@ -85,7 +85,7 @@ internal fun SmrutraScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         val destinations = listOf(Page.Today to R.drawable.ic_today, Page.Library to R.drawable.ic_book,
                                 Page.Progress to R.drawable.ic_progress, Page.Settings to R.drawable.ic_settings)
-                        destinations.chunked(if (LocalConfiguration.current.screenWidthDp < 480 && LocalDensity.current.fontScale >= 1.8f) 2 else 4).forEach { row ->
+                        destinations.chunked(if (LocalConfiguration.current.screenWidthDp < 480 && LocalDensity.current.fontScale >= 1.4f) 2 else 4).forEach { row ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                                 row.forEach { (page, icon) ->
                                 TextButton(contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp), onClick = { app.navigate(page) }, enabled = !app.busy,

@@ -31,6 +31,17 @@ class FeedbackTest {
         assertEquals(3, observed.size)
     }
 
+    @Test fun soundRespectsMuteLoadStateAndDevicePreferences() {
+        val normal = android.media.AudioManager.RINGER_MODE_NORMAL
+        val all = android.app.NotificationManager.INTERRUPTION_FILTER_ALL
+        assertTrue(shouldPlaySound(.5f, normal, all, true))
+        assertFalse(shouldPlaySound(0f, normal, all, true))
+        assertFalse(shouldPlaySound(.5f, normal, all, false))
+        assertFalse(shouldPlaySound(.5f, android.media.AudioManager.RINGER_MODE_SILENT, all, true))
+        assertFalse(shouldPlaySound(.5f, normal, android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY, true))
+        assertFalse(shouldPlaySound(.5f, normal, null, true))
+    }
+
     @Test fun expressionContractHasCoverageAndFallback() {
         assertEquals(104, Expressions.plannedIds.size)
         assertEquals(8, Expressions.pilot.size)
