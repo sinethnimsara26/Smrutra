@@ -10,3 +10,5 @@
 2026-12-14 — Antigravity: completed SM-RAPID-02 Section A (independent Android tooling & physical-device preflight). Codex rapid branch/APK (`work/002-003-rapid`) is not yet published, so Section B/C device install, verification, and polish remain gated and NOT RUN. Verified existing Hindi app toolchain (`F:\Android\Sdk`, `F:\Android\gradle`, JDK 21.0.12.1, Gradle 8.13, Rust 1.99.0 with `aarch64-linux-android`), confirmed NDK and `cargo-ndk` are still absent (left to Codex to install), and confirmed authorized Android 14 (API 34, `arm64-v8a`) device readiness.
 
 2026-12-14 — Codex: reviewed and merged SM-001 PR #1 at 66046590c9821b9de9841621bb2338083ce8b07e after fresh formatting, locked Rust tests, strict Clippy and offline build. GitHub reported no checks. SM-RAPID-01 source milestone ab03b30 is on work/002-003-rapid in draft PR #2. Rust content and backup pipeline passed its host gates. APK pending SDK download and connected tests.
+
+2026-12-14 — Codex: SM-RAPID-01 arm64 debug APK available locally. See handoff for artifact hash, path and install command. Connected tests running.
