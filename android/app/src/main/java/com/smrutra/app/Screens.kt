@@ -180,7 +180,7 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
     } else if (library.items.isEmpty()) {
         Panel {
             Text("Start your vocabulary library", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            GuideNote(guides[0])
+            GuideNote(guides[0], reducedMotion = library.settings.reducedMotion)
             Secondary("Import a vocabulary pack or try the included sample.")
             Action("Import a pack", !app.busy, importPack)
             Alternative("Open sample pack", !app.busy) { app.loadDemo() }
@@ -375,7 +375,15 @@ private fun Study(app: AppController) = PaddedPage {
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             val examples = feedback.getJSONArray("examples")
             repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
-            if (!correct) GuideNote(guides[2], Expressions.forFeedback(FeedbackEvent.Missed))
+            if (WindowInsets.ime.getBottom(LocalDensity.current) == 0 && card.saved) {
+                val event = when {
+                    !correct -> FeedbackEvent.Missed
+                    card.hintLevel > 0 || card.rehearsal -> FeedbackEvent.Assisted
+                    else -> FeedbackEvent.Correct
+                }
+                GuideNote(if (event == FeedbackEvent.Correct) guides[0] else guides[1],
+                    Expressions.forFeedback(event), app.library?.settings?.reducedMotion == true)
+            }
         }
         when {
             card.saved && !card.rehearsal && (!correct || card.hintLevel > 0) -> {
@@ -403,6 +411,7 @@ private fun Study(app: AppController) = PaddedPage {
 @Composable
 private fun Summary(app: AppController) = PaddedPage {
     Heading("Session complete")
+    GuideNote(guides[0], Expressions.forFeedback(FeedbackEvent.Complete), app.library?.settings?.reducedMotion == true)
     Panel {
         Text("${app.results.total} reviews", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Secondary("${app.results.correct} correct without clues")
