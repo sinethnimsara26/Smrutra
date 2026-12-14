@@ -164,8 +164,32 @@ internal class Store(private val db: SmrutraDb) {
         }
     }
 
+    private var cached: String? = null
+    private var slices = emptyMap<String, JSONObject>()
+
+    @Synchronized
+    private fun slice(payload: String, id: String): JSONObject {
+        if (cached != payload) {
+            val catalog = JSONObject(payload)
+            val next = mutableMapOf<String, JSONObject>()
+            for (entry in catalog.getJSONArray("entries").objects()) {
+                for (sense in entry.getJSONArray("senses").objects()) {
+                    val single = JSONObject().put("id", entry.getString("id"))
+                        .put("language", entry.getString("language")).put("form", entry.getString("form"))
+                        .put("senses", JSONArray().put(sense))
+                    next[sense.getJSONObject("item").getString("id")] = JSONObject()
+                        .put("schema_version", catalog.getInt("schema_version"))
+                        .put("entries", JSONArray().put(single))
+                }
+            }
+            slices = next
+            cached = payload
+        }
+        return checkNotNull(slices[id]) { "Item changed. Reopen the session." }
+    }
+
     suspend fun question(id: String, hint: Boolean, answer: String? = null): JSONObject =
-        Native.question(JSONObject(checkNotNull(dao.catalog()).payload), id, hint, answer)
+        Native.question(slice(checkNotNull(dao.catalog()).payload, id), id, hint, answer)
 
     suspend fun review(
         id: String, expectedRevision: Long, eventId: String, answer: String, hint: Boolean, revealed: Boolean,
@@ -175,7 +199,7 @@ internal class Store(private val db: SmrutraDb) {
             require(it.itemId == id) { "Review ID was already used for another item." }
             return@withTransaction JSONObject(it.payload)
         }
-        val catalog = JSONObject(checkNotNull(dao.catalog()).payload)
+        val catalog = slice(checkNotNull(dao.catalog()).payload, id)
         check(index(catalog).any { it.id == id && it.revision == expectedRevision }) {
             "This question changed. Restart the session to get its current version."
         }

@@ -1,5 +1,11 @@
 package com.smrutra.app
 
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import java.io.File
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -15,11 +21,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -56,11 +59,13 @@ internal data class Results(val correct: Int = 0, val assisted: Int = 0, val mis
 }
 
 internal class AppController(
-    private val store: Store,
-    private val context: Context,
-    private val scope: CoroutineScope,
-    val snackbar: SnackbarHostState,
-) {
+    application: Application,
+    private val saved: SavedStateHandle,
+) : AndroidViewModel(application) {
+    private val context = application.applicationContext
+    private val scope = viewModelScope
+    private val store = Store(SmrutraDb.get(context))
+    val snackbar = SnackbarHostState()
     var page by mutableStateOf(Page.Today)
     var library by mutableStateOf<Library?>(null)
     var now by mutableStateOf(Instant.now().epochSecond)
@@ -75,7 +80,19 @@ internal class AppController(
         private set
     var busy by mutableStateOf(false)
         private set
-    private var backup: ByteArray? = null
+    var launchExport by mutableStateOf(false)
+        private set
+    private val staging = File(context.noBackupFilesDir, "exports")
+    private fun snapshot(id: String) = File(staging, UUID.fromString(id).toString())
+
+    init {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                val cutoff = System.currentTimeMillis() - 86_400_000
+                staging.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
+            }
+        }
+    }
 
     suspend fun reload() {
         library = withContext(Dispatchers.IO) { store.library() }
@@ -139,21 +156,49 @@ internal class AppController(
         notice("Backup restored.")
     }
 
-    fun prepareBackup(ready: () -> Unit) = run {
-        backup = withContext(Dispatchers.IO) { store.export() }
-        ready()
+    fun prepareBackup() = run {
+        val id = UUID.randomUUID().toString()
+        withContext(Dispatchers.IO) {
+            staging.mkdirs()
+            val file = snapshot(id)
+            try {
+                file.writeBytes(store.export())
+            } catch (error: Exception) {
+                file.delete()
+                throw error
+            }
+        }
+        saved["export"] = id
+        launchExport = true
     }
 
-    fun saveBackup(uri: Uri?) = run {
-        val bytes = backup
-        backup = null
-        if (uri != null && bytes != null) {
-            withContext(Dispatchers.IO) {
-                checkNotNull(context.contentResolver.openOutputStream(uri, "wt")) {
-                    "Could not open the selected destination."
-                }.use { it.write(bytes) }
+    fun pickerOpened() { launchExport = false }
+
+    fun saveBackup(uri: Uri?, launchFailed: Boolean = false) = run {
+        val id = saved.remove<String>("export") ?: error("Backup interrupted. Export again.")
+        val file = snapshot(id)
+        try {
+            if (uri == null) {
+                notice(if (launchFailed) "Could not open the file picker." else "Backup cancelled.")
+                return@run
             }
-            notice("Backup exported.")
+            withContext(Dispatchers.IO) {
+                val bytes = file.readBytes()
+                val resolver = context.contentResolver
+                checkNotNull(resolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
+                checkNotNull(resolver.openInputStream(uri)).use { input ->
+                    check(bytes.inputStream().buffered().use { expected ->
+                        input.buffered().use { actual -> streamsMatch(expected, actual) }
+                    })
+                }
+            }
+            notice("Backup exported and verified.")
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            notice("Backup could not be verified. Discard the incomplete file and export again.")
+        } finally {
+            file.delete()
         }
     }
 
@@ -235,10 +280,7 @@ internal class AppController(
 
 @Composable
 private fun SmrutraApp() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
-    val controller = remember { AppController(Store(SmrutraDb.get(context)), context, scope, snackbar) }
+    val controller: AppController = viewModel()
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) controller.open(uri, false)
     }
@@ -249,10 +291,20 @@ private fun SmrutraApp() {
         controller.saveBackup(it)
     }
     LaunchedEffect(controller) {
-        controller.run { controller.reload() }
+        if (controller.library == null) controller.reload()
         while (true) {
             delay(15_000)
             controller.now = Instant.now().epochSecond
+        }
+    }
+    LaunchedEffect(controller.launchExport) {
+        if (controller.launchExport) {
+            controller.pickerOpened()
+            try {
+                output.launch("Smrutra-${System.currentTimeMillis()}.smrbackup")
+            } catch (_: Exception) {
+                controller.saveBackup(null, launchFailed = true)
+            }
         }
     }
     BackHandler(controller.page != Page.Today) {
@@ -262,7 +314,7 @@ private fun SmrutraApp() {
     SmrutraScreen(controller,
         importPack = { importFile.launch(arrayOf("*/*")) },
         importBackup = { backupFile.launch(arrayOf("*/*")) },
-        export = { controller.prepareBackup { output.launch("Smrutra.smrbackup") } })
+        export = { controller.prepareBackup() })
 }
 
 private fun readUri(context: Context, uri: Uri, max: Int): ByteArray {
@@ -277,5 +329,13 @@ private fun readUri(context: Context, uri: Uri, max: Int): ByteArray {
             out.write(buffer, 0, n)
         }
         out.toByteArray()
+    }
+}
+
+private fun streamsMatch(expected: java.io.InputStream, actual: java.io.InputStream): Boolean {
+    while (true) {
+        val byte = expected.read()
+        if (byte != actual.read()) return false
+        if (byte == -1) return true
     }
 }

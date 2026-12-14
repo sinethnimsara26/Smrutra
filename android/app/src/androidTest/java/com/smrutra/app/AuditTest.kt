@@ -1,0 +1,96 @@
+package com.smrutra.app
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.room.Room
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import kotlin.system.measureNanoTime
+
+class AuditTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun recreation() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            lateinit var original: AppController
+            scenario.onActivity {
+                original = ViewModelProvider(it)[AppController::class.java]
+                original.start(listOf(Item("i", "s", 1, "hi", "पानी", "Water", "[]", "")))
+                original.card = original.card!!.copy(answer = "पा")
+            }
+            scenario.recreate()
+            scenario.onActivity {
+                val current = ViewModelProvider(it)[AppController::class.java]
+                assertSame(original, current)
+                assertEquals("पा", current.card?.answer)
+                assertEquals(Page.Study, current.page)
+            }
+        }
+    }
+
+    @Test fun compareQuestionPaths() = runBlocking {
+        for (size in listOf(27, 1000, 5000)) {
+            val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
+            try {
+                val store = Store(db)
+                val entries = (1..size).joinToString(",") {
+                    """{"id":"e$it","language":"en","form":"word","senses":[{"id":"s$it","meaning":"Meaning","revision":1,"item":{"id":"i$it","skill":"meaning_to_form"}}]}"""
+                }
+                val data = JSONObject("""{"schema_version":1,"entries":[$entries]}""")
+                val preview = ImportPreview(null, data, size, 0, 0)
+                val cold = measureNanoTime { store.applyImport(preview) }
+                suspend fun sample(old: Boolean): Long = measureNanoTime {
+                    val result = if (old) Native.question(JSONObject(db.dao().catalog()!!.payload), "i$size", true)
+                    else store.question("i$size", true)
+                    assertEquals("w＿＿d", result.getJSONObject("question").getString("hint"))
+                }
+                sample(true)
+                sample(false)
+                val old = List(5) { sample(true) }.sorted()[2]
+                val new = List(5) { sample(false) }.sorted()[2]
+                android.util.Log.i("SmrutraTiming", "items=$size applyUs=${cold/1000} beforeUs=${old/1000} afterUs=${new/1000}")
+                data.getJSONArray("entries").getJSONObject(size - 1).getJSONArray("senses")
+                    .getJSONObject(0).put("revision", 2).put("meaning", "Updated")
+                store.applyImport(preview.copy(expectedCatalog = db.dao().catalog()!!.payload))
+                assertEquals("Updated", store.question("i$size", false).getJSONObject("question").getString("meaning"))
+            } finally { db.close() }
+        }
+    }
+
+    @Test fun stagedPickerResultAfterProcessReplacement() = runBlocking {
+        org.junit.Assume.assumeTrue(context.packageName.endsWith(".audit"))
+        val store = Store(SmrutraDb.get(context))
+        val demo = context.assets.open("demo.smrpack").use { it.readBytes() }
+        store.applyImport(store.previewImport(demo))
+        val app = context.applicationContext as android.app.Application
+        val state = androidx.lifecycle.SavedStateHandle()
+        val first = AppController(app, state)
+        suspend fun waitFor(controller: AppController) {
+            kotlinx.coroutines.withTimeout(10000) {
+                while (controller.busy) kotlinx.coroutines.delay(25)
+            }
+        }
+        val main = InstrumentationRegistry.getInstrumentation()
+        main.runOnMainSync { first.prepareBackup() }
+        waitFor(first)
+        val id = state.get<String>("export")!!
+        val replacement = AppController(app, androidx.lifecycle.SavedStateHandle(mapOf("export" to id)))
+        val file = java.io.File(context.cacheDir, "test-$id")
+        try {
+            main.runOnMainSync { replacement.saveBackup(android.net.Uri.fromFile(file)) }
+            waitFor(replacement)
+            assertEquals(27, store.previewRestore(file.readBytes()).content.getJSONArray("entries")
+                .objects().sumOf { it.getJSONArray("senses").length() })
+            main.runOnMainSync { first.prepareBackup() }
+            waitFor(first)
+            val cancelled = state.get<String>("export")!!
+            main.runOnMainSync { first.saveBackup(null) }
+            waitFor(first)
+            assertFalse(java.io.File(context.noBackupFilesDir, "exports/$cancelled").exists())
+        } finally { file.delete() }
+        Unit
+    }
+}

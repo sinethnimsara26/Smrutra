@@ -106,7 +106,12 @@ function Invoke-Adb {
         $fullArgs += @('-s', $TargetSerial)
     }
     $fullArgs += $AdbArgs
-    $out = & $AdbExe @fullArgs 2>&1
+    # Windows PowerShell promotes successful adb transfer progress to errors.
+    $prior = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $out = & $AdbExe @fullArgs 2>&1
+    } finally { $ErrorActionPreference = $prior }
     $code = $LASTEXITCODE
     if (-not $AllowFailure -and $code -ne 0) {
         $joined = ($AdbArgs -join ' ')
@@ -390,7 +395,7 @@ try {
                 $shotPath = Join-Path $OutDir "screen-$timestamp.png"
                 $cmdLine = "`"$adbExe`" -s $targetSerial exec-out screencap -p > `"$shotPath`""
                 cmd /c $cmdLine | Out-Null
-                $remoteXml = '/sdcard/Download/smrutra-qa-uidump.xml'
+                $remoteXml = "/data/local/tmp/smrutra-$timestamp.xml"
                 $localXml = Join-Path $OutDir "uidump-$timestamp.xml"
                 Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'uiautomator', 'dump', $remoteXml) -AllowFailure | Out-Null
                 Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('pull', $remoteXml, $localXml) -AllowFailure | Out-Null
