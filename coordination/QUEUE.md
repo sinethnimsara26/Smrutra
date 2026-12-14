@@ -9,7 +9,7 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | SM-IDENTITY-01 | Codex | IMPLEMENTED — 0.2.1-dev installed and tested, PR #5 | [Identity and feedback sprint](../prompts/codex/008-brand-motion-feedback.md) | work/008-brand-motion |
 | SM-CAST-01 | Codex | PILOT DELIVERED — both designs rejected; see R2, PR #6 | [Jake & Rachel model pilot](../prompts/codex/009-cast-model-pilot.md) | work/009-cast-pilot |
 | SM-CAST-01-R2 | Codex | APPROVED — Rachel R-C and Jake J-D | [Round 2 redesign](../prompts/codex/010-cast-revision-r2.md) | work/009-cast-pilot |
-| SM-CAST-02 | Codex | MODEL REFERENCES APPROVED — expression production queued | [Expression production pipeline](../docs/CHARACTER-BIBLE-PLAN.md) | TBD |
+| SM-CAST-02 | Codex | READY — 12 then 24 expression presets per lead, first Android art integration | [Expression production and runtime pilot](../prompts/codex/011-cast-expression-production.md) | work/011-cast-expressions |
 | SM-STORY/CONTENT/SYNC | Codex | PLANNED | [Updated roadmap](../docs/ROADMAP-IDENTITY-ADDENDUM.md) | TBD |
 SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.
 
@@ -24,3 +24,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-14: User-selected Jake/Rachel canon added; do not interrupt active SM-IDENTITY-01. Codex art capability conditional; no mass asset production before approval. Launch commands one short sentence only; detailed instructions in Git.
 
 2026-12-14: Both first-round models were rejected. The user approved round-two Rachel R-C and Jake J-D. See the character bible for reference hashes and preserve the short launch command convention.
+
+2026-12-14: User requested next phase following R-C/J-D model approval. SM-CAST-02 implements expression production and real art runtime pilot; user review precedes 100+ expansion. Exact approved references pinned in character bible.

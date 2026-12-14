@@ -11,3 +11,6 @@ Phase C0 (current next assignment): registry/data contracts, expression taxonomy
 
 ## 2026-12-14 — newer user-selected lead canon
 [JAKE-RACHEL.md](characters/JAKE-RACHEL.md) supersedes provisional A/B identities and earlier placeholder names. Western English-first cast, Jake (approx 25, tech graduate in entry-level job, black hair, light beard, blue eyes, serious/bossy), Rachel (recent high-school graduate, unemployed, blonde, green eyes, youthful adult anime appearance, reckless/mischievous/bratty; exact age unspecified, 19 proposed). Adult couple. Different outfits, meaningful expressions. User explicitly requests Codex to produce artwork rather than ChatGPT; actual image-tool availability must be verified. Final design approval remains required. Supporting cast not chosen.
+
+## Approved leads and production gate (2026-12-14)
+Rachel R-C and Jake J-D from round 2 approved by user; exact source paths/hashes in characters/JAKE-RACHEL.md. [SM-CAST-02](../prompts/codex/011-cast-expression-production.md) freezes identity, establishes 12-per-lead pilot and aims at 24 meaningful presets per lead plus first actual Android integration. Individual expression assets remain reviewable; 100+ per character, outfit expansion, supporting cast and story engine remain later. Preserve approved models rather than regenerate.
