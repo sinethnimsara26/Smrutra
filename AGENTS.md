@@ -8,3 +8,6 @@ Read coordination/QUEUE.md, docs/VISION.md, docs/DECISIONS.md, docs/FEEDBACK.md,
 - Keep main clean; use PRs or explicitly approved integration. Do not overwrite another agent's work or change accepted product direction without an ADR. Small local choices are delegated; material changes require review.
 - Repository is public: synthetic fixtures only, no private decks, backups, account IDs, tokens containing user data, API keys, signing secrets, device logs with identifiers, copyrighted content/artwork.
 - No fake test results. No large UI exploration or premature asset generation. A useful vertical slice beats a pile of prototypes.
+
+## Launch command convention (user correction, 2026-12-14)
+All assignment details, constraints, tests, priorities and handoff instructions live in Git on middle-man. The command pasted into Codex chat must be a single short sentence, normally: "Fetch middle-man and execute SM-<ID>." No redundant paragraphs or copied full prompt in chat. Keep coordination/QUEUE.md authoritative and link the detailed prompt. This is a standing project requirement, not optional. Use latest reviewed implementation or explicitly stacked base rather than stale main when PRs remain open.
