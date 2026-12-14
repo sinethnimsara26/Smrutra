@@ -18,3 +18,4 @@ SM-RAPID-01 implemented the Rust SMR1-to-pack workflow, offline Android study an
 
 2026-12-14 — U009: User personally tested 0.1.1 and described it as good enough for a primitive prototype, with a long way to go. Accepted checkpoint for continuing, not final visual/accessibility approval. Requests next phase. SM-EXPERIENCE-01 planned to improve learning experience, visual coherence, gamification and provisional character registry; no specific new visual preferences inferred beyond previously recorded U004/U005.
 0.2.0-dev candidate installed in place. Grouped senses, due-first training and event-derived achievements are available. Layout follow-up remains in progress.
+The final 0.2.0-dev candidate passed portrait and landscape checks. Spoken TalkBack, native Hindi input and optional cloze remain follow-up.
