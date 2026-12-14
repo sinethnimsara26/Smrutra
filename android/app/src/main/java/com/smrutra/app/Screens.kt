@@ -250,12 +250,13 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
     }
     val decks = library?.decks.orEmpty()
     val deckNames = remember(decks) { decks.associate { it.id to it.name } }
-    var search by remember(library?.items, library?.deckByItem, library?.catalog) {
-        mutableStateOf<LibrarySearch?>(null)
+    val index = library?.searchIndex
+    var search by remember(index) {
+        mutableStateOf(index?.takeIf { it.isInitialized() }?.value)
     }
-    androidx.compose.runtime.LaunchedEffect(library?.items, library?.deckByItem, library?.catalog) {
-        if (library != null) {
-            search = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LibrarySearch(library) }
+    androidx.compose.runtime.LaunchedEffect(index) {
+        if (index != null && search == null) {
+            search = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { index.value }
         }
     }
     val words = search?.words.orEmpty()

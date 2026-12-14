@@ -192,6 +192,7 @@ internal data class Library(
             .flatMap { it.getJSONArray("senses").objects() }
             .associateBy { it.getJSONObject("item").getString("id") }
     }
+    val searchIndex = lazy { LibrarySearch(this) }
     val progression by lazy { Progression(activity) }
     fun xp() = progression.xp
     fun streak(day: Long) = calculateStreak(activity.map { it.day }.toSet(), day)

@@ -82,7 +82,9 @@ class AuditTest {
         val memberships = items.associate { it.id to if (it.id.drop(1).toInt() > 500) "second" else "first" }
         val library = Library(null, items, memories, Settings(), emptyList(), deckByItem = memberships)
         lateinit var search: LibrarySearch
-        val indexNanos = measureNanoTime { search = LibrarySearch(library) }
+        assertFalse(library.searchIndex.isInitialized())
+        val indexNanos = measureNanoTime { search = library.searchIndex.value }
+        assertSame(search, library.searchIndex.value)
         assertEquals(1000, search.words.size)
         assertEquals(500, search.matching("noun", "second", "All", memories, 20).size)
         assertEquals(listOf("i951"), search.matching("definition 95", "second", "Due", memories, 20).flatten().map(Item::id))
