@@ -2,8 +2,8 @@
     <style name="Theme.Smrutra" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
-        <item name="android:windowBackground">#10171C</item>
-        <item name="android:navigationBarColor">#10171C</item>
-        <item name="android:statusBarColor">#10171C</item>
+        <item name="android:windowBackground">#101622</item>
+        <item name="android:navigationBarColor">#101622</item>
+        <item name="android:statusBarColor">#101622</item>
     </style>
 </resources>

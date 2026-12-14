@@ -2,6 +2,10 @@ package com.smrutra.app
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -66,6 +70,22 @@ internal class AppController(
     private val scope = viewModelScope
     private val store = Store(SmrutraDb.get(context))
     val snackbar = SnackbarHostState()
+    val feedback = FeedbackDispatcher()
+    private val soundPrefs = context.getSharedPreferences("device_feedback", Context.MODE_PRIVATE)
+    var soundEnabled by mutableStateOf(soundPrefs.getBoolean("enabled", false))
+        private set
+    var soundVolume by mutableStateOf(soundPrefs.getFloat("volume", 0.65f).coerceIn(0f, 1f))
+        private set
+
+    fun setSound(enabled: Boolean) {
+        soundEnabled = enabled
+        soundPrefs.edit().putBoolean("enabled", enabled).apply()
+    }
+
+    fun updateSoundVolume(volume: Float) {
+        soundVolume = volume.coerceIn(0f, 1f)
+        soundPrefs.edit().putFloat("volume", soundVolume).apply()
+    }
     var page by mutableStateOf(Page.Today)
     var library by mutableStateOf<Library?>(null)
     var now by mutableStateOf(Instant.now().epochSecond)
@@ -211,6 +231,7 @@ internal class AppController(
 
     fun start(items: List<Item>, origin: Page = Page.Today) {
         if (items.isEmpty() || busy) return
+        feedback.startSession()
         studyOrigin = origin
         queue = items.take(12)
         sessionSize = queue.size
@@ -226,11 +247,12 @@ internal class AppController(
         val level = current.hintLevel + 1
         val text = if (level == 1) hints.getString("length_hint") else hints.getJSONObject("question").getString("hint")
         card = current.copy(hintLevel = level, hintText = text)
+        feedback.send("${current.eventId}:$level", FeedbackEvent.Hint)
     }
 
     fun checkAnswer(reveal: Boolean = false) = run {
         val current = card ?: return@run
-        if (current.saved || (!reveal && current.answer.isBlank())) return@run
+        if (current.feedback != null || current.saved || (!reveal && current.answer.isBlank())) return@run
         val feedback = withContext(Dispatchers.IO) {
             store.question(current.item.id, false, current.answer).getJSONObject("feedback")
         }
@@ -251,21 +273,48 @@ internal class AppController(
             store.review(current.item.id, current.item.revision, current.eventId, current.answer, current.hintLevel > 0,
                 current.revealed, rating, timestamp, localDay(timestamp), current.rehearsal)
         }
-        results = when {
-            !event.getBoolean("first_answer_correct") || current.revealed || event.optString("rating") == "again" ->
-                results.copy(missed = results.missed + 1)
-            event.getBoolean("hint_used") || current.rehearsal -> results.copy(assisted = results.assisted + 1)
+        val before = library?.progression
+        val outcome = when {
+            !event.getBoolean("first_answer_correct") || current.revealed || event.optString("rating") == "again" -> FeedbackEvent.Missed
+            event.getBoolean("hint_used") || current.rehearsal -> FeedbackEvent.Assisted
+            else -> FeedbackEvent.Correct
+        }
+        results = when (outcome) {
+            FeedbackEvent.Missed -> results.copy(missed = results.missed + 1)
+            FeedbackEvent.Assisted -> results.copy(assisted = results.assisted + 1)
             else -> results.copy(correct = results.correct + 1)
         }
         card = current.copy(saved = true)
         reload()
+        feedback.send(current.eventId, outcome)
+        val after = library?.progression
+        if (before != null && after != null) {
+            val unlocked = after.achievements.zip(before.achievements).firstOrNull { (new, old) -> new.earned && !old.earned }
+            if (after.level > before.level) {
+                feedback.send(current.eventId, FeedbackEvent.LevelUp)
+                notice("You reached level ${after.level}.")
+            } else if (unlocked != null) {
+                feedback.send(current.eventId, FeedbackEvent.Achievement)
+                notice("Achievement earned · ${unlocked.first.title}")
+            }
+        }
+    }
+
+    fun navigate(destination: Page) {
+        if (busy || page == destination) return
+        page = destination
+        feedback.send(null, FeedbackEvent.Next)
     }
 
     fun advance() {
         if (busy || card?.saved != true) return
+        val id = card!!.eventId
         queue = queue.drop(1)
         card = queue.firstOrNull()?.let(::Card)
-        if (card == null) page = Page.Summary
+        if (card == null) {
+            page = Page.Summary
+            feedback.send(id, FeedbackEvent.Complete)
+        } else feedback.send(id, FeedbackEvent.Next)
     }
 
     fun retryUnaided() {
@@ -284,6 +333,22 @@ internal class AppController(
 @Composable
 internal fun SmrutraApp() {
     val controller: AppController = viewModel()
+    val view = LocalView.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(controller, lifecycle, view) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // A resumed screen owns its samples. Backgrounding releases them and drops pending cues.
+            val player = FeedbackPlayer(view.context)
+            try {
+                controller.feedback.events.collect { event ->
+                    player.play(event, view, if (controller.soundEnabled) controller.soundVolume else 0f,
+                        controller.library?.settings?.haptics == true)
+                }
+            } finally {
+                player.close()
+            }
+        }
+    }
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) controller.open(uri, false)
     }

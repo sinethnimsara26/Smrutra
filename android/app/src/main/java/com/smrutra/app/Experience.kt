@@ -21,7 +21,7 @@ internal val guides = listOf(
 )
 
 @Composable
-internal fun GuideNote(guide: Guide, expression: Expression = Expression.Ready) {
+internal fun GuideNote(guide: Guide, preset: ExpressionPreset = Expressions.resolve("greeting")) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val ink = MaterialTheme.colorScheme.onPrimary
         val face = MaterialTheme.colorScheme.primary
@@ -29,13 +29,29 @@ internal fun GuideNote(guide: Guide, expression: Expression = Expression.Ready) 
             drawCircle(face)
             drawCircle(ink, size.width * .045f, Offset(size.width * .36f, size.height * .40f))
             drawCircle(ink, size.width * .045f, Offset(size.width * .64f, size.height * .40f))
-            when (expression) {
+            when (preset.face) {
                 Expression.Ready -> drawLine(ink, Offset(size.width * .37f, size.height * .65f),
                     Offset(size.width * .63f, size.height * .65f), size.width * .035f)
-                Expression.Happy, Expression.Encouraging -> drawArc(ink, 12f, 156f, false,
+                Expression.Happy, Expression.Encouraging -> drawArc(ink, if (preset.face == Expression.Happy) 12f else 35f,
+                    if (preset.face == Expression.Happy) 156f else 110f, false,
                     Offset(size.width * .34f, size.height * .49f),
                     androidx.compose.ui.geometry.Size(size.width * .32f, size.height * .28f),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(size.width * .035f))
+            }
+            val palm = when (preset.gesture) {
+                Gesture.Rest -> null
+                Gesture.OpenPalm -> .85f to .66f
+                Gesture.Point -> .87f to .40f
+                Gesture.PalmUp -> .83f to .55f
+                Gesture.Nod -> .70f to .83f
+                Gesture.Chin -> .60f to .69f
+                Gesture.Wave -> .82f to .29f
+                Gesture.HandsTogether -> .50f to .86f
+            }
+            palm?.let { (x, y) ->
+                val hand = Offset(size.width * x, size.height * y)
+                drawLine(ink, Offset(size.width * .65f, size.height * .84f), hand, size.width * .032f)
+                drawCircle(ink, size.width * .045f, hand)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

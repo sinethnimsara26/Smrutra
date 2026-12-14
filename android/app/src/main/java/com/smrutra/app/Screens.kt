@@ -54,8 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.selected
@@ -69,15 +67,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 
-private val night = darkColorScheme(
-    primary = Color(0xFFABEDD8), onPrimary = Color(0xFF09352C), primaryContainer = Color(0xFF21463D), onPrimaryContainer = Color(0xFFC7F7E8),
-    background = Color(0xFF10181B), onBackground = Color(0xFFF0F4F3),
-    surface = Color(0xFF19272C), onSurface = Color(0xFFF0F4F3),
-    surfaceVariant = Color(0xFF24323B), onSurfaceVariant = Color(0xFFD0DEE2),
-    secondary = Color(0xFFFFD495), onSecondary = Color(0xFF412600),
-    outline = Color(0xFF92ACB4), error = Color(0xFFFFB5AE),
-)
-
 @Composable
 internal fun SmrutraScreen(
     app: AppController,
@@ -85,7 +74,7 @@ internal fun SmrutraScreen(
     importBackup: () -> Unit,
     export: () -> Unit,
 ) {
-    MaterialTheme(colorScheme = night) {
+    MaterialTheme(colorScheme = IdentityColors) {
         val library = app.library
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -96,10 +85,10 @@ internal fun SmrutraScreen(
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         val destinations = listOf(Page.Today to R.drawable.ic_today, Page.Library to R.drawable.ic_book,
                                 Page.Progress to R.drawable.ic_progress, Page.Settings to R.drawable.ic_settings)
-                        destinations.chunked(if (LocalConfiguration.current.screenWidthDp < 480 && LocalDensity.current.fontScale >= 1.8f) 2 else 4).forEach { row ->
+                        destinations.chunked(if (LocalConfiguration.current.screenWidthDp < 480 && LocalDensity.current.fontScale >= 1.4f) 2 else 4).forEach { row ->
                             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                                 row.forEach { (page, icon) ->
-                                TextButton(contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp), onClick = { app.page = page }, enabled = !app.busy,
+                                TextButton(contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp), onClick = { app.navigate(page) }, enabled = !app.busy,
                                     modifier = Modifier.weight(1f).heightIn(min = 52.dp).semantics { role = Role.Tab; selected = app.page == page }) {
                                     val color = if (app.page == page) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -164,9 +153,9 @@ private fun Secondary(text: String) {
 }
 
 @Composable
-private fun Panel(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+private fun Panel(edge: Color = GlassEdge, content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, edge), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.glassHighlight().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
@@ -184,7 +173,7 @@ private fun Alternative(label: String, enabled: Boolean = true, onClick: () -> U
 
 @Composable
 private fun Today(app: AppController, library: Library?, importPack: () -> Unit) = PaddedPage {
-    Heading("Smrutra")
+    Heading("स्मृत्र")
     if (library == null) {
         Secondary(if (app.busy) "Opening your library…" else "The library couldn't open.")
         Alternative("Retry", !app.busy) { app.run { app.reload() } }
@@ -192,7 +181,7 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
         Panel {
             Text("Start your vocabulary library", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             GuideNote(guides[0])
-            Secondary("Import a Smrutra pack or try the included sample.")
+            Secondary("Import a vocabulary pack or try the included sample.")
             Action("Import a pack", !app.busy, importPack)
             Alternative("Open sample pack", !app.busy) { app.loadDemo() }
         }
@@ -208,7 +197,7 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
             Text("$done of ${library.settings.dailyGoal} items practiced", style = MaterialTheme.typography.bodyLarge)
             val progress = if (library.settings.reducedMotion) fraction else animateFloatAsState(fraction, label = "Daily goal").value
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Daily goal progress" })
-            Secondary("${library.streak(day)}-day streak · Level ${library.progression.level} · ${library.xp()} XP")
+            Text("${library.streak(day)}-day streak · Level ${library.progression.level} · ${library.xp()} XP", color = IdentityAmber, style = MaterialTheme.typography.bodyLarge)
         }
         Panel {
             Text("${due.size} due · ${fresh.size} new", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -309,8 +298,15 @@ private fun Preferences(app: AppController, library: Library?, importBackup: () 
         }
         PreferenceSwitch("Reduce motion", settings.reducedMotion, !app.busy) { app.preferences(settings.copy(reducedMotion = it)) }
         PreferenceSwitch("Haptic feedback", settings.haptics, !app.busy) { app.preferences(settings.copy(haptics = it)) }
+        PreferenceSwitch("Sound effects", app.soundEnabled, !app.busy) { app.setSound(it) }
+        if (app.soundEnabled) {
+            Text("Sound volume · ${(app.soundVolume * 100).toInt()}%")
+            androidx.compose.material3.Slider(value = app.soundVolume, onValueChange = app::updateSoundVolume,
+                modifier = Modifier.semantics { contentDescription = "Sound volume" }, steps = 9)
+        }
     }
     Panel {
+        Text("स्मृत्र (Smṛtra)", color = IdentitySky, style = MaterialTheme.typography.titleMedium)
         Text("Library backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Alternative("Export backup", !app.busy && library.items.isNotEmpty(), export)
         Alternative("Restore backup", !app.busy, importBackup)
@@ -331,14 +327,16 @@ private fun PreferenceSwitch(label: String, checked: Boolean, enabled: Boolean, 
 private fun Study(app: AppController) = PaddedPage {
     val card = app.card ?: return@PaddedPage
     val keyboard = LocalSoftwareKeyboardController.current
-    val haptics = LocalHapticFeedback.current
     TextButton(onClick = { app.leaveStudy() }, enabled = !app.busy, modifier = Modifier.heightIn(min = 48.dp)) {
         Text("End session")
     }
     Heading(if (card.rehearsal) "Practice the word" else "Recall the word")
     Secondary("Item ${app.sessionSize - app.queue.size + 1} of ${app.sessionSize} · ${card.item.language}")
     val completed = app.sessionSize - app.queue.size + if (card.saved) 1 else 0
-    LinearProgressIndicator(progress = { completed.toFloat() / app.sessionSize.coerceAtLeast(1) },
+    val fraction = completed.toFloat() / app.sessionSize.coerceAtLeast(1)
+    val progress = if (app.library?.settings?.reducedMotion == true) fraction else
+        animateFloatAsState(fraction, label = "Session progress").value
+    LinearProgressIndicator(progress = { progress },
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Session progress" })
     Panel {
         if (card.item.partOfSpeech.isNotBlank()) Secondary(card.item.partOfSpeech)
@@ -363,15 +361,21 @@ private fun Study(app: AppController) = PaddedPage {
         Alternative("Reveal answer", !app.busy) { keyboard?.hide(); app.checkAnswer(true) }
     } else {
         val correct = feedback.getBoolean("correct") && !card.revealed
-        Panel {
+        val tone = if (!correct) MaterialTheme.colorScheme.error else if (card.hintLevel > 0) IdentityAmber else IdentitySuccess
+        var settled by remember { mutableStateOf(false) }
+        androidx.compose.runtime.LaunchedEffect(Unit) { settled = true }
+        val edge = if (app.library?.settings?.reducedMotion == true) tone else
+            androidx.compose.animation.animateColorAsState(if (settled) tone else GlassEdge, label = "Feedback accent").value
+        Panel(edge) {
             Text(if (card.revealed) "Answer revealed" else if (!correct) "Not quite" else if (card.rehearsal) "Practice complete" else if (card.hintLevel > 0) "Correct with a clue" else "Correct",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = tone,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             val examples = feedback.getJSONArray("examples")
             repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
-            if (!correct) GuideNote(guides[2], Expression.Encouraging)
+            if (!correct) GuideNote(guides[2], Expressions.forFeedback(FeedbackEvent.Missed))
         }
         when {
             card.saved && !card.rehearsal && (!correct || card.hintLevel > 0) -> {
@@ -386,7 +390,6 @@ private fun Study(app: AppController) = PaddedPage {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ratings.forEach { rating ->
                             Button(onClick = {
-                                if (app.library?.settings?.haptics == true) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 app.rate(rating.lowercase(java.util.Locale.ROOT))
                             }, enabled = !app.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(rating) }
                         }

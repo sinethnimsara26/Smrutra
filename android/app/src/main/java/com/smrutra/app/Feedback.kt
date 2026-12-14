@@ -1,0 +1,75 @@
+package com.smrutra.app
+
+import android.app.NotificationManager
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.SoundPool
+import android.os.Build
+import android.view.HapticFeedbackConstants
+import android.view.View
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+
+internal enum class FeedbackEvent(val sound: Int) {
+    Correct(R.raw.cue_correct), Assisted(R.raw.cue_assisted), Missed(R.raw.cue_missed),
+    Hint(R.raw.cue_hint), Next(R.raw.cue_next), Complete(R.raw.cue_complete),
+    Achievement(R.raw.cue_achievement), LevelUp(R.raw.cue_level_up),
+}
+
+internal class FeedbackDispatcher {
+    private val sent = mutableSetOf<Pair<String, FeedbackEvent>>()
+    private val effects = MutableSharedFlow<FeedbackEvent>(extraBufferCapacity = 8)
+    val events = effects.asSharedFlow()
+
+    fun startSession() = sent.clear()
+
+    fun send(id: String?, event: FeedbackEvent) {
+        if (id == null || sent.add(id to event)) effects.tryEmit(event)
+    }
+}
+
+internal class FeedbackPlayer(context: Context) : AutoCloseable {
+    private val audio = context.getSystemService(AudioManager::class.java)
+    private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val pool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(
+        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    ).build()
+    private val ready = mutableSetOf<Int>()
+    private val samples: Map<FeedbackEvent, Int>
+    private var stream = 0
+
+    init {
+        pool.setOnLoadCompleteListener { _, sample, status -> if (status == 0) ready.add(sample) }
+        samples = FeedbackEvent.entries.associateWith { pool.load(context, it.sound, 1) }
+    }
+
+    fun play(event: FeedbackEvent, view: View, volume: Float, haptics: Boolean) {
+        if (!view.hasWindowFocus()) return
+        if (haptics) view.performHapticFeedback(haptic(event))
+        val sound = samples[event] ?: return
+        if (shouldPlaySound(volume, audio?.ringerMode, notifications?.currentInterruptionFilter, sound in ready)) {
+            if (stream != 0) pool.stop(stream)
+            stream = pool.play(sound, volume, volume, 1, 0, 1f)
+        }
+    }
+
+    override fun close() {
+        pool.setOnLoadCompleteListener(null)
+        pool.release()
+    }
+
+    private fun haptic(event: FeedbackEvent) = when (event) {
+        FeedbackEvent.Correct, FeedbackEvent.Assisted, FeedbackEvent.Complete,
+        FeedbackEvent.Achievement, FeedbackEvent.LevelUp -> if (Build.VERSION.SDK_INT >= 30)
+            HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
+        FeedbackEvent.Missed -> if (Build.VERSION.SDK_INT >= 30)
+            HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
+        FeedbackEvent.Hint, FeedbackEvent.Next -> HapticFeedbackConstants.CLOCK_TICK
+    }
+}
+
+internal fun shouldPlaySound(volume: Float, ringer: Int?, interruption: Int?, loaded: Boolean): Boolean =
+    volume > 0f && loaded && ringer == AudioManager.RINGER_MODE_NORMAL &&
+        interruption == NotificationManager.INTERRUPTION_FILTER_ALL
