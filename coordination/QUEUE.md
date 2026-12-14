@@ -7,7 +7,8 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | SM-004/005B (SM-ANDROID-AUDIT-02) | Codex | IMPLEMENTED — physical critical checks passed, PR #3, manual accessibility follow-up | [Codex Android audit takeover](../prompts/codex/006-android-audit-takeover.md) | work/006-android-audit |
 | SM-005 remainder (SM-EXPERIENCE-01) | Codex | IMPLEMENTED — installed and tested 0.2.0-dev, PR #4 | [Native learning experience and progression](../prompts/codex/007-learning-experience.md) | work/007-learning-experience |
 | SM-IDENTITY-01 | Codex | IMPLEMENTED — 0.2.1-dev installed and tested, PR #5 | [Identity and feedback sprint](../prompts/codex/008-brand-motion-feedback.md) | work/008-brand-motion |
-| SM-CAST-01 | Codex | PILOT DELIVERED — model approval pending, PR #6 | [Jake & Rachel model pilot](../prompts/codex/009-cast-model-pilot.md) | work/009-cast-pilot |
+| SM-CAST-01 | Codex | PILOT DELIVERED — both designs rejected; see R2, PR #6 | [Jake & Rachel model pilot](../prompts/codex/009-cast-model-pilot.md) | work/009-cast-pilot |
+| SM-CAST-01-R2 | Codex | READY — revised lead models, approval required | [Round 2 redesign](../prompts/codex/010-cast-revision-r2.md) | work/009-cast-pilot |
 | SM-CAST-02 | Codex | PLANNED after user art approval | [Expression production pipeline](../docs/CHARACTER-BIBLE-PLAN.md) | TBD |
 | SM-STORY/CONTENT/SYNC | Codex | PLANNED | [Updated roadmap](../docs/ROADMAP-IDENTITY-ADDENDUM.md) | TBD |
 SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.
@@ -21,3 +22,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-14: New user visual and character requirements override older landscape/monochrome direction. Current experience head 6819ec4; verify current refs before launch, don't interfere with any ongoing Codex integration. See DESIGN-DIRECTION and ROADMAP-IDENTITY-ADDENDUM.
 
 2026-12-14: User-selected Jake/Rachel canon added; do not interrupt active SM-IDENTITY-01. Codex art capability conditional; no mass asset production before approval. Launch commands one short sentence only; detailed instructions in Git.
+
+2026-12-14: Both first-round models rejected. SM-CAST-01-R2 is next; do not proceed to expression expansion until revised models approved. Keep short launch command convention.
