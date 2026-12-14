@@ -170,7 +170,11 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         schema_version: 1,
         content,
         events: vec![first, second],
-        settings: serde_json::json!({}),
+        settings: BackupSettings {
+            daily_goal: 5,
+            reduced_motion: false,
+            haptics: true,
+        },
     };
     let bytes = pack_backup(&backup, ID).unwrap();
     assert_eq!(unpack_backup(&bytes).unwrap().1.events.len(), 2);

@@ -54,21 +54,36 @@ class OfflineFlowTest {
             val lapse = store.review(item, 1, "evt-lapse", "shore", false, false, "easy", start + 2, 1)
             assertEquals("again", lapse.getString("rating"))
             assertEquals(start + 602, lapse.getJSONObject("schedule").getLong("due_utc_seconds"))
-            assertNotEquals(first.getDouble("stability"), lapse.getJSONObject("schedule").getDouble("stability"), 1e-5)
-            assertEquals(3, store.library().activity.size)
-            assertEquals(10, store.library().xp())
+            val lapsedState = lapse.getJSONObject("schedule")
+            // Host reference from direct FSRS-RS 7.0.0 next_states calls.
+            assertEquals(1.1839249, lapsedState.getDouble("stability"), 1e-6)
+            assertEquals(0.0009657634, lapsedState.getDouble("interval_days"), 1e-8)
+            assertEquals(8.931111, lapsedState.getDouble("difficulty"), 1e-5)
+            val recovered = store.review(item, 1, "evt-recovered", "bank", false, false, "good", start + 602, 1)
+                .getJSONObject("schedule")
+            assertEquals(1.1839796, recovered.getDouble("stability"), 1e-6)
+            assertEquals(0.0010081934, recovered.getDouble("interval_days"), 1e-8)
+            assertEquals(8.844101, recovered.getDouble("difficulty"), 1e-5)
+            assertEquals(4, store.library().activity.size)
+            assertEquals(20, store.library().xp())
 
             val replacement = store.previewRestore(store.export())
-            assertEquals(3, replacement.events.size)
+            assertEquals(4, replacement.events.size)
             store.applyRestore(replacement)
-            assertEquals(3, store.library().activity.size)
-            assertEquals(start + 602, store.library().memories.getValue(item).due)
+            assertEquals(4, store.library().activity.size)
+            assertEquals(recovered.getLong("due_utc_seconds"), store.library().memories.getValue(item).due)
+            try {
+                store.review(item, 1, "bad-clock", "bank", false, false, "good", start + 599, 1)
+                fail("a backwards device clock should fail without writing an event")
+            } catch (_: IllegalArgumentException) {
+                assertEquals(4, store.library().activity.size)
+            }
             try {
                 store.previewImport(demo.copyOf(demo.size - 9))
                 fail("a truncated archive should fail preview")
             } catch (_: IllegalStateException) {
                 assertEquals(27, store.library().items.size)
-                assertEquals(3, store.library().activity.size)
+                assertEquals(4, store.library().activity.size)
             }
         } finally {
             db.close()

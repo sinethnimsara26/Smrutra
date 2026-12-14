@@ -24,7 +24,7 @@ internal data class Catalog(@PrimaryKey val key: Int = 0, val payload: String)
 internal data class Item(
     @PrimaryKey val id: String,
     val senseId: String,
-    val revision: Int,
+    val revision: Long,
     val language: String,
     val form: String,
     val meaning: String,
@@ -168,7 +168,7 @@ internal class Store(private val db: SmrutraDb) {
         Native.question(JSONObject(checkNotNull(dao.catalog()).payload), id, hint, answer)
 
     suspend fun review(
-        id: String, expectedRevision: Int, eventId: String, answer: String, hint: Boolean, revealed: Boolean,
+        id: String, expectedRevision: Long, eventId: String, answer: String, hint: Boolean, revealed: Boolean,
         rating: String, now: Long, studyDay: Long, rehearsal: Boolean = false,
     ): JSONObject = db.withTransaction {
         dao.event(eventId)?.let {
@@ -252,7 +252,7 @@ internal fun JSONArray.objects(): List<JSONObject> = List(length()) { getJSONObj
 private fun index(content: JSONObject): List<Item> = content.getJSONArray("entries").objects().flatMap { entry ->
     entry.getJSONArray("senses").objects().map { sense ->
         Item(sense.getJSONObject("item").getString("id"), sense.getString("id"),
-            sense.getInt("revision"), entry.getString("language"), entry.getString("form"),
+            sense.getLong("revision"), entry.getString("language"), entry.getString("form"),
             sense.getString("meaning"), sense.optJSONArray("examples")?.toString() ?: "[]",
             sense.optString("part_of_speech", ""))
     }

@@ -32,6 +32,26 @@ try {
     if ($Release) { $tasks += ':app:assembleRelease' }
     & $Gradle -p $PSScriptRoot --console=plain --max-workers=4 @tasks
     if ($LASTEXITCODE) { throw 'Gradle build/verification failed' }
+    $aapt = Get-ChildItem (Join-Path $env:ANDROID_HOME 'build-tools') -Directory |
+        Sort-Object { [version]$_.Name } -Descending |
+        ForEach-Object { Join-Path $_.FullName 'aapt.exe' } |
+        Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+    if (-not $aapt) { throw 'AAPT is required to verify the APK' }
+    $artifacts = @("$PSScriptRoot/app/build/outputs/apk/debug/app-debug.apk")
+    if ($Release) { $artifacts += "$PSScriptRoot/app/build/outputs/apk/release/app-release-unsigned.apk" }
+    foreach ($apk in $artifacts) {
+        $permissions = & $aapt dump permissions $apk
+        if ($LASTEXITCODE -or ($permissions -match 'android\.permission\.INTERNET')) {
+            throw "Could not verify the offline manifest: $apk"
+        }
+        $files = & $aapt list $apk
+        if ($LASTEXITCODE -or 'lib/arm64-v8a/libsmrutra_android.so' -notin $files -or
+            'assets/demo.smrpack' -notin $files -or 'assets/FSRS-BSD-3-Clause.txt' -notin $files) {
+            throw "Incomplete APK contents: $apk"
+        }
+        & $aapt dump badging $apk | Select-String "^package:|^sdkVersion:|^targetSdkVersion:|^native-code:"
+        Get-FileHash -Algorithm SHA256 -LiteralPath $apk
+    }
 } finally {
     Pop-Location
 }

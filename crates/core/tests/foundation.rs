@@ -191,4 +191,12 @@ fn first_attempt_policy_keeps_aided_success_out_of_unaided_state() {
             .schedule
             .is_none()
     );
+    let mut rehearsal = attempt(Rating::Easy);
+    rehearsal.practice = Practice::Rehearsal;
+    assert!(
+        review(&question, rehearsal, None)
+            .unwrap()
+            .schedule
+            .is_none()
+    );
 }

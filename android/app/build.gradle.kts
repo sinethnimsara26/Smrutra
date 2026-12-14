@@ -41,9 +41,24 @@ dependencies {
     implementation("androidx.room:room-runtime:2.7.2")
     implementation("androidx.room:room-ktx:2.7.2")
     kapt("androidx.room:room-compiler:2.7.2")
+    // Room's processor also inspects the stdlib, which carries Kotlin 2.3 metadata.
+    kapt("org.jetbrains.kotlin:kotlin-metadata-jvm:2.3.21")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
 
 kapt { arguments { arg("room.schemaLocation", file("schemas").absolutePath) } }
+
+val requireNativePackage by tasks.registering {
+    val library = layout.buildDirectory.file("rustJni/arm64-v8a/libsmrutra_android.so")
+    val sample = layout.buildDirectory.file("rustAssets/demo.smrpack")
+    doLast {
+        check(library.get().asFile.isFile && sample.get().asFile.isFile) {
+            "Build the native scheduler and sample pack with android/build-android.ps1 first."
+        }
+    }
+}
+
+tasks.matching { it.name == "mergeDebugJniLibFolders" || it.name == "mergeReleaseJniLibFolders" }
+    .configureEach { dependsOn(requireNativePackage) }

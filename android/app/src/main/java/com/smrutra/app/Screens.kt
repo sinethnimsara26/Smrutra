@@ -315,7 +315,7 @@ private fun Study(app: AppController) = PaddedPage {
         }
         OutlinedTextField(card.answer, { if (it.length <= 512) app.card = card.copy(answer = it) },
             Modifier.fillMaxWidth(), label = { Text("Your answer") }, singleLine = true, enabled = !app.busy,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = if (card.item.language.substringBefore('-').equals("en", true)) false else null),
             keyboardActions = KeyboardActions(onDone = { if (card.answer.isNotBlank() && !app.busy) submit() }))
         Action("Check answer", card.answer.isNotBlank() && !app.busy, submit)
         if (card.hintLevel < 2) Alternative(if (card.hintLevel == 0) "Show word length" else "Show letter clues", !app.busy) { app.hint() }
@@ -323,7 +323,7 @@ private fun Study(app: AppController) = PaddedPage {
     } else {
         val correct = feedback.getBoolean("correct") && !card.revealed
         Panel {
-            Text(if (!correct) "Answer revealed" else if (card.rehearsal) "Practice complete" else if (card.hintLevel > 0) "Correct with a clue" else "Correct",
+            Text(if (card.revealed) "Answer revealed" else if (!correct) "Not quite" else if (card.rehearsal) "Practice complete" else if (card.hintLevel > 0) "Correct with a clue" else "Correct",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             Text(feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium)

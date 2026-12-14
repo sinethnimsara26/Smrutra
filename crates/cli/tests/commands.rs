@@ -61,3 +61,37 @@ fn inspects_question_and_emits_unrevealed_review_event() {
     assert_eq!(event["schedule"]["due_utc_day"], 5);
     assert!(event.get("first_answer").is_none());
 }
+
+#[test]
+fn backup_inspect_accepts_a_verified_logical_archive() {
+    use smrutra_core::portable::{Backup, BackupSettings, pack_backup};
+    use uuid::Uuid;
+
+    let content =
+        smrutra_core::Content::from_json(include_str!("../../../specs/fixtures/content-v1.json"))
+            .unwrap();
+    let backup = Backup {
+        schema_version: 1,
+        content,
+        events: Vec::new(),
+        settings: BackupSettings {
+            daily_goal: 5,
+            reduced_motion: false,
+            haptics: true,
+        },
+    };
+    let id = Uuid::new_v4();
+    let file = std::env::temp_dir().join(format!("smrutra-test-{id}.smrbackup"));
+    std::fs::write(&file, pack_backup(&backup, id).unwrap()).unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_smrutra"))
+        .arg("backup-inspect")
+        .arg(&file)
+        .output();
+    std::fs::remove_file(file).unwrap();
+    let result = result.unwrap();
+    assert!(result.status.success());
+    let summary: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(summary["items"], 4);
+    assert_eq!(summary["events"], 0);
+    assert_eq!(summary["manifest"]["package_id"], id.to_string());
+}

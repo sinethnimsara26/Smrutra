@@ -201,7 +201,15 @@ pub struct Backup {
     pub schema_version: u32,
     pub content: Content,
     pub events: Vec<serde_json::Value>,
-    pub settings: serde_json::Value,
+    pub settings: BackupSettings,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BackupSettings {
+    pub daily_goal: u8,
+    pub reduced_motion: bool,
+    pub haptics: bool,
 }
 
 impl Backup {
@@ -210,10 +218,13 @@ impl Backup {
             return Err("backup payload exceeds limit".into());
         }
         let backup: Self = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
-        if backup.schema_version != 1 || !backup.settings.is_object() {
+        if backup.schema_version != 1 || !(1..=30).contains(&backup.settings.daily_goal) {
             return Err("unsupported backup schema or invalid settings".into());
         }
         backup.content.validate()?;
+        if json(&backup.content)?.len() > MAX_CONTENT {
+            return Err("backup catalog exceeds content limit".into());
+        }
         let questions: std::collections::HashMap<_, _> = backup
             .content
             .questions(false)
