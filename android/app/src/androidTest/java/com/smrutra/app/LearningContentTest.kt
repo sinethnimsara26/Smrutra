@@ -50,4 +50,37 @@ class LearningContentTest {
             assertEquals(after.activity.map { it.eventId to payload(it.payload) }, restored.activity.map { it.eventId to payload(it.payload) })
         } finally { db.close() }
     }
+
+    @Test fun recreatingActivityPreservesAuxiliaryProgress() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val pack = context.assets.open("learning-demo.smrpack").use { it.readBytes() }
+        val entry = Native.unpack(pack).getJSONArray("entries").getJSONObject(0)
+        val lesson = entry.getJSONArray("senses").getJSONObject(0).getJSONObject("learning")
+        val exercise = lesson.getJSONArray("exercises").getJSONObject(0)
+        val item = Item("learning-item-0", "learning-sense-0", 1, "en",
+            "impulsive", "Acting without considering the consequences.", "[]", "")
+        androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun controller(activity: MainActivity) = androidx.lifecycle.ViewModelProvider(activity)[AppController::class.java]
+            scenario.onActivity {
+                controller(it).startAuxiliary(item, lesson, exercise)
+                controller(it).nextAuxiliaryTurn(false)
+            }
+            scenario.recreate()
+            scenario.onActivity {
+                val app = controller(it)
+                assertEquals(Page.Auxiliary, app.page)
+                assertEquals(1, app.auxiliary?.turn)
+                app.nextAuxiliaryTurn(true)
+                app.editAuxiliary("impul")
+            }
+            scenario.recreate()
+            scenario.onActivity {
+                val app = controller(it)
+                assertEquals(Page.Auxiliary, app.page)
+                assertEquals(2, app.auxiliary?.turn)
+                assertEquals("impul", app.auxiliary?.draft)
+                assertEquals(null, app.auxiliary?.correct)
+            }
+        }
+    }
 }
