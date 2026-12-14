@@ -13,3 +13,27 @@ Assignment / agent / date / branch / starting SHA / result SHA / PR / scope ship
 - Artifact: local `F:/FrameFlowDev/CargoTarget/debug/smrutra.exe`. Direct validation of `specs/fixtures/content-v1.json` exited 0 with `Valid content v1 (4 learning items)`. Direct validation of `invalid-duplicate-v1.json` exited 1 with `duplicate ID "item-bank"`. Inspect returned distinct finance/river questions, phrase masks, and `क्ष＿＿` for Hindi. The CLI tests also verified emitted review JSON.
 - Android: SDK platform 36, Gradle 8.13 and ADB confirmed preferred device ABI arm64-v8a. After installing the Rust target standard library, `cargo check --locked -p smrutra-core --target aarch64-linux-android` exited 0. `cargo ndk -t arm64-v8a build --locked -p smrutra-core` stopped at `no such command: ndk`. No NDK was found. No native link, Kotlin binding, APK or device execution was verified.
 - Blockers and handoff: review and integrate PR #1 before SM-002. The CLI review is first-review only and the demo due-day projection uses UTC boundaries. Android native integration should provision one pinned NDK and cargo-ndk, then link and run the same vectors through an arm64 binding. JVM fallback needs model/parameter parity. Project license is unresolved. Cargo audit and deny were unavailable. SM-002 can then address token/package, archive hardening, and import staging on user launch.
+
+## 2026-12-14 — SM-RAPID-02 (Section A Preflight) / Antigravity
+
+- Branch / starting SHA: `middle-man` at `bc666f9f734f91b1de17d08021d89f5892f82735` (remote heads checked via `git ls-remote --heads origin`: `main`, `middle-man`, `work/001-foundation`; `work/002-003-rapid` and APK not yet present).
+- Scope completed: Section A independent preflight only (read-only host toolchain inspection + Hindi app build/deploy reuse audit + sanitized physical-device ADB preflight). Did not touch Codex's checkout or run any SDK/NDK installs. Section B (Real APK gate) and Section C (Targeted product polish) are **NOT RUN** (gated on Codex APK).
+- Existing Hindi app environment (`hindi-textbook-reader\work\android-impl\android`):
+  - AGP `8.13.2`, Kotlin `2.3.21`, Compose BOM `2026.01.01`, `compileSdk = 36`, `minSdk = 28`, `targetSdk = 36`, JVM target `17`.
+  - Reusable deploy/capture script at `android\tools\deploy.ps1`: loads User-scope `JAVA_HOME`, `ANDROID_HOME`, `GRADLE_USER_HOME`, builds via `.\gradlew.bat`, installs with `adb install -r` (preserving app data), launches via `am start -W`, checks `pidof`, and captures `dumpsys meminfo`/`gfxinfo`, `logcat --pid`, and `exec-out screencap -p`.
+- Host toolchain verified (exact paths/versions):
+  - User env vars (note: resolve `[Environment]::GetEnvironmentVariable(..., 'User')` in fresh PowerShell sessions if not in process env): `ANDROID_HOME=F:\Android\Sdk`, `GRADLE_USER_HOME=F:\Android\gradle`, `JAVA_HOME=C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot`.
+  - JDK: Temurin OpenJDK `21.0.12.1+1-LTS` (`C:\Program Files\Eclipse Adoptium\jdk-21.0.12.101-hotspot\bin\java.exe`).
+  - Android SDK (`F:\Android\Sdk`): `platform-tools` (`adb.exe` 1.0.41 / `37.0.4-17106620`), `build-tools\35.0.0` & `36.0.0`, `platforms\android-36`, `cmdline-tools\latest`, `licenses`.
+  - Gradle: `8.13` cached under `F:\Android\gradle\wrapper\dists\gradle-8.13-bin\5xuhj0ry160q40clulazy9h7d\gradle-8.13` (and `F:\Android\tmp\gradle-dist\gradle-8.13`).
+  - Rust (`C:\Users\sinet\.cargo\bin`): `rustc 1.99.0`, `cargo 1.99.0`, `rustup 1.29.1`; installed targets: `aarch64-linux-android`, `wasm32-unknown-unknown`, `x86_64-pc-windows-msvc`. (`CARGO_TARGET_DIR` convention in Hindi app: `F:\FrameFlowDev\CargoTarget`).
+- Missing native Android build components (NOT installed by AG; Codex owns install):
+  - `F:\Android\Sdk\ndk` directory is absent (no NDK installed yet). Example install command for owner: `& "F:\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat" --sdk_root="F:\Android\Sdk" "ndk;<pinned-version>"` (or `android sdk` CLI).
+  - `cargo-ndk` is absent from `C:\Users\sinet\.cargo\bin` (`cargo --list` shows no `ndk` subcommand). Example install command for owner: `cargo install --locked cargo-ndk`.
+- Physical device preflight (sanitized — no serial or personal identifiers; settings unmodified):
+  - Connected & authorized (`device`): HONOR `ALT-LX2`, Android `14` (API `34`), ABIs `arm64-v8a,armeabi-v7a,armeabi`.
+  - Display: `720x1610`, `320` dpi (`xhdpi`).
+  - Current settings (baseline read-only): `font_scale=1.0`, `animator_duration_scale=1.0`, `transition_animation_scale=1.0`, `window_animation_scale=1.0`, `high_text_contrast_enabled=null`, `accessibility_enabled=0`, `ui_night_mode=2` (dark mode).
+  - Test & accessibility capabilities verified: `/system/bin/uiautomator`, `screencap`, `cmd`, `settings`, `wm`, `am`, `pm` available; TalkBack (`com.google.android.marvin.talkback`) and Voice Access (`com.google.android.apps.accessibility.voiceaccess`) installed; Devanagari/Indic fonts present in `/system/fonts` (`NotoSansDevanagari-VF.ttf`, `NotoSansDevanagariUI-VF.ttf`, `NotoSerifDevanagari-VF.ttf`, `NotoSansSinhala-VF.ttf`, `NotoSansTamil-VF.ttf`, `NotoSansBengali-VF.ttf`); IMEs installed (`com.google.android.inputmethod.latin`, `com.touchtype.swiftkey`, `lk.bhasha.helakuru`, Google Voice IME).
+- Device tests run: **none** (APK not yet delivered by Codex; no nonexistent app tested).
+- Next action: Codex installs pinned NDK + `cargo-ndk` and delivers SM-RAPID-01 APK on `work/002-003-rapid`; then re-invoke AG for SM-RAPID-02 Sections B–D.
