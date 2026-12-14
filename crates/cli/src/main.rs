@@ -133,6 +133,33 @@ fn publish_new(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
     linked
 }
 
+const AUTHORING_EXPRESSIONS: &[&str] = &[
+    "neutral",
+    "greeting",
+    "correct",
+    "assisted",
+    "try_again",
+    "hint",
+    "reflect",
+    "celebrate",
+    "face.skeptical",
+    "face.surprised",
+    "face.apologetic",
+    "face.frustrated",
+    "face.laughter",
+    "face.worried",
+    "face.determined",
+    "gesture.shrug",
+    "face.annoyed",
+    "face.embarrassed",
+    "dialogue.listen_attentive",
+    "dialogue.explain",
+    "relationship.teasing",
+    "relationship.disagreement",
+    "relationship.compliment",
+    "face.relieved",
+];
+
 fn run(command: Command) -> Result<(), String> {
     match command {
         Command::Author {
@@ -143,8 +170,25 @@ fn run(command: Command) -> Result<(), String> {
             preview,
         } => {
             let incoming = portable::read_token(&read(&file, portable::MAX_CONTENT)?)?;
-            let baseline = catalog.map(load).transpose()?;
+            let baseline = catalog.clone().map(load).transpose()?;
             let duplicate_lemmas = incoming.duplicate_lemmas(baseline.as_ref());
+            let unknown_expressions: std::collections::BTreeSet<_> = incoming
+                .questions(false)
+                .filter_map(|question| question.learning?.scene.as_ref())
+                .flat_map(|scene| {
+                    scene
+                        .turns
+                        .iter()
+                        .map(move |turn| (&scene.id, &turn.expression))
+                })
+                .filter(|(_, expression)| !AUTHORING_EXPRESSIONS.contains(&expression.as_str()))
+                .collect();
+            let catalog_source = catalog.as_ref().map(|path| serde_json::json!({
+                "path": path,
+                "modified_unix_seconds": fs::metadata(path).and_then(|meta| meta.modified()).ok()
+                    .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                    .map(|age| age.as_secs())
+            }));
             let (merged, counts) = if let Some(existing) = baseline {
                 existing.merge(incoming.clone())?
             } else {
@@ -165,6 +209,8 @@ fn run(command: Command) -> Result<(), String> {
                     "scenes": incoming.questions(false).filter(|q| q.learning.is_some_and(|l| l.scene.is_some())).count(),
                     "exercises": incoming.questions(false).map(|q| q.learning.map_or(0, |l| l.exercises.len())).sum::<usize>(),
                     "duplicate_lemma_candidates": duplicate_lemmas,
+                    "unknown_expression_fallbacks": unknown_expressions,
+                    "catalog_snapshot": catalog_source,
                     "phone_imported": false
                 })
             );
@@ -199,14 +245,15 @@ fn run(command: Command) -> Result<(), String> {
         Command::AuthorContext { catalog, item_ids } => {
             let content = load(catalog)?;
             let selected = content.author_entries(&item_ids)?;
+            let example = Content::from_json(include_str!(
+                "../../../specs/fixtures/learning-demo-v2.json"
+            ))?;
             let result = serde_json::json!({
                 "schema_version": 2,
                 "entry_selection": selected,
                 "characters": {"lead_male": "Jake", "lead_female": "Rachel"},
-                "expressions": ["neutral", "greeting", "correct", "assisted", "try_again", "hint", "reflect", "celebrate",
-                    "face.skeptical", "face.surprised", "face.apologetic", "face.frustrated", "face.laughter", "face.worried",
-                    "face.determined", "gesture.shrug", "face.annoyed", "face.embarrassed", "dialogue.listen_attentive",
-                    "dialogue.explain", "relationship.teasing", "relationship.disagreement", "relationship.compliment", "face.relieved"]
+                "expressions": AUTHORING_EXPRESSIONS,
+                "example": example.author_entries(&["learning-item-0".to_owned()])?
             });
             println!(
                 "{}",
