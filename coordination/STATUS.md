@@ -36,3 +36,5 @@ SM-LEARNING-02 core delivered at 0ca0e5cb42174417b7c2557761a7e41f4eb27f27, PR #8
 SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178fd0 in PR #8 with final recreation test. Installed app still matches the bf86ae0 production build because the follow-up is test-only.
 
 2026-12-14 — Codex claimed SM-REDESIGN-01 on work/013-ux-redesign from verified PR #8 head 8afd1566c24aeb0f7dc44567e80c6b9eae178fd0. Implementation and device verification in progress.
+
+2026-12-14 — SM-REDESIGN-01 implementation and signed candidate at 82769fe44011449faf68b96fe9ac664bc3efe29d, draft PR #9 over PR #8. Device acceptance is in progress.
