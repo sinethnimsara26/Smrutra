@@ -34,3 +34,5 @@ SM-CAST-02 delivered on work/011-cast-expressions at 878dda166bab2cfb96afb6c1f94
 2026-12-14 — Codex claimed SM-LEARNING-02 on work/012-learning-content from verified PR #7 head 878dda166bab2cfb96afb6c1f94c03779258e85c.
 SM-LEARNING-02 core delivered at 0ca0e5cb42174417b7c2557761a7e41f4eb27f27, PR #8 over PR #7. 0.3.0-dev installed and Windows authoring verified.
 SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178fd0 in PR #8 with final recreation test. Installed app still matches the bf86ae0 production build because the follow-up is test-only.
+
+2026-12-14 — Codex claimed SM-REDESIGN-01 on work/013-ux-redesign from verified PR #8 head 8afd1566c24aeb0f7dc44567e80c6b9eae178fd0. Implementation and device verification in progress.
