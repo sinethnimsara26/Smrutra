@@ -16,3 +16,6 @@ One centralized event-driven feedback coordinator, independent from scheduler. V
 - https://developer.android.com/reference/android/media/SoundPool
 - https://github.com/lucide-icons/lucide (ISC; check inherited notices)
 - https://github.com/airbnb/lottie-android (Apache-2.0; optional renderer, asset licensing separate)
+
+## 2026-12-14 — superseding UI direction
+User rejects 0.3.0-dev visual experience. [UX-REDESIGN.md](UX-REDESIGN.md) supersedes older navigation, general guide switching, displayed level progression and monochrome/glass styling choices. Rachel sole general mascot; Jake/others only in dialogues. Preserve backend and character art, introduce actual named decks and missing-letter recall UI, richer progress, grouped settings, smooth original animation/audio/haptics. See SM-REDESIGN-01. No final approval of candidate palette/font or derived art.
