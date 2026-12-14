@@ -348,21 +348,34 @@ try {
         }
 
         # Opt-in accessibility / environment toggles (always restored in finally!)
+        $restore = @{}
+        if ($TestFontScale200) { $restore.font_scale = 'system' }
+        if ($TestReducedMotion) {
+            foreach ($k in @('animator_duration_scale','transition_animation_scale','window_animation_scale')) {
+                $restore[$k] = 'global'
+            }
+        }
+        if ($TestHighContrast) { $restore.high_text_contrast_enabled = 'secure' }
+        if ($TestAirplaneMode -and $ConfirmAirplaneMode) { $restore.airplane_mode_on = 'global' }
+        foreach ($k in $restore.Keys) {
+            if ($baseline[$k] -notmatch '^(null|[0-9]+(\.[0-9]+)?)$' -or
+                ($k -eq 'airplane_mode_on' -and $baseline[$k] -notin @('0','1'))) {
+                throw "Unsafe baseline for $k. Skipping settings changes."
+            }
+        }
+        $settingsModified = $restore.Count -gt 0
         if ($TestFontScale200) {
             Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'settings', 'put', 'system', 'font_scale', '2.0') | Out-Null
-            $settingsModified = $true
             Add-Check -Id 'ENV-01' -Gate 'Opt-in 200% font scale active during run' -Status 'PASS' -Detail 'Set font_scale=2.0 (will restore in finally).'
         }
         if ($TestReducedMotion) {
             foreach ($k in @('animator_duration_scale', 'transition_animation_scale', 'window_animation_scale')) {
                 Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'settings', 'put', 'global', $k, '0') | Out-Null
             }
-            $settingsModified = $true
             Add-Check -Id 'ENV-02' -Gate 'Opt-in reduced motion active during run' -Status 'PASS' -Detail 'Set animation scales to 0 (will restore in finally).'
         }
         if ($TestHighContrast) {
             Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'settings', 'put', 'secure', 'high_text_contrast_enabled', '1') | Out-Null
-            $settingsModified = $true
             Add-Check -Id 'ENV-03' -Gate 'Opt-in high contrast text active during run' -Status 'PASS' -Detail 'Set high_text_contrast_enabled=1 (will restore in finally).'
         }
         if ($TestAirplaneMode) {
@@ -370,7 +383,6 @@ try {
                 Add-Check -Id 'ENV-04' -Gate 'Opt-in airplane mode' -Status 'NOT_RUN' -Detail 'Skipped: pass -ConfirmAirplaneMode alongside -TestAirplaneMode to confirm consent.'
             } else {
                 Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable') | Out-Null
-                $settingsModified = $true
                 Add-Check -Id 'ENV-04' -Gate 'Opt-in airplane mode' -Status 'PASS' -Detail 'Enabled airplane mode (will restore in finally).'
             }
         }
@@ -423,31 +435,27 @@ try {
 } finally {
     if ($settingsModified) {
         Write-Host 'Restoring original device settings...'
-        if ($TestFontScale200 -and $baseline.font_scale -and $baseline.font_scale -ne 'null') {
-            Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'settings', 'put', 'system', 'font_scale', $baseline.font_scale) -AllowFailure | Out-Null
-        }
-        if ($TestReducedMotion) {
-            foreach ($k in @('animator_duration_scale', 'transition_animation_scale', 'window_animation_scale')) {
-                $orig = $baseline[$k]
-                if ($orig -and $orig -ne 'null') {
-                    Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'settings', 'put', 'global', $k, $orig) -AllowFailure | Out-Null
-                }
-            }
-        }
-        if ($TestHighContrast) {
-            if ($baseline.high_text_contrast_enabled -eq 'null' -or [string]::IsNullOrWhiteSpace($baseline.high_text_contrast_enabled)) {
-                Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'settings', 'delete', 'secure', 'high_text_contrast_enabled') -AllowFailure | Out-Null
+        $failed = @()
+        foreach ($k in $restore.Keys) {
+            $original = $baseline[$k]
+            $command = if ($k -eq 'airplane_mode_on') {
+                $mode = if ($original -eq '1') { 'enable' } else { 'disable' }
+                @('shell','cmd','connectivity','airplane-mode',$mode)
+            } elseif ($original -eq 'null') {
+                @('shell','settings','delete',$restore[$k],$k)
             } else {
-                Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'settings', 'put', 'secure', 'high_text_contrast_enabled', $baseline.high_text_contrast_enabled) -AllowFailure | Out-Null
+                @('shell','settings','put',$restore[$k],$k,$original)
             }
+            try {
+                Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs $command -AllowFailure | Out-Null
+                $read = Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell','settings','get',$restore[$k],$k) -AllowFailure
+                if ($read.ExitCode -ne 0 -or ($read.Output -join '').Trim() -ne $original) { $failed += $k }
+            } catch { $failed += $k }
         }
-        if ($TestAirplaneMode -and $ConfirmAirplaneMode) {
-            $origAir = if ($baseline.airplane_mode_on -eq '1') { 'enable' } else { 'disable' }
-            Invoke-Adb -AdbExe $adbExe -TargetSerial $targetSerial -AdbArgs @('shell', 'cmd', 'connectivity', 'airplane-mode', $origAir) -AllowFailure | Out-Null
-        }
+        if ($failed.Count) { throw "Could not verify restored settings: $failed" }
+        Add-Check -Id 'ENV-05' -Gate 'Settings restored' -Status 'PASS' -Detail ($restore.Keys -join ', ')
     }
 }
-
 # Add manual/device-only reminder entries so reports always stay honest about remaining gates
 Add-Check -Id 'MAN-01' -Gate 'SAF pack import / duplicate import / backup export & restore' -Status 'MANUAL' -Detail 'Use tools/device-qa/ACCEPTANCE-CHECKLIST.md (no guessed coordinates).'
 Add-Check -Id 'MAN-02' -Gate 'Physical keyboard/IME (Latin + Devanagari), TalkBack, force-stop resume' -Status 'MANUAL' -Detail 'Run interactive checks on device per ACCEPTANCE-CHECKLIST.md.'

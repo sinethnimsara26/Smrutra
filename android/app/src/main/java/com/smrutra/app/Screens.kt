@@ -312,7 +312,7 @@ private fun Study(app: AppController) = PaddedPage {
     Panel {
         Text(card.item.meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         if (card.hintText.isNotEmpty()) {
-            Text("Clue · " + card.hintText, style = MaterialTheme.typography.titleLarge,
+            Text("Clue · " + card.hintText.replace("＿", "＿\u2009"), style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }

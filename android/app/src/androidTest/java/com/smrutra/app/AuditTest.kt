@@ -90,6 +90,16 @@ class AuditTest {
             main.runOnMainSync { first.saveBackup(null) }
             waitFor(first)
             assertFalse(java.io.File(context.noBackupFilesDir, "exports/$cancelled").exists())
+            main.runOnMainSync { first.prepareBackup() }
+            waitFor(first)
+            val failed = state.get<String>("export")!!
+            // A directory cannot be opened as an output file.
+            main.runOnMainSync { first.saveBackup(android.net.Uri.fromFile(context.cacheDir)) }
+            waitFor(first)
+            assertFalse(java.io.File(context.noBackupFilesDir, "exports/$failed").exists())
+            main.runOnMainSync {
+                assertTrue(first.snackbar.currentSnackbarData?.visuals?.message?.contains("could not be verified") == true)
+            }
         } finally { file.delete() }
         Unit
     }
