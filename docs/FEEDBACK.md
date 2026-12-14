@@ -28,3 +28,4 @@ SM-CAST-01 generated two concepts each for Jake and Rachel via original text-onl
 
 2026-12-14 — U017: User rejects both SM-CAST-01 candidate sheets. Jake needs clearly visible light beard, more athletic gym-going physique and better haircut; Rachel needs longer blonde hair, youthful adult anime appearance, more feminine naturally curvy silhouette and improved haircut. Both need distinctly anime, human-crafted illustration quality rather than generic Western-comic-looking art. Hair and wardrobe can vary later. No art approval; round 2 required before expression production. U015 reminder: do not put detailed instructions in the chat launch command; commit to middle-man first.
 Round 2 delivered J-C swept taper, J-D fringe, R-C long waves, and R-D long tied-back hair. Round 1 A and B remain rejected. Awaiting separate Jake and Rachel selections.
+2026-12-14 — User chose R-C, the first Rachel design, and J-D, the second Jake design, from round two.
