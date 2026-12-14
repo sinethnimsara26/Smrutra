@@ -13,9 +13,9 @@ android {
         applicationId = "com.smrutra.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         if (providers.gradleProperty("auditSandbox").isPresent) applicationIdSuffix = ".audit"
-        versionName = "0.1.1"
+        versionName = "0.2.0-dev"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-internal enum class Page { Today, Library, Settings, Study, Summary }
+internal enum class Page { Today, Library, Progress, Settings, Study, Summary }
 
 internal data class Card(
     val item: Item,
@@ -207,8 +207,11 @@ internal class AppController(
         reload()
     }
 
-    fun start(items: List<Item>) {
+    private var studyOrigin = Page.Today
+
+    fun start(items: List<Item>, origin: Page = Page.Today) {
         if (items.isEmpty() || busy) return
+        studyOrigin = origin
         queue = items.take(12)
         sessionSize = queue.size
         results = Results()
@@ -274,7 +277,7 @@ internal class AppController(
         if (busy) return
         card = null
         queue = emptyList()
-        page = if (results.total > 0) Page.Summary else Page.Today
+        page = if (results.total > 0) Page.Summary else studyOrigin
     }
 }
 

@@ -51,10 +51,11 @@
         },
         {
           "id": "sense-seal-close",
-          "revision": 1,
+          "revision": 2,
           "meaning": "To close a container tightly so nothing escapes.",
           "examples": [
-            "Seal the jar before you shake it."
+            "Seal the jar before you shake it.",
+            "Seal the envelope before you mail it."
           ],
           "item": {
             "id": "item-seal-close",
@@ -70,10 +71,11 @@
       "senses": [
         {
           "id": "sense-draft-text",
-          "revision": 1,
+          "revision": 2,
           "meaning": "An early version of a document you plan to revise.",
           "examples": [
-            "She sent me the first draft."
+            "She sent me the first draft.",
+            "I left a draft of the speech on the kitchen table."
           ],
           "item": {
             "id": "item-draft-text",
