@@ -28,7 +28,11 @@ try {
     if ($LASTEXITCODE) { throw 'Demo package build failed' }
     Move-Item -LiteralPath $stage -Destination $asset -Force
     $tasks = @(':app:testDebugUnitTest', ':app:assembleDebug')
-    if ($DeviceTests) { $tasks += ':app:connectedDebugAndroidTest' }
+    if ($DeviceTests) {
+        # Connected tests may remove the target package. Only target the disposable sandbox.
+        & $Gradle -p $PSScriptRoot --console=plain --max-workers=4 -PauditSandbox :app:connectedDebugAndroidTest
+        if ($LASTEXITCODE) { throw 'Sandbox device verification failed' }
+    }
     if ($Release) { $tasks += ':app:assembleRelease' }
     & $Gradle -p $PSScriptRoot --console=plain --max-workers=4 @tasks
     if ($LASTEXITCODE) { throw 'Gradle build/verification failed' }

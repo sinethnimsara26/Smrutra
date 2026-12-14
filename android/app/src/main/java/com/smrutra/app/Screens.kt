@@ -2,6 +2,13 @@ package com.smrutra.app
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -83,14 +90,14 @@ internal fun SmrutraScreen(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(app.snackbar) },
             bottomBar = {
-                if (app.page in listOf(Page.Today, Page.Library, Page.Settings)) {
+                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0 && app.page in listOf(Page.Today, Page.Library, Page.Settings)) {
                     Column(Modifier.navigationBarsPadding()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                             listOf(Page.Today to R.drawable.ic_today, Page.Library to R.drawable.ic_book,
                                 Page.Settings to R.drawable.ic_settings).forEach { (page, icon) ->
-                                TextButton(onClick = { app.page = page }, enabled = !app.busy,
-                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).semantics { selected = app.page == page }) {
+                                TextButton(contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp), onClick = { app.page = page }, enabled = !app.busy,
+                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).semantics { role = Role.Tab; selected = app.page == page }) {
                                     val color = if (app.page == page) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Icon(painterResource(icon), null, Modifier.size(22.dp), tint = color)
@@ -108,7 +115,7 @@ internal fun SmrutraScreen(
                     Page.Today -> Today(app, library, importPack)
                     Page.Library -> LibraryScreen(app, library, importPack)
                     Page.Settings -> Preferences(app, library, importBackup, export)
-                    Page.Study -> Study(app)
+                    Page.Study -> androidx.compose.runtime.key(app.card?.eventId, app.card?.feedback != null) { Study(app) }
                     Page.Summary -> Summary(app)
                 }
             }
@@ -160,7 +167,9 @@ private fun Panel(content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Action(label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) { Text(label) }
+    Button(onClick, enabled = enabled,
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(disabledContentColor = Color(0xFFBAC9CE)),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) { Text(label) }
 }
 
 @Composable
@@ -190,9 +199,8 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
         Panel {
             Text("Daily goal", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text("$done of ${library.settings.dailyGoal} items practiced", style = MaterialTheme.typography.bodyLarge)
-            val animated by animateFloatAsState(fraction, label = "Daily goal")
-            val progress = if (library.settings.reducedMotion) fraction else animated
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+            val progress = if (library.settings.reducedMotion) fraction else animateFloatAsState(fraction, label = "Daily goal").value
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Daily goal progress" })
             Secondary("${library.streak(day)}-day streak · ${library.xp()} XP")
         }
         Panel {
@@ -253,7 +261,7 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
                 Text(item.meaning)
                 Secondary(listOf(item.language, item.partOfSpeech).filter { it.isNotBlank() }.joinToString(" · "))
                 val examples = JSONArray(item.examples)
-                repeat(examples.length()) { Secondary(examples.getString(it)) }
+                repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
             }
         }, confirmButton = { TextButton(onClick = { details = null }) { Text("Close") } })
     }
@@ -283,10 +291,11 @@ private fun Preferences(app: AppController, library: Library?, importBackup: () 
 
 @Composable
 private fun PreferenceSwitch(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        Switch(checked, onChange, enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = label })
+        Switch(checked, null, enabled = enabled,
+            modifier = Modifier.clearAndSetSemantics {})
     }
 }
 
@@ -303,7 +312,7 @@ private fun Study(app: AppController) = PaddedPage {
     Panel {
         Text(card.item.meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         if (card.hintText.isNotEmpty()) {
-            Text(card.hintText, style = MaterialTheme.typography.titleLarge,
+            Text("Clue · " + card.hintText.replace("＿", "＿\u2009"), style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
@@ -315,7 +324,7 @@ private fun Study(app: AppController) = PaddedPage {
         }
         OutlinedTextField(card.answer, { if (it.length <= 512) app.card = card.copy(answer = it) },
             Modifier.fillMaxWidth(), label = { Text("Your answer") }, singleLine = true, enabled = !app.busy,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = if (card.item.language.substringBefore('-').equals("en", true)) false else null),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
             keyboardActions = KeyboardActions(onDone = { if (card.answer.isNotBlank() && !app.busy) submit() }))
         Action("Check answer", card.answer.isNotBlank() && !app.busy, submit)
         if (card.hintLevel < 2) Alternative(if (card.hintLevel == 0) "Show word length" else "Show letter clues", !app.busy) { app.hint() }
@@ -326,9 +335,10 @@ private fun Study(app: AppController) = PaddedPage {
             Text(if (card.revealed) "Answer revealed" else if (!correct) "Not quite" else if (card.rehearsal) "Practice complete" else if (card.hintLevel > 0) "Correct with a clue" else "Correct",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Text(feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium)
+            Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             val examples = feedback.getJSONArray("examples")
-            repeat(examples.length()) { Secondary(examples.getString(it)) }
+            repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
         }
         when {
             card.saved && !card.rehearsal && (!correct || card.hintLevel > 0) -> {
