@@ -171,6 +171,7 @@ internal data class Library(
     val activity: List<Event>,
     val decks: List<Deck> = emptyList(),
     val deckByItem: Map<String, String> = emptyMap(),
+    private val rehearsalEvents: Set<String> = emptySet(),
 ) {
     fun inDeck(deckId: String?): List<Item> =
         if (deckId == null) items else items.filter { deckByItem[it.id] == deckId }
@@ -179,7 +180,7 @@ internal data class Library(
         .sortedBy { memories.getValue(it.id).due }
     fun newItems(deckId: String? = null) = inDeck(deckId).filter { it.id !in memories }
     private val dailyRecallCounts by lazy {
-        activity.filter { JSONObject(it.payload).optString("practice") != "rehearsal" }
+        activity.filterNot { it.eventId in rehearsalEvents }
             .groupBy(Event::day)
             .mapValues { (_, attempts) -> attempts.map(Event::itemId).toSet().size }
     }
@@ -220,9 +221,12 @@ internal class Store(private val db: SmrutraDb) {
     private val dao = db.dao()
 
     suspend fun library() = db.withTransaction {
+        val events = dao.events()
+        val rehearsals = events.filter { !it.earned && JSONObject(it.payload).optString("practice") == "rehearsal" }
+            .mapTo(mutableSetOf(), Event::eventId)
         Library(dao.catalog(), dao.items(), dao.memories().associateBy { it.itemId },
-            dao.settings() ?: Settings(), dao.events(), dao.decks(),
-            dao.memberships().associate { it.itemId to it.deckId })
+            dao.settings() ?: Settings(), events, dao.decks(),
+            dao.memberships().associate { it.itemId to it.deckId }, rehearsals)
     }
 
     suspend fun settings(settings: Settings) = dao.put(settings)
