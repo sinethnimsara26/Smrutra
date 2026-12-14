@@ -26,6 +26,10 @@ internal object Native {
             .put("answer", answer ?: JSONObject.NULL)
     )
 
+    fun checkExercise(content: JSONObject, itemId: String, exerciseId: String, answer: String) =
+        json(6, JSONObject().put("content", content).put("item_id", itemId)
+            .put("exercise_id", exerciseId).put("answer", answer)).getBoolean("correct")
+
     fun review(request: JSONObject) = json(3, request)
     fun export(snapshot: JSONObject) = invoke(4, snapshot.toString().encodeToByteArray())
     fun restore(bytes: ByteArray) = JSONObject(invoke(5, bytes).decodeToString())

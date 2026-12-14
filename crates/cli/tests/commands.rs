@@ -95,3 +95,47 @@ fn backup_inspect_accepts_a_verified_logical_archive() {
     assert_eq!(summary["events"], 0);
     assert_eq!(summary["manifest"]["package_id"], id.to_string());
 }
+
+#[test]
+fn author_writes_new_snapshot_after_pack_and_previews_repeat() {
+    let dir = std::env::temp_dir().join(format!("smrutra-author-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir(&dir).unwrap();
+    let pack = dir.join("lesson.smrpack");
+    let catalog = dir.join("catalog.json");
+    let output = command(
+        &["author"],
+        "learning-demo-v2.json",
+        &[
+            pack.to_str().unwrap(),
+            "--save-catalog-to",
+            catalog.to_str().unwrap(),
+        ],
+    );
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let bytes = std::fs::read(&pack).unwrap();
+    let archive = smrutra_core::portable::unpack(&bytes).unwrap();
+    assert_eq!(archive.content.version(), 2);
+    assert_eq!(archive.content.questions(false).count(), 34);
+    let repeat = command(
+        &["author"],
+        "learning-demo-v2.json",
+        &["--catalog", catalog.to_str().unwrap(), "--preview"],
+    );
+    assert!(repeat.status.success());
+    let summary: serde_json::Value = serde_json::from_slice(&repeat.stdout).unwrap();
+    assert_eq!(summary["counts"]["unchanged"], 34);
+    let collision = command(
+        &["author"],
+        "learning-demo-v2.json",
+        &[pack.to_str().unwrap()],
+    );
+    assert!(!collision.status.success());
+    assert_eq!(std::fs::read(&pack).unwrap(), bytes);
+    std::fs::remove_file(pack).unwrap();
+    std::fs::remove_file(catalog).unwrap();
+    std::fs::remove_dir(dir).unwrap();
+}

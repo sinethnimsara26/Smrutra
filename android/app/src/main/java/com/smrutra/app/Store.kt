@@ -116,6 +116,11 @@ internal data class Library(
         .sortedBy { memories.getValue(it.id).due }
     fun newItems() = items.filter { it.id !in memories }
     fun done(day: Long) = activity.filter { it.day == day }.map { it.itemId }.distinct().size
+    val senseMetadata by lazy {
+        catalog?.let { JSONObject(it.payload).getJSONArray("entries").objects() }.orEmpty()
+            .flatMap { it.getJSONArray("senses").objects() }
+            .associateBy { it.getJSONObject("item").getString("id") }
+    }
     val progression by lazy { Progression(activity) }
     fun xp() = progression.xp
     fun streak(day: Long) = calculateStreak(activity.map { it.day }.toSet(), day)
@@ -191,6 +196,9 @@ internal class Store(private val db: SmrutraDb) {
 
     suspend fun question(id: String, hint: Boolean, answer: String? = null): JSONObject =
         Native.question(slice(checkNotNull(dao.catalog()).payload, id), id, hint, answer)
+
+    suspend fun checkAuxiliary(id: String, exercise: String, answer: String): Boolean =
+        Native.checkExercise(slice(checkNotNull(dao.catalog()).payload, id), id, exercise, answer)
 
     suspend fun review(
         id: String, expectedRevision: Long, eventId: String, answer: String, hint: Boolean, revealed: Boolean,

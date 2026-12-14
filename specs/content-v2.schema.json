@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Smrutra content v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "language",
+        "form",
+        "senses"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "description": "BCP 47 tag"
+        },
+        "form": {
+          "$ref": "#/$defs/text"
+        },
+        "senses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/sense"
+          }
+        }
+      }
+    },
+    "sense": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "meaning",
+        "item"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "meaning": {
+          "$ref": "#/$defs/text"
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "item": {
+          "$ref": "#/$defs/item"
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "part_of_speech": {
+          "$ref": "#/$defs/text"
+        },
+        "character_id": {
+          "$ref": "#/$defs/id"
+        },
+        "learning": {
+          "$ref": "#/$defs/learning"
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "skill"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "skill": {
+          "const": "meaning_to_form"
+        }
+      }
+    },
+    "learning_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "description": "Rust enforces NFC and the UTF-8 byte limit."
+    },
+    "choice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "explanation"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/learning_text"
+        },
+        "explanation": {
+          "$ref": "#/$defs/learning_text"
+        }
+      }
+    },
+    "cloze": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "before",
+        "after",
+        "answers",
+        "explanation"
+      ],
+      "properties": {
+        "type": {
+          "const": "cloze"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "before": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "after": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "answers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/learning_text"
+          }
+        },
+        "explanation": {
+          "$ref": "#/$defs/learning_text"
+        }
+      }
+    },
+    "contrast": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "id",
+        "prompt",
+        "choices",
+        "correct",
+        "explanation"
+      ],
+      "properties": {
+        "type": {
+          "const": "contrast"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "prompt": {
+          "$ref": "#/$defs/learning_text"
+        },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/choice"
+          }
+        },
+        "correct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "explanation": {
+          "$ref": "#/$defs/learning_text"
+        }
+      }
+    },
+    "turn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "character_id",
+        "expression",
+        "text"
+      ],
+      "properties": {
+        "character_id": {
+          "enum": [
+            "lead_male",
+            "lead_female"
+          ]
+        },
+        "expression": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}(\\.[A-Za-z0-9_-]{1,64})?$"
+        },
+        "text": {
+          "$ref": "#/$defs/learning_text"
+        }
+      }
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "item_id",
+        "turns",
+        "explanation"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "item_id": {
+          "$ref": "#/$defs/id"
+        },
+        "turns": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/turn"
+          }
+        },
+        "explanation": {
+          "$ref": "#/$defs/learning_text"
+        }
+      }
+    },
+    "learning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "usage": {
+          "$ref": "#/$defs/learning_text"
+        },
+        "contrasts": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/learning_text"
+          }
+        },
+        "exercises": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 8,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/cloze"
+              },
+              {
+                "$ref": "#/$defs/contrast"
+              }
+            ]
+          }
+        },
+        "scene": {
+          "$ref": "#/$defs/scene"
+        }
+      }
+    }
+  }
+}

@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-internal enum class Page { Today, Library, Progress, Settings, Study, Summary }
+internal enum class Page { Today, Library, Progress, Settings, Study, Summary, Auxiliary }
 
 internal data class Card(
     val item: Item,
@@ -154,9 +154,9 @@ internal class AppController(
         }
     }
 
-    fun loadDemo() = run {
+    fun loadDemo(learning: Boolean = false) = run {
         pendingImport = withContext(Dispatchers.IO) {
-            context.assets.open("demo.smrpack").use { input ->
+            context.assets.open(if (learning) "learning-demo.smrpack" else "demo.smrpack").use { input ->
                 store.previewImport(input.readBytes())
             }
         }
@@ -226,6 +226,45 @@ internal class AppController(
         withContext(Dispatchers.IO) { store.settings(value) }
         reload()
     }
+
+    var auxiliary by mutableStateOf<AuxiliarySession?>(null)
+        private set
+
+    fun startAuxiliary(item: Item, lesson: JSONObject, exercise: JSONObject) {
+        if (busy) return
+        auxiliary = AuxiliarySession(item, lesson, exercise)
+        page = Page.Auxiliary
+    }
+
+    fun stopAuxiliary() {
+        if (busy) return
+        auxiliary = null
+        page = Page.Library
+    }
+
+    fun nextAuxiliaryTurn(skip: Boolean) {
+        val current = auxiliary ?: return
+        val count = current.turns?.length() ?: 0
+        auxiliary = current.copy(turn = if (skip) count else minOf(count, current.turn + 1))
+    }
+
+    fun editAuxiliary(answer: String) {
+        val current = auxiliary ?: return
+        if (!busy && current.correct == null && answer.length <= 512) auxiliary = current.copy(draft = answer)
+    }
+
+    fun checkAuxiliary() = run {
+        val current = auxiliary ?: return@run
+        if (current.draft.isBlank() || current.correct != null) return@run
+        val correct = withContext(Dispatchers.IO) {
+            if (current.exercise.getString("type") == "recall")
+                store.question(current.item.id, false, current.draft).getJSONObject("feedback").getBoolean("correct")
+            else store.checkAuxiliary(current.item.id, current.exercise.getString("id"), current.draft)
+        }
+        auxiliary = current.copy(correct = correct)
+        feedback.send(null, if (correct) FeedbackEvent.Assisted else FeedbackEvent.Missed)
+    }
+
 
     private var studyOrigin = Page.Today
 
@@ -377,6 +416,7 @@ internal fun SmrutraApp() {
     }
     BackHandler(controller.page != Page.Today) {
         if (controller.page == Page.Study) controller.leaveStudy()
+        else if (controller.page == Page.Auxiliary) controller.stopAuxiliary()
         else if (!controller.busy) controller.page = Page.Today
     }
     SmrutraScreen(controller,

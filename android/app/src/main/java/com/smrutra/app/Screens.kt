@@ -30,6 +30,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -111,6 +113,7 @@ internal fun SmrutraScreen(
                     Page.Settings -> Preferences(app, library, importBackup, export)
                     Page.Study -> androidx.compose.runtime.key(app.card?.eventId, app.card?.feedback != null) { Study(app) }
                     Page.Summary -> Summary(app)
+                    Page.Auxiliary -> AuxiliaryScreen(app)
                 }
             }
         }
@@ -184,6 +187,7 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
             Secondary("Import a vocabulary pack or try the included sample.")
             Action("Import a pack", !app.busy, importPack)
             Alternative("Open sample pack", !app.busy) { app.loadDemo() }
+            Alternative("Open learning sample", !app.busy) { app.loadDemo(learning = true) }
         }
     } else {
         val plan = library.training(app.now, localDay(app.now))
@@ -207,7 +211,7 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
                 }
                 fresh.isNotEmpty() -> {
                     Secondary("Daily goal complete")
-                    Alternative("Study extra items", !app.busy) { app.start(fresh.take(library.settings.dailyGoal)) }
+                    Alternative("Choose extra practice", !app.busy) { app.navigate(Page.Library) }
                 }
                 else -> Secondary("You're caught up. Reviews appear here when ready.")
             }
@@ -221,17 +225,32 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
     var query by rememberSaveable { mutableStateOf("") }
     var details by rememberSaveable { mutableStateOf<String?>(null) }
     var deck by rememberSaveable { mutableStateOf<String?>(null) }
+    var state by rememberSaveable { mutableStateOf("All") }
+    var stateMenu by remember { mutableStateOf(false) }
+    var querySettled by remember { mutableStateOf(query) }
+    androidx.compose.runtime.LaunchedEffect(query) {
+        kotlinx.coroutines.delay(150)
+        querySettled = query.trim()
+    }
     val decks = remember(library?.items) { library?.items.orEmpty().groupBy(Item::language).toSortedMap() }
     val words = remember(library?.items) {
         library?.items.orEmpty().groupBy { it.language to it.form }.values.associateBy { it.first().id }
     }
-    val search = remember(words) {
-        words.mapValues { (_, senses) -> senses.joinToString("\n") { "${it.form} ${it.meaning} ${it.language}" } }
+    val search = remember(words, library?.catalog) {
+        words.mapValues { (_, senses) -> senses.joinToString("\n") { sense ->
+            val tags = library?.senseMetadata?.get(sense.id)?.optJSONArray("tags")
+            val labels = if (tags == null) "" else (0 until tags.length()).joinToString(" ") { tags.getString(it) }
+            "${sense.form} ${sense.meaning} ${sense.language} ${sense.partOfSpeech} $labels"
+        } }
     }
-    val items = remember(words, search, deck, query) {
+    fun status(item: Item): String = library?.memories?.get(item.id)?.let {
+        if (it.due <= app.now) "Due" else "Scheduled"
+    } ?: "New"
+    val items = remember(words, search, deck, querySettled, state, library?.memories, app.now) {
         words.values.filter { senses ->
             (deck == null || deck == senses.first().language) &&
-                search.getValue(senses.first().id).contains(query.trim(), ignoreCase = true)
+                (state == "All" || senses.any { status(it) == state }) &&
+                search.getValue(senses.first().id).contains(querySettled, ignoreCase = true)
         }
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -252,7 +271,15 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
         }
         item {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-                label = { Text("Search words and meanings") }, singleLine = true)
+                label = { Text("Search words, meanings, tags or POS") }, singleLine = true)
+            Box {
+                OutlinedButton(onClick = { stateMenu = true }) { Text("Status · $state") }
+                DropdownMenu(expanded = stateMenu, onDismissRequest = { stateMenu = false }) {
+                    listOf("All", "New", "Due", "Scheduled").forEach { option ->
+                        DropdownMenuItem(text = { Text(option) }, onClick = { state = option; stateMenu = false })
+                    }
+                }
+            }
         }
         if (items.isEmpty()) item { Secondary(if (query.isBlank()) "Your library is empty." else "No matching items.") }
         items(items, key = { it.first().id }) { senses ->
@@ -275,6 +302,24 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
                 senses.forEach { sense ->
                     Text(sense.meaning, style = MaterialTheme.typography.titleMedium)
                     Secondary(listOf(sense.language, sense.partOfSpeech).filter { it.isNotBlank() }.joinToString(" · "))
+                    Secondary(status(sense))
+                    Alternative("Practice recall") {
+                        details = null
+                        app.startAuxiliary(sense, org.json.JSONObject(), org.json.JSONObject().put("type", "recall"))
+                    }
+                    val metadata = library?.senseMetadata?.get(sense.id)
+                    val lesson = metadata?.optJSONObject("learning")
+                    lesson?.optString("usage")?.takeIf(String::isNotBlank)?.let { Secondary(it) }
+                    metadata?.optJSONArray("variants")?.let { values ->
+                        if (values.length() > 0) Secondary("Accepted forms · " +
+                            (0 until values.length()).joinToString(", ") { values.getString(it) })
+                    }
+                    lesson?.optJSONArray("exercises")?.objects()?.forEach { exercise ->
+                        Alternative(if (exercise.getString("type") == "cloze") "Fill the blank" else "Compare words") {
+                            details = null
+                            app.startAuxiliary(sense, lesson, exercise)
+                        }
+                    }
                     val examples = JSONArray(sense.examples)
                     repeat(examples.length()) { Secondary(examples.getString(it)) }
                     if (sense != senses.last()) HorizontalDivider()
@@ -307,6 +352,7 @@ private fun Preferences(app: AppController, library: Library?, importBackup: () 
     }
     Panel {
         Text("स्मृत्र (Smṛtra)", color = IdentitySky, style = MaterialTheme.typography.titleMedium)
+        Alternative("Open learning sample", !app.busy) { app.loadDemo(learning = true) }
         Text("Library backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Alternative("Export backup", !app.busy && library.items.isNotEmpty(), export)
         Alternative("Restore backup", !app.busy, importBackup)
@@ -377,6 +423,8 @@ private fun Study(app: AppController) = PaddedPage {
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (!feedback.isNull("usage")) Secondary(feedback.getString("usage"))
+            if (feedback.optBoolean("known_contrast")) Secondary("That is a related word. This sense asks for the target shown above.")
             val examples = feedback.getJSONArray("examples")
             repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
             if (WindowInsets.ime.getBottom(LocalDensity.current) == 0 && card.saved) {

@@ -73,13 +73,20 @@ pub fn read_token(bytes: &[u8]) -> Result<Content, String> {
         return Err("content input exceeds limit".into());
     }
     let text = std::str::from_utf8(bytes).map_err(|e| format!("expected UTF-8: {e}"))?;
-    let text = text.trim_start();
-    let body = match text.strip_prefix("SMR1") {
-        Some(body) if body.starts_with(char::is_whitespace) => body.trim_start(),
-        Some(_) => return Err("SMR1 must be followed by whitespace and JSON".into()),
-        None => text,
-    };
-    Content::from_json(body)
+    let text = text.trim_start_matches('\u{feff}').trim_start();
+    for (prefix, version) in [("SMR1", 1), ("SMR2", 2)] {
+        if let Some(body) = text.strip_prefix(prefix) {
+            if !body.starts_with(char::is_whitespace) {
+                return Err(format!("{prefix} must be followed by whitespace and JSON"));
+            }
+            let content = Content::from_json(body.trim_start())?;
+            if content.version() != version {
+                return Err(format!("{prefix} requires schema_version {version}"));
+            }
+            return Ok(content);
+        }
+    }
+    Content::from_json(text)
 }
 
 pub fn pack(content: &Content, package_id: Uuid) -> Result<Vec<u8>, String> {
