@@ -37,4 +37,3 @@ Use the approved reference sheet as the identity input for each lead, one pose p
 | startled | Widened eyes, hands lift and body recoils |
 | apology | Clasped hands, lowered gaze and hesitant smile |
 | clap | Open smile, palms meeting at chest height |
-

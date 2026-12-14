@@ -25,4 +25,3 @@ Lossless WebP decoded to identical RGBA hashes on the two 1536 × 1024 sheets. R
 | B-city-weekend.png | acc226f642650992c19c922da214001c54914b9028a8a198aa25717da0531192 | Built-in image generation, text-only, local review candidate |
 
 Original generated proposals with no supplied franchise or third-party visual references. No distribution license has been assigned to the candidates. Art must clear the user approval and provenance checks before production. Deployment is unnecessary for model-sheet review.
-
