@@ -181,6 +181,7 @@ internal class AppController(
             sessionSize = data.getInt("size")
             sessionId = data.getString("session")
             sessionWithoutClues = data.optBoolean("withoutClues")
+            sessionRehearsal = data.optBoolean("sessionRehearsal")
             studyOrigin = Page.valueOf(data.getString("origin"))
             results = Results(data.getInt("correct"), data.getInt("assisted"), data.getInt("missed"))
             if (activePage == Page.Summary) celebrated.add("session:$sessionId")
@@ -205,6 +206,7 @@ internal class AppController(
         return JSONObject().put("page", page.name).put("queue", JSONArray(queue.map(Item::id)))
             .put("card", active ?: JSONObject.NULL).put("size", sessionSize).put("session", sessionId)
             .put("withoutClues", sessionWithoutClues)
+            .put("sessionRehearsal", sessionRehearsal)
             .put("origin", studyOrigin.name).put("correct", results.correct).put("assisted", results.assisted)
             .put("missed", results.missed).toString()
     }
@@ -376,6 +378,8 @@ internal class AppController(
 
     private var studyOrigin = Page.Today
     private var sessionWithoutClues = false
+    var sessionRehearsal = false
+        private set
     var sessionId = ""
         private set
     private val celebrated = mutableSetOf<String>()
@@ -420,7 +424,7 @@ internal class AppController(
         if (!busy && active.feedback == null) card = active.copy(fullAnswer = true, answer = "")
     }
 
-    fun start(items: List<Item>, origin: Page = Page.Today) {
+    fun start(items: List<Item>, origin: Page = Page.Today, rehearsal: Boolean = false) {
         if (items.isEmpty() || busy) return
         feedback.startSession()
         celebrated.clear()
@@ -429,7 +433,8 @@ internal class AppController(
         sessionSize = queue.size
         results = Results()
         sessionWithoutClues = startWithoutClues
-        card = Card(queue.first(), fullAnswer = sessionWithoutClues)
+        sessionRehearsal = rehearsal
+        card = Card(queue.first(), rehearsal = rehearsal, fullAnswer = sessionWithoutClues)
         sessionId = checkNotNull(card).eventId
         page = Page.Study
     }
@@ -509,7 +514,7 @@ internal class AppController(
         if (busy || card?.saved != true) return
         val id = card!!.eventId
         queue = queue.drop(1)
-        card = queue.firstOrNull()?.let { Card(it, fullAnswer = sessionWithoutClues) }
+        card = queue.firstOrNull()?.let { Card(it, rehearsal = sessionRehearsal, fullAnswer = sessionWithoutClues) }
         if (card == null) {
             page = Page.Summary
             feedback.send(id, FeedbackEvent.Complete)

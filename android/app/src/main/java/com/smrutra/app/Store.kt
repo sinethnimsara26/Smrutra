@@ -178,7 +178,12 @@ internal data class Library(
     fun due(now: Long, deckId: String? = null) = inDeck(deckId).filter { memories[it.id]?.due?.let { due -> due <= now } == true }
         .sortedBy { memories.getValue(it.id).due }
     fun newItems(deckId: String? = null) = inDeck(deckId).filter { it.id !in memories }
-    fun done(day: Long) = activity.filter { it.day == day }.map { it.itemId }.distinct().size
+    private val dailyRecallCounts by lazy {
+        activity.filter { JSONObject(it.payload).optString("practice") != "rehearsal" }
+            .groupBy(Event::day)
+            .mapValues { (_, attempts) -> attempts.map(Event::itemId).toSet().size }
+    }
+    fun done(day: Long) = dailyRecallCounts[day] ?: 0
     val senseMetadata by lazy {
         catalog?.let { JSONObject(it.payload).getJSONArray("entries").objects() }.orEmpty()
             .flatMap { it.getJSONArray("senses").objects() }

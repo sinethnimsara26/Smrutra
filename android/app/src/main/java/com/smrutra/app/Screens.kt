@@ -195,6 +195,7 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
         }
         library.decks.forEachIndexed { index, deck ->
             val plan = library.training(app.now, day, deck.id)
+            val deckItems = library.inDeck(deck.id)
             DeckSurface(index) {
                 Text(deck.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 val languages = library.inDeck(deck.id).map(Item::language).distinct().joinToString(" / ") {
@@ -208,9 +209,14 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
                     plan.primary.isNotEmpty() -> Action(if (plan.due.isNotEmpty()) "Review due items" else "Study new items", !app.busy) {
                         app.start(plan.primary, Page.Today)
                     }
-                    plan.fresh.isNotEmpty() -> Secondary("Daily goal complete")
-                    library.inDeck(deck.id).isEmpty() -> Secondary("This deck is empty.")
-                    else -> Secondary("You're caught up. Reviews appear here when ready.")
+                    deckItems.isEmpty() -> Secondary("This deck is empty.")
+                    else -> {
+                        Secondary(if (plan.fresh.isNotEmpty()) "Daily goal complete"
+                            else "You're caught up. Reviews appear here when ready.")
+                        Alternative("Extra practice", !app.busy) {
+                            app.start(plan.fresh.ifEmpty { deckItems }.take(5), rehearsal = true)
+                        }
+                    }
                 }
             }
         }
@@ -615,7 +621,8 @@ private fun Summary(app: AppController) = PaddedPage {
     RachelCelebration(app, "session:${app.sessionId}", FeedbackEvent.Complete,
         app.library?.settings?.reducedMotion == true)
     Panel {
-        Text("${app.results.total} reviews", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        val noun = if (app.sessionRehearsal) "practice attempts" else "reviews"
+        Text("${app.results.total} $noun", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Secondary("${app.results.correct} correct without clues")
         Secondary("${app.results.assisted} correct with support")
         Secondary("${app.results.missed} missed or rated Again")

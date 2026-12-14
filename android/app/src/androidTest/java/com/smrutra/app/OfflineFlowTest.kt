@@ -87,6 +87,14 @@ class OfflineFlowTest {
             assertEquals(before.deckByItem, after.deckByItem)
             assertEquals(before.memories.getValue(item).due, after.memories.getValue(item).due)
             assertEquals(listOf("deck-review"), after.activity.map(Event::eventId))
+            val rehearsal = store.review(item, 1, "deck-rehearsal", "bank", false, false, "good",
+                due + 1, 5, rehearsal = true)
+            assertTrue(rehearsal.isNull("schedule"))
+            val practiced = store.library()
+            assertEquals(due, practiced.memories.getValue(item).due)
+            assertEquals(0, practiced.done(5))
+            assertEquals(1, practiced.done(0))
+            assertEquals(after.xp(), practiced.xp())
         } finally {
             db.close()
         }
