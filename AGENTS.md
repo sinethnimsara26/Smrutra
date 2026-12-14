@@ -1,0 +1,10 @@
+# Agent coordination protocol
+Read coordination/QUEUE.md, docs/VISION.md, docs/DECISIONS.md, docs/FEEDBACK.md, docs/ARCHITECTURE.md, research/FOSS-LANDSCAPE.md and the assigned prompt before making changes.
+- Fetch origin/middle-man and origin/main; inspect status and recent commits. Do not reset dirty work, force-push, or modify other projects.
+- Claim one assignment by adding a dated entry to coordination/STATUS.md on middle-man. Refresh branch before editing; if conflict, reconcile rather than overwrite. Work on the named implementation branch from main. Never merge the coordination branch wholesale into main.
+- Reuse vetted upstream modules or examples; no giant forks or new frameworks without demonstrating lower total integration cost. Preserve upstream license and notices, record exact version/commit, source, local modifications and test evidence in research/ADOPTION-LEDGER.md.
+- Minimize agent rounds, build downloads, unnecessary research repeats and refactors. Cache toolchains/dependencies locally, use lockfiles, reuse previous Hindi app build/ADB knowledge when available. No external paid API, no cloud dependency, no telemetry, no network required for learning.
+- Run relevant tests; report actual commands, results, failing tests, artifact paths, commit SHA, known issues and next actionable step in coordination/HANDOFF.md. Distinguish tests run from planned. Update queue/status, feedback and decisions; never silently discard user requirements.
+- Keep main clean; use PRs or explicitly approved integration. Do not overwrite another agent's work or change accepted product direction without an ADR. Small local choices are delegated; material changes require review.
+- Repository is public: synthetic fixtures only, no private decks, backups, account IDs, tokens containing user data, API keys, signing secrets, device logs with identifiers, copyrighted content/artwork.
+- No fake test results. No large UI exploration or premature asset generation. A useful vertical slice beats a pile of prototypes.
