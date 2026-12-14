@@ -29,12 +29,17 @@ private object CastCache {
 
     fun load(assets: AssetManager, paths: List<String>): Bitmap? {
         for (path in paths) {
-            cache.get(path)?.let { return it }
+            cache.get(path)?.let {
+                android.util.Log.d("SmrutraCast", "Cache hit $path")
+                return it
+            }
+            val started = android.os.SystemClock.elapsedRealtimeNanos()
             val decoded = try { assets.open(path).use { BitmapFactory.decodeStream(it) } }
             catch (_: IOException) { null }
             if (decoded != null) {
                 cache.put(path, decoded)
-                android.util.Log.d("SmrutraCast", "Decoded $path, ${decoded.allocationByteCount} bytes")
+                val millis = (android.os.SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
+                android.util.Log.d("SmrutraCast", "Decoded $path, ${decoded.allocationByteCount} bytes in $millis ms")
                 return decoded
             }
         }

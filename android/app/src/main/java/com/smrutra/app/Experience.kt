@@ -21,7 +21,7 @@ internal val guides = listOf(
 )
 
 @Composable
-internal fun GuideNote(guide: Guide, preset: ExpressionPreset = Expressions.resolve("greeting"), reducedMotion: Boolean = false) {
+internal fun GuideNote(guide: Guide, preset: ExpressionPreset = Expressions.resolve("greeting"), reducedMotion: Boolean = false, message: String = guide.voice) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val ink = MaterialTheme.colorScheme.onPrimary
         val face = MaterialTheme.colorScheme.primary
@@ -59,7 +59,7 @@ internal fun GuideNote(guide: Guide, preset: ExpressionPreset = Expressions.reso
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(hasArt ?: guide.name, style = MaterialTheme.typography.labelLarge)
-            Text(guide.voice, style = MaterialTheme.typography.bodyMedium)
+            Text(message, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

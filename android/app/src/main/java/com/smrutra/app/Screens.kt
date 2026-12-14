@@ -344,6 +344,10 @@ private fun Study(app: AppController) = PaddedPage {
         if (card.hintText.isNotEmpty()) {
             Text("Clue · " + card.hintText.replace("＿", "＿\u2009"), style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (card.feedback == null && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
+                GuideNote(guides[1], Expressions.forFeedback(FeedbackEvent.Hint),
+                    app.library?.settings?.reducedMotion == true, "Use the clue to try the word.")
+            }
         }
     }
     val feedback = card.feedback
@@ -382,7 +386,12 @@ private fun Study(app: AppController) = PaddedPage {
                     else -> FeedbackEvent.Correct
                 }
                 GuideNote(if (event == FeedbackEvent.Correct) guides[0] else guides[1],
-                    Expressions.forFeedback(event), app.library?.settings?.reducedMotion == true)
+                    Expressions.forFeedback(event), app.library?.settings?.reducedMotion == true,
+                    when (event) {
+                        FeedbackEvent.Missed -> "You can try this word again in review."
+                        FeedbackEvent.Assisted -> "You found the word with support."
+                        else -> "You recalled it without a clue."
+                    })
             }
         }
         when {
@@ -411,7 +420,8 @@ private fun Study(app: AppController) = PaddedPage {
 @Composable
 private fun Summary(app: AppController) = PaddedPage {
     Heading("Session complete")
-    GuideNote(guides[0], Expressions.forFeedback(FeedbackEvent.Complete), app.library?.settings?.reducedMotion == true)
+    GuideNote(guides[0], Expressions.forFeedback(FeedbackEvent.Complete), app.library?.settings?.reducedMotion == true,
+        "Your reviews are saved.")
     Panel {
         Text("${app.results.total} reviews", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Secondary("${app.results.correct} correct without clues")

@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,17 +41,32 @@ class LayoutAuditActivity : ComponentActivity() {
 
 @Composable
 private fun ExpressionPreview() {
+    val assets = androidx.compose.ui.platform.LocalContext.current.assets
+    val guidesToReview = guides.filter { it.id in setOf("context", "recall") }
+    val available = androidx.compose.runtime.remember(assets) {
+        guidesToReview.associate { it.id to assets.list("cast/${it.id}").orEmpty().map { file ->
+            file.removeSuffix(".webp")
+        }.toSet() }
+    }
     MaterialTheme(colorScheme = IdentityColors) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Text("Expression preview", style = MaterialTheme.typography.headlineMedium)
-                guides.filter { it.id in setOf("context", "recall") }.forEach { guide ->
-                    Text(guide.id, style = MaterialTheme.typography.titleLarge)
-                    Expressions.pilot.values.forEach { preset ->
+            LazyColumn(
+                Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item { Text("Expression preview", style = MaterialTheme.typography.headlineMedium) }
+                guidesToReview.forEach { guide ->
+                    val staged = available.getValue(guide.id)
+                    item { Text(guide.id, style = MaterialTheme.typography.titleLarge) }
+                    items((Expressions.pilot.keys + staged).sorted()) { id ->
+                        val preset = Expressions.pilot[id] ?: Expressions.resolve("neutral").copy(id = id)
+                        val status = when {
+                            id in staged -> "Staged"
+                            "neutral" in staged -> "Neutral fallback"
+                            else -> "Placeholder"
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("${preset.id} · ${preset.context}")
+                            Text("$id · $status")
                             GuideNote(guide, preset, reducedMotion = true)
                         }
                     }
