@@ -36,3 +36,4 @@ During SM-CAST-02, user rejected the Rachel annoyance preview for malformed fing
 SM-CAST-02 final review uses waist-up poses. Taller originals and rejected drafts are archived locally. The malformed Rachel hand preview was replaced with a newly generated waist-up pose with hands fully out of frame.
 
 2026-12-14 — U019: User reports SM-CAST-02 done and feels progress has been slow over past hours; requests precise larger next-phase assignment and short launch command. Proposed response: combine learning modes, story scenes and PC token workflow, temporarily defer mass art; preserve 100+ goal and existing waist-up/hand QA requirements. This is not blanket approval of all 48 expressions. Next build should deliver an actual usable daily learning loop, not just infrastructure.
+SM-LEARNING-02 now supports the PC token-to-phone loop, optional authored dialogue and auxiliary practice. Awaiting user product feedback. Inbox and reconstruction remain deferred.
