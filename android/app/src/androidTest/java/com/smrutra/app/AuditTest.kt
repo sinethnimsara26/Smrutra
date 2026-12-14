@@ -1,5 +1,8 @@
 package com.smrutra.app
 
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.lifecycle.ViewModelProvider
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -12,6 +15,55 @@ import kotlin.system.measureNanoTime
 
 class AuditTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun dashboardExposesAccessibleTabsAndSettings() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val automation = instrumentation.uiAutomation
+        automation.serviceInfo = automation.serviceInfo.apply {
+            flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
+        fun find(label: String, requireSelected: Boolean = false): AccessibilityNodeInfo {
+            val deadline = SystemClock.uptimeMillis() + 5000
+            do {
+                val roots = sequenceOf(automation.rootInActiveWindow) + automation.windows.asSequence().map { it.root }
+                val node = roots.filterNotNull().filter { it.packageName == context.packageName }
+                    .flatMap { it.walk() }.filter {
+                        it.text?.toString()?.lineSequence()?.any { line -> line == label } == true ||
+                            it.contentDescription?.toString() == label
+                    }.mapNotNull { labelNode ->
+                        generateSequence(labelNode) { it.parent }.firstOrNull { it.isSelected || it.isClickable }
+                    }.firstOrNull { !requireSelected || it.isSelected }
+                if (node != null) return node
+                SystemClock.sleep(100)
+            } while (SystemClock.uptimeMillis() < deadline)
+            throw AssertionError("Missing accessibility action for $label (active window: ${automation.rootInActiveWindow?.packageName})")
+        }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val progress = find("Progress")
+            val home = find("Home", requireSelected = true)
+            val library = find("Library")
+            val minimum = (48 * context.resources.displayMetrics.density).toInt()
+            for (tab in listOf(progress, home, library)) {
+                val bounds = Rect().also(tab::getBoundsInScreen)
+                assertTrue("Tab touch target is at least 48 dp", bounds.height() >= minimum && bounds.width() >= minimum)
+            }
+            assertFalse(progress.isSelected)
+            assertFalse(library.isSelected)
+            assertTrue(library.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            assertTrue(find("Library", requireSelected = true).isSelected)
+            assertFalse(find("Home").isSelected)
+            assertTrue(find("Home").performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            assertTrue(find("Home", requireSelected = true).isSelected)
+            assertFalse(find("Settings").isSelected)
+            assertTrue(find("Settings").performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            assertTrue(find("Study").isClickable)
+        }
+    }
+
+    private fun AccessibilityNodeInfo.walk(): Sequence<AccessibilityNodeInfo> = sequence {
+        yield(this@walk)
+        for (index in 0 until childCount) getChild(index)?.let { yieldAll(it.walk()) }
+    }
 
     @Test fun searchAndFilterThousandSenses() {
         val items = (1..1000).map {

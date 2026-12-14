@@ -26,6 +26,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -79,7 +82,7 @@ internal fun HomeMascot(library: Library?, now: Long) {
         val compact = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
         val size = (maxWidth.value * if (compact) .47f else .61f).toInt()
             .coerceIn(if (compact) 122 else 164, if (compact) 164 else 230)
-        val overlap = if (compact) 32.dp else 48.dp
+        val overlap = if (compact) 13.dp else 23.dp
         val reduced = library?.settings?.reducedMotion == true || !android.animation.ValueAnimator.areAnimatorsEnabled()
         Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -132,6 +135,7 @@ internal fun DashboardBar(app: AppController) {
                 val ink = Color(0xFF17213A)
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
+                        .semantics(mergeDescendants = true) { contentDescription = destination.title }
                         .selectable(selected = selected, enabled = !app.busy, role = Role.Tab,
                             onClick = { app.navigate(destination.page) })
                         .heightIn(min = 56.dp).padding(bottom = 6.dp, top = if (home) 0.dp else 6.dp),
@@ -149,7 +153,7 @@ internal fun DashboardBar(app: AppController) {
                         Icon(painterResource(destination.icon), null, Modifier.size(if (home) 31.dp else 23.dp),
                             tint = if (home) ink else tint)
                     }
-                    Text(destination.title, color = tint, style = MaterialTheme.typography.labelLarge,
+                    Text(destination.title, Modifier.clearAndSetSemantics {}, color = tint, style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                 }
             }
