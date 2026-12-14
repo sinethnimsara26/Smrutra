@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)][string]$Sheet,
     [Parameter(Mandatory)][string[]]$Ids,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [switch]$WaistUp
+    [switch]$WaistUp,
+    [ValidateRange(0.5,1.0)][double]$WaistFraction = 0.69
 )
 $ErrorActionPreference = 'Stop'
 if ($Ids.Count -ne 4 -or (@($Ids | Select-Object -Unique)).Count -ne 4) {
@@ -17,7 +18,8 @@ for ($index = 0; $index -lt 4; $index++) {
     $x = $index % 2
     $y = [int][Math]::Floor($index / 2)
     $path = Join-Path $dest.FullName ($Ids[$index] + '.webp')
-    $framing = if ($WaistUp) { ",crop=iw:trunc(ih*0.69/2)*2:0:0" } else { "" }
+    $portion = $WaistFraction.ToString([Globalization.CultureInfo]::InvariantCulture)
+    $framing = if ($WaistUp) { ",crop=iw:trunc(ih*$portion/2)*2:0:0" } else { "" }
     & ffmpeg -v error -n -i $source -vf "format=rgba,crop=iw/2:ih/2:ow*${x}:oh*${y}${framing},scale=384:384:force_original_aspect_ratio=decrease,pad=384:384:(ow-iw)/2:(oh-ih)/2:color=black@0" -frames:v 1 -c:v libwebp -lossless 1 $path
     if ($LASTEXITCODE) { throw "Could not export $path" }
 }
