@@ -1,2 +1,3 @@
 # Adoption ledger
-No dependencies installed yet. Record each actual adoption (not candidate) with upstream URL, version/commit, license/NOTICE path, files or crate features, direct/transitive review, host/Android test commands and results, local modifications and fallback. Include data/fonts/audio assets separately. Candidate survey: FOSS-LANDSCAPE.md.
+
+SM-001 adopted pinned FSRS-RS, Clap, Serde, Unicode libraries and a BCP 47 parser. See the [ledger at the verified implementation commit](https://github.com/sinethnimsara26/Smrutra/blob/da924e4afae2913997e2ffd1e4268f3e89ca70de/research/ADOPTION-LEDGER.md) for exact releases, upstream sources and licenses, local modifications and host/Android evidence. Candidate survey: [FOSS landscape](FOSS-LANDSCAPE.md).

@@ -3,10 +3,12 @@
 |---|---|---|---|
 | U001 | 2026-12-14 | Fully offline Android and PC file transfer | Open |
 | U002 | 2026-12-14 | Rust CLI token-to-file workflow like FrameFlow | Open |
-| U003 | 2026-12-14 | Separate word senses; meaning-first recall and length-aware letter hints | Open |
+| U003 | 2026-12-14 | Separate word senses; meaning-first recall and length-aware letter hints | Implemented in SM-001 core (meaning-first, stable senses and length-aware hints). Android integration pending. |
 | U004 | 2026-12-14 | Engaging gamification and original recurring characters | Open |
 | U005 | 2026-12-14 | Low-vision friendly polished dark UI | Open |
-| U006 | 2026-12-14 | Future Hindi and other languages/phrases | Open |
-| U007 | 2026-12-14 | Minimize AG/Codex credits by incorporating mature FOSS | Open |
+| U006 | 2026-12-14 | Future Hindi and other languages/phrases | Foundation verified for phrases and Hindi graphemes. Native language experience pending. |
+| U007 | 2026-12-14 | Minimize AG/Codex credits by incorporating mature FOSS | Reuse verified in SM-001. Continues for later stages. |
 | U008 | 2026-12-14 | Git coordination branch for short agent launch prompts | Implemented (branch created) |
 Never delete feedback; link actual fixing commit and test when closing. Reopened bugs remain traceable.
+
+SM-001 implementation and test evidence: [da924e4](https://github.com/sinethnimsara26/Smrutra/commit/da924e4afae2913997e2ffd1e4268f3e89ca70de) and [handoff](../coordination/HANDOFF.md).
