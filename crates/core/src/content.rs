@@ -5,14 +5,14 @@ use serde::{Deserialize, Serialize};
 use unicode_normalization::{UnicodeNormalization, is_nfc};
 use unicode_segmentation::UnicodeSegmentation;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Content {
     schema_version: u32,
     entries: Vec<Entry>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Entry {
     id: String,
@@ -21,7 +21,7 @@ struct Entry {
     senses: Vec<Sense>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Sense {
     id: String,
@@ -29,10 +29,18 @@ struct Sense {
     meaning: String,
     #[serde(default)]
     variants: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    examples: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    tags: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    part_of_speech: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    character_id: Option<String>,
     item: Item,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Item {
     pub id: String,
@@ -55,6 +63,8 @@ pub struct Question<'a> {
     pub meaning: &'a str,
     pub hint: Option<String>,
     #[serde(skip)]
+    pub examples: &'a [String],
+    #[serde(skip)]
     form: &'a str,
     #[serde(skip)]
     variants: &'a [String],
@@ -63,17 +73,22 @@ pub struct Question<'a> {
 impl Content {
     pub fn from_json(json: &str) -> Result<Self, String> {
         let content: Self = serde_json::from_str(json).map_err(|error| error.to_string())?;
-        if content.schema_version != 1 {
+        content.validate()?;
+        Ok(content)
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        if self.schema_version != 1 {
             return Err(format!(
                 "unsupported schema_version {}",
-                content.schema_version
+                self.schema_version
             ));
         }
-        if content.entries.is_empty() {
+        if self.entries.is_empty() {
             return Err("entries must contain at least one entry".into());
         }
         let mut ids = HashSet::new();
-        for entry in &content.entries {
+        for entry in &self.entries {
             check_id(&entry.id, &mut ids)?;
             entry
                 .language
@@ -90,12 +105,28 @@ impl Content {
                     return Err(format!("sense {}: revision must be positive", sense.id));
                 }
                 check_text(&sense.meaning, "meaning", &sense.id)?;
+                for text in sense
+                    .variants
+                    .iter()
+                    .chain(&sense.examples)
+                    .chain(&sense.tags)
+                    .chain(sense.part_of_speech.iter())
+                {
+                    check_text(text, "sense metadata", &sense.id)?;
+                }
+                if sense
+                    .character_id
+                    .as_deref()
+                    .is_some_and(|id| !valid_id(id))
+                {
+                    return Err(format!("{}: invalid character ID", sense.id));
+                }
                 for variant in &sense.variants {
                     check_text(variant, "variant", &sense.id)?;
                 }
             }
         }
-        Ok(content)
+        Ok(())
     }
 
     pub fn questions(&self, with_hint: bool) -> impl Iterator<Item = Question<'_>> {
@@ -108,6 +139,7 @@ impl Content {
                 language: &entry.language,
                 meaning: &sense.meaning,
                 hint: with_hint.then(|| hint(&entry.form)),
+                examples: &sense.examples,
                 form: &entry.form,
                 variants: &sense.variants,
             })
@@ -115,7 +147,76 @@ impl Content {
     }
 }
 
+#[derive(Debug, Default, Serialize)]
+pub struct ImportCounts {
+    pub added: usize,
+    pub updated: usize,
+    pub unchanged: usize,
+}
+
+impl Content {
+    /// Preview additive changes against the current catalog. The caller owns
+    /// the transaction and must merge against fresh state before applying.
+    pub fn merge(mut self, incoming: Content) -> Result<(Self, ImportCounts), String> {
+        let mut counts = ImportCounts::default();
+        for entry in incoming.entries {
+            let Some(current) = self.entries.iter_mut().find(|old| old.id == entry.id) else {
+                counts.added += entry.senses.len();
+                self.entries.push(entry);
+                continue;
+            };
+            if entry.form != current.form || !entry.language.eq_ignore_ascii_case(&current.language)
+            {
+                return Err(format!(
+                    "entry {} changes its form or language; use new IDs",
+                    entry.id
+                ));
+            }
+            for sense in entry.senses {
+                let Some(old) = current.senses.iter_mut().find(|old| old.id == sense.id) else {
+                    counts.added += 1;
+                    current.senses.push(sense);
+                    continue;
+                };
+                if sense.item != old.item {
+                    return Err(format!("sense {} changes its learning item", sense.id));
+                }
+                match sense.revision.cmp(&old.revision) {
+                    std::cmp::Ordering::Greater => {
+                        *old = sense;
+                        counts.updated += 1;
+                    }
+                    std::cmp::Ordering::Less => counts.unchanged += 1,
+                    std::cmp::Ordering::Equal if sense == *old => counts.unchanged += 1,
+                    std::cmp::Ordering::Equal => {
+                        return Err(format!("conflicting revision for sense {}", sense.id));
+                    }
+                }
+            }
+        }
+        self.validate()?;
+        if serde_json::to_vec(&self)
+            .map_err(|error| error.to_string())?
+            .len()
+            > crate::portable::MAX_CONTENT
+        {
+            return Err("merged catalog exceeds content limit".into());
+        }
+        Ok((self, counts))
+    }
+}
+
 impl Question<'_> {
+    pub fn length_hint(&self) -> String {
+        self.form
+            .graphemes(true)
+            .map(|cluster| if cluster == " " { " " } else { "＿" })
+            .collect()
+    }
+
+    pub fn answer(&self) -> &str {
+        self.form
+    }
     pub fn accepts(&self, answer: &str) -> bool {
         let normalize = |text: &str| -> String {
             let text = text.trim();

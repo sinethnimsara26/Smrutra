@@ -1,0 +1,497 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "entry-bank",
+      "form": "bank",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-bank-finance",
+          "revision": 1,
+          "meaning": "A business that holds deposits and lends money.",
+          "examples": [
+            "The bank approved the loan."
+          ],
+          "item": {
+            "id": "item-bank-finance",
+            "skill": "meaning_to_form"
+          }
+        },
+        {
+          "id": "sense-bank-river",
+          "revision": 1,
+          "meaning": "The strip of land beside a river.",
+          "examples": [
+            "We sat on the bank to watch the boats."
+          ],
+          "item": {
+            "id": "item-bank-river",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-seal",
+      "form": "seal",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-seal-animal",
+          "revision": 1,
+          "meaning": "A sea mammal with flippers that rests on shore.",
+          "examples": [
+            "A seal climbed onto the rock."
+          ],
+          "item": {
+            "id": "item-seal-animal",
+            "skill": "meaning_to_form"
+          }
+        },
+        {
+          "id": "sense-seal-close",
+          "revision": 1,
+          "meaning": "To close a container tightly so nothing escapes.",
+          "examples": [
+            "Seal the jar before you shake it."
+          ],
+          "item": {
+            "id": "item-seal-close",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-draft",
+      "form": "draft",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-draft-text",
+          "revision": 1,
+          "meaning": "An early version of a document you plan to revise.",
+          "examples": [
+            "She sent me the first draft."
+          ],
+          "item": {
+            "id": "item-draft-text",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-patient",
+      "form": "patient",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-patient-person",
+          "revision": 1,
+          "meaning": "A person receiving medical care.",
+          "examples": [
+            "The nurse spoke with the patient."
+          ],
+          "item": {
+            "id": "item-patient-person",
+            "skill": "meaning_to_form"
+          }
+        },
+        {
+          "id": "sense-patient-quality",
+          "revision": 1,
+          "meaning": "Able to wait calmly without becoming annoyed.",
+          "examples": [
+            "Be patient while the page loads."
+          ],
+          "item": {
+            "id": "item-patient-quality",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-affect",
+      "form": "affect",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-affect-influence",
+          "revision": 1,
+          "meaning": "To influence how something changes or turns out.",
+          "examples": [
+            "Heavy rain can affect the harvest."
+          ],
+          "item": {
+            "id": "item-affect-influence",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-effect",
+      "form": "effect",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-effect-result",
+          "revision": 1,
+          "meaning": "A result or consequence produced by something.",
+          "examples": [
+            "The new rule had an immediate effect."
+          ],
+          "item": {
+            "id": "item-effect-result",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-accept",
+      "form": "accept",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-accept-agree",
+          "revision": 1,
+          "meaning": "To agree to receive or take something offered.",
+          "examples": [
+            "Will you accept the invitation?"
+          ],
+          "item": {
+            "id": "item-accept-agree",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-except",
+      "form": "except",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-except-excluding",
+          "revision": 1,
+          "meaning": "Leaving a named person or thing out of a group.",
+          "examples": [
+            "Everyone came except Mira."
+          ],
+          "item": {
+            "id": "item-except-excluding",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-borrow",
+      "form": "borrow",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-borrow-receive",
+          "revision": 1,
+          "meaning": "To take something temporarily and plan to return it.",
+          "examples": [
+            "May I borrow your umbrella?"
+          ],
+          "item": {
+            "id": "item-borrow-receive",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-lend",
+      "form": "lend",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-lend-give",
+          "revision": 1,
+          "meaning": "To give someone something temporarily with the expectation it will be returned.",
+          "examples": [
+            "I can lend you my umbrella."
+          ],
+          "item": {
+            "id": "item-lend-give",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-desert",
+      "form": "desert",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-desert-land",
+          "revision": 1,
+          "meaning": "A dry region that receives very little rain.",
+          "examples": [
+            "The desert cooled after sunset."
+          ],
+          "item": {
+            "id": "item-desert-land",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-dessert",
+      "form": "dessert",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-dessert-sweet",
+          "revision": 1,
+          "meaning": "A sweet dish served after a meal.",
+          "examples": [
+            "We ordered fruit for dessert."
+          ],
+          "item": {
+            "id": "item-dessert-sweet",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-quiet",
+      "form": "quiet",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-quiet-low",
+          "revision": 1,
+          "meaning": "Making very little sound.",
+          "examples": [
+            "The library was quiet at dawn."
+          ],
+          "item": {
+            "id": "item-quiet-low",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-quite",
+      "form": "quite",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-quite-degree",
+          "revision": 1,
+          "meaning": "To a fairly large degree, as in fairly warm.",
+          "examples": [
+            "It was quite warm by midday."
+          ],
+          "item": {
+            "id": "item-quite-degree",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-pay-attention",
+      "form": "pay attention",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-pay-attention-focus",
+          "revision": 1,
+          "meaning": "To direct your mind toward what is happening or being said.",
+          "examples": [
+            "Please pay attention to the safety instructions."
+          ],
+          "item": {
+            "id": "item-pay-attention-focus",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-take-turns",
+      "form": "take turns",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-take-turns-alternate",
+          "revision": 1,
+          "meaning": "To alternate so each person gets a chance.",
+          "examples": [
+            "We take turns reading aloud."
+          ],
+          "item": {
+            "id": "item-take-turns-alternate",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-run-out",
+      "form": "run out",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-run-out-deplete",
+          "revision": 1,
+          "meaning": "To use up a supply so nothing remains.",
+          "examples": [
+            "We might run out of water."
+          ],
+          "item": {
+            "id": "item-run-out-deplete",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-look-up",
+      "form": "look up",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-look-up-find",
+          "revision": 1,
+          "meaning": "To find specific information in a reference source.",
+          "examples": [
+            "Look up the word in a dictionary."
+          ],
+          "item": {
+            "id": "item-look-up-find",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-make-up",
+      "form": "make up",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-make-up-invent",
+          "revision": 1,
+          "meaning": "To invent a story or excuse.",
+          "examples": [
+            "He tried to make up an excuse."
+          ],
+          "item": {
+            "id": "item-make-up-invent",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-on-time",
+      "form": "on time",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-on-time-punctual",
+          "revision": 1,
+          "meaning": "At the planned time, without being late.",
+          "examples": [
+            "The train arrived on time."
+          ],
+          "item": {
+            "id": "item-on-time-punctual",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-reconsider",
+      "form": "reconsider",
+      "language": "en",
+      "senses": [
+        {
+          "id": "sense-reconsider-again",
+          "revision": 1,
+          "meaning": "To think about a previous decision again.",
+          "examples": [
+            "The team agreed to reconsider the date."
+          ],
+          "item": {
+            "id": "item-reconsider-again",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-capacity",
+      "form": "क्षमता",
+      "language": "hi",
+      "senses": [
+        {
+          "id": "sense-capacity-ability",
+          "revision": 1,
+          "meaning": "The Hindi noun for ability or capacity.",
+          "examples": [
+            "उसकी क्षमता बढ़ रही है."
+          ],
+          "item": {
+            "id": "item-capacity-ability",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-water",
+      "form": "पानी",
+      "language": "hi",
+      "senses": [
+        {
+          "id": "sense-water-water",
+          "revision": 1,
+          "meaning": "The common Hindi word for the liquid we drink.",
+          "examples": [
+            "मुझे पानी चाहिए."
+          ],
+          "item": {
+            "id": "item-water-water",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry-gratitude",
+      "form": "धन्यवाद",
+      "language": "hi",
+      "senses": [
+        {
+          "id": "sense-gratitude-thanks",
+          "revision": 1,
+          "meaning": "A Hindi expression that means thank you.",
+          "examples": [
+            "मदद के लिए धन्यवाद."
+          ],
+          "item": {
+            "id": "item-gratitude-thanks",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+use std::io::{Cursor, Read, Write};
+
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use uuid::Uuid;
+use zip::{CompressionMethod, ZipArchive, ZipWriter, write::SimpleFileOptions};
+
+use crate::Content;
+
+pub const MAX_CONTENT: usize = 1024 * 1024;
+pub const MAX_BACKUP: usize = 8 * 1024 * 1024;
+pub const MAX_PACKAGE: usize = MAX_CONTENT + 16 * 1024;
+const MAX_MANIFEST: usize = 4096;
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Manifest {
+    pub schema_version: u32,
+    pub package_id: Uuid,
+    pub producer_version: String,
+    pub entries: [Member; 1],
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Member {
+    pub path: String,
+    pub bytes: usize,
+    pub sha256: String,
+}
+
+#[derive(Debug)]
+pub struct Package {
+    pub manifest: Manifest,
+    pub content: Content,
+}
+
+fn hash(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut hex = String::with_capacity(64);
+    for byte in Sha256::digest(bytes) {
+        write!(&mut hex, "{byte:02x}").expect("writing to String cannot fail");
+    }
+    hex
+}
+
+fn member(path: &str, bytes: &[u8]) -> Member {
+    Member {
+        path: path.into(),
+        bytes: bytes.len(),
+        sha256: hash(bytes),
+    }
+}
+
+fn json<T: Serialize>(value: &T) -> Result<Vec<u8>, String> {
+    serde_json::to_vec(value).map_err(|e| e.to_string())
+}
+
+pub fn bounded_read(reader: impl Read, max: usize) -> Result<Vec<u8>, String> {
+    let mut result = Vec::new();
+    reader
+        .take((max + 1) as u64)
+        .read_to_end(&mut result)
+        .map_err(|e| e.to_string())?;
+    if result.len() > max {
+        return Err(format!("input exceeds {max} bytes"));
+    }
+    Ok(result)
+}
+
+pub fn read_token(bytes: &[u8]) -> Result<Content, String> {
+    if bytes.len() > MAX_CONTENT {
+        return Err("content input exceeds limit".into());
+    }
+    let text = std::str::from_utf8(bytes).map_err(|e| format!("expected UTF-8: {e}"))?;
+    let text = text.trim_start();
+    let body = match text.strip_prefix("SMR1") {
+        Some(body) if body.starts_with(char::is_whitespace) => body.trim_start(),
+        Some(_) => return Err("SMR1 must be followed by whitespace and JSON".into()),
+        None => text,
+    };
+    Content::from_json(body)
+}
+
+pub fn pack(content: &Content, package_id: Uuid) -> Result<Vec<u8>, String> {
+    let bytes = json(content)?;
+    if bytes.len() > MAX_CONTENT {
+        return Err("serialized content exceeds limit".into());
+    }
+    let manifest = Manifest {
+        schema_version: 1,
+        package_id,
+        producer_version: env!("CARGO_PKG_VERSION").into(),
+        entries: [member("content.json", &bytes)],
+    };
+    write_zip(&manifest, &bytes)
+}
+
+fn write_zip(manifest: &Manifest, payload: &[u8]) -> Result<Vec<u8>, String> {
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, data) in [
+        ("manifest.json", json(manifest)?.as_slice()),
+        (manifest.entries[0].path.as_str(), payload),
+    ] {
+        zip.start_file(name, options).map_err(|e| e.to_string())?;
+        zip.write_all(data).map_err(|e| e.to_string())?;
+    }
+    Ok(zip.finish().map_err(|e| e.to_string())?.into_inner())
+}
+
+fn read_zip(bytes: &[u8], path: &str, max: usize) -> Result<(Manifest, Vec<u8>), String> {
+    if bytes.len() > max + 16 * 1024 {
+        return Err("archive exceeds limit".into());
+    }
+    // Bound the index before constructing ZipArchive. The supported profile
+    // uses two members and a single, uncommented end-of-directory record.
+    let end = bytes.len().checked_sub(22).ok_or("truncated ZIP")?;
+    let eocd = &bytes[end..];
+    if eocd[..4] != *b"PK\x05\x06"
+        || eocd[4..12] != [0, 0, 0, 0, 2, 0, 2, 0]
+        || eocd[20..22] != [0, 0]
+        || !bytes.starts_with(b"PK\x03\x04")
+    {
+        return Err("unsupported ZIP directory".into());
+    }
+    let mut zip = ZipArchive::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
+    if zip.len() != 2 {
+        return Err("expected two unique ZIP members".into());
+    }
+    let mut manifest_bytes = None;
+    let mut payload = None;
+    for index in 0..2 {
+        let mut file = zip.by_index(index).map_err(|e| e.to_string())?;
+        let (slot, limit) = match file.name().map_err(|e| e.to_string())?.as_ref() {
+            "manifest.json" => (&mut manifest_bytes, MAX_MANIFEST),
+            name if name == path => (&mut payload, max),
+            name => return Err(format!("unexpected archive member {name:?}")),
+        };
+        if slot.is_some()
+            || !file.is_file()
+            || file.is_symlink()
+            || file.encrypted()
+            || !matches!(
+                file.compression(),
+                CompressionMethod::Stored | CompressionMethod::Deflated
+            )
+            || file.size() > limit as u64
+            || file.compressed_size() > limit as u64
+        {
+            return Err("invalid ZIP member type, size or duplication".into());
+        }
+        // The ZIP index supplies the name used by the library. Check the
+        // duplicate local header name as well before reading any payload.
+        let start =
+            usize::try_from(file.header_start()).map_err(|_| "invalid local header offset")?;
+        let data_start = usize::try_from(file.data_start().ok_or("missing ZIP data offset")?)
+            .map_err(|_| "invalid ZIP data offset")?;
+        let header = bytes.get(start..data_start).ok_or("invalid local header")?;
+        if header.len() < 30 || !header.starts_with(b"PK\x03\x04") {
+            return Err("invalid local ZIP header".into());
+        }
+        let name_len = u16::from_le_bytes([header[26], header[27]]) as usize;
+        if header.get(30..30 + name_len) != Some(file.name_raw()) {
+            return Err("ZIP local name conflicts with directory".into());
+        }
+        let data = bounded_read(&mut file, limit)?;
+        if data.len() as u64 != file.size() {
+            return Err("ZIP member size mismatch".into());
+        }
+        *slot = Some(data);
+    }
+    let manifest: Manifest = serde_json::from_slice(&manifest_bytes.ok_or("missing manifest")?)
+        .map_err(|e| format!("invalid manifest: {e}"))?;
+    let payload = payload.ok_or("missing payload")?;
+    if manifest.schema_version != 1
+        || manifest.package_id.is_nil()
+        || manifest.producer_version.trim().is_empty()
+    {
+        return Err("unsupported manifest version or missing metadata".into());
+    }
+    let entry = &manifest.entries[0];
+    if entry.path != path || entry.bytes != payload.len() || entry.sha256 != hash(&payload) {
+        return Err("manifest path, size or SHA-256 mismatch".into());
+    }
+    Ok((manifest, payload))
+}
+
+pub fn unpack(bytes: &[u8]) -> Result<Package, String> {
+    let (manifest, data) = read_zip(bytes, "content.json", MAX_CONTENT)?;
+    let text = std::str::from_utf8(&data).map_err(|e| e.to_string())?;
+    Ok(Package {
+        manifest,
+        content: Content::from_json(text)?,
+    })
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Backup {
+    pub schema_version: u32,
+    pub content: Content,
+    pub events: Vec<serde_json::Value>,
+    pub settings: serde_json::Value,
+}
+
+impl Backup {
+    pub fn parse(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() > MAX_BACKUP {
+            return Err("backup payload exceeds limit".into());
+        }
+        let backup: Self = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        if backup.schema_version != 1 || !backup.settings.is_object() {
+            return Err("unsupported backup schema or invalid settings".into());
+        }
+        backup.content.validate()?;
+        let questions: std::collections::HashMap<_, _> = backup
+            .content
+            .questions(false)
+            .map(|question| (question.item_id, question))
+            .collect();
+        let mut ids = std::collections::HashSet::new();
+        let mut schedules = std::collections::HashMap::new();
+        let mut timestamps = std::collections::HashMap::new();
+        for raw in &backup.events {
+            let mut event: crate::review::SavedEvent = serde_json::from_value(raw.clone())
+                .map_err(|e| format!("invalid backup event: {e}"))?;
+            let question = questions
+                .get(event.item_id.as_str())
+                .ok_or("backup event references unknown item")?;
+            if !ids.insert(event.event_id.clone())
+                || timestamps
+                    .insert(event.item_id.clone(), event.utc_seconds)
+                    .is_some_and(|last| last > event.utc_seconds)
+            {
+                return Err("duplicate or out-of-order backup event".into());
+            }
+            event.verify(question, schedules.get(&event.item_id))?;
+            if let Some(state) = event.schedule.take() {
+                schedules.insert(event.item_id, state);
+            }
+        }
+        Ok(backup)
+    }
+}
+
+pub fn pack_backup(backup: &Backup, id: Uuid) -> Result<Vec<u8>, String> {
+    let bytes = json(backup)?;
+    if bytes.len() > MAX_BACKUP {
+        return Err("backup payload exceeds limit".into());
+    }
+    write_zip(
+        &Manifest {
+            schema_version: 1,
+            package_id: id,
+            producer_version: env!("CARGO_PKG_VERSION").into(),
+            entries: [member("backup.json", &bytes)],
+        },
+        &bytes,
+    )
+}
+
+pub fn unpack_backup(bytes: &[u8]) -> Result<(Manifest, Backup), String> {
+    let (manifest, data) = read_zip(bytes, "backup.json", MAX_BACKUP)?;
+    Ok((manifest, Backup::parse(&data)?))
+}

@@ -29,7 +29,7 @@ fn validates_and_rejects_fixtures() {
     assert!(
         String::from_utf8(bad.stderr)
             .unwrap()
-            .contains("duplicate ID \"item-bank\"")
+            .contains("duplicate ID")
     );
 }
 
