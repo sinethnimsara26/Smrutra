@@ -1,6 +1,8 @@
 package com.smrutra.app
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -22,8 +24,11 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -85,9 +90,15 @@ internal fun HomeMascot(library: Library?, now: Long) {
         val overlap = if (compact) 13.dp else 25.dp
         val reduced = library?.settings?.reducedMotion == true || !android.animation.ValueAnimator.areAnimatorsEnabled()
         Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(message, Modifier.weight(1f).padding(end = 4.dp), color = Color(0xFFF7EEFF),
-                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black)
+            val display = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium
+            Text(
+                message,
+                Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp, end = 3.dp)
+                    .graphicsLayer { rotationZ = if (compact) -2f else -5f },
+                color = Color(0xFFFDF3FF),
+                style = display.copy(shadow = Shadow(Color(0xBCA666E1), Offset(0f, 2f), 12f)),
+                fontWeight = FontWeight.Black,
+            )
             Box(Modifier.width(size.dp).height(size.dp - overlap).offset(y = overlap / 2),
                 contentAlignment = Alignment.Center) {
                 Box(Modifier.requiredSize((size * .86f).dp).clip(CircleShape).background(Brush.radialGradient(
@@ -119,23 +130,24 @@ internal fun DashboardContent(page: Page, reducedMotion: Boolean, content: @Comp
 
 @Composable
 internal fun DashboardBar(app: AppController) {
-    val shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
     Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().padding(top = 16.dp).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xF5503D70), Color(0xFF252343), Color(0xFF19192D))))) {
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(
-                listOf(Color.Transparent, Color(0xFFBEA5F0), Color(0xFF7566A8), Color.Transparent),
-            )))
-            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-                listOf(Color(0x111FD4CF), Color.Transparent, Color(0x265B469A)),
-            )))
-        }
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+            0f to Color.Transparent,
+            .38f to Color(0xAA2E2148),
+            .72f to Color(0xF51B1933),
+            1f to Color(0xFF161629),
+        )))
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp)
             .selectableGroup(), verticalAlignment = Alignment.Bottom) {
             destinations.forEach { destination ->
                 val home = destination.page == Page.Today
                 val selected = app.page == destination.page
-                val tint = if (selected) Color(0xFFCCBBFF) else Color(0xFFEBE7F8)
+                val targetTint = if (selected) Color(0xFFCCBBFF) else Color(0xFFEBE7F8)
+                val reduced = app.library?.settings?.reducedMotion == true ||
+                    !android.animation.ValueAnimator.areAnimatorsEnabled()
+                val tint = if (reduced) targetTint else animateColorAsState(
+                    targetTint, animationSpec = spring(stiffness = 500f), label = "Tab selection",
+                ).value
                 val ink = Color(0xFF17213A)
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
