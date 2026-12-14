@@ -16,9 +16,11 @@ internal class Progression(events: List<Event>) {
     )
 }
 
-internal data class TrainingPlan(val due: List<Item>, val fresh: List<Item>, val remaining: Int) {
-    val primary get() = (due + fresh.take((remaining - due.size).coerceAtLeast(0))).take(12)
+internal data class TrainingPlan(
+    val due: List<Item>, val fresh: List<Item>, val remaining: Int, val unscheduled: List<Item> = emptyList(),
+) {
+    val primary get() = (due + (unscheduled + fresh).take((remaining - due.size).coerceAtLeast(0))).take(12)
 }
 
 internal fun Library.training(now: Long, day: Long, deckId: String? = null) =
-    TrainingPlan(due(now, deckId), newItems(deckId), (settings.dailyGoal - done(day)).coerceAtLeast(0))
+    TrainingPlan(due(now, deckId), newItems(deckId), (settings.dailyGoal - done(day)).coerceAtLeast(0), unscheduledItems(deckId))

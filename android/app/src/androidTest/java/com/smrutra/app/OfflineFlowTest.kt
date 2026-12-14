@@ -130,7 +130,10 @@ class OfflineFlowTest {
 
             val hinted = store.review(item, 1, "evt-assisted", "bank", true, false, "easy", start - 1, 0)
             assertTrue(hinted.isNull("schedule"))
-            assertFalse(store.library().memories.containsKey(item))
+            val afterHint = store.library()
+            assertFalse(afterHint.memories.containsKey(item))
+            assertFalse(afterHint.newItems().any { it.id == item })
+            assertTrue(afterHint.unscheduledItems().any { it.id == item })
             val first = store.review(item, 1, "evt-first", "bank", false, false, "good", start, 0)
                 .getJSONObject("schedule")
             assertEquals("FSRS-7", first.getString("model"))

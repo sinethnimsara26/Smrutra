@@ -76,7 +76,8 @@ internal fun ProgressContent(library: Library?, now: Long) {
                 Text("$completed of ${it.settings.dailyGoal} senses · ${it.streak(day)}-day streak")
                 LinearProgressIndicator(progress = { (completed.toFloat() / it.settings.dailyGoal).coerceAtMost(1f) },
                     modifier = Modifier.fillMaxWidth())
-                Text("${it.due(now).size} due · ${it.newItems().size} new")
+                val retry = it.unscheduledItems().size
+                Text("${it.due(now).size} due · ${it.newItems().size} new" + if (retry == 0) "" else " · $retry to retry")
             }
             val counts = rememberActivity(it.activity, day)
             DeckSurface(0) {
@@ -110,10 +111,12 @@ internal fun ProgressContent(library: Library?, now: Long) {
             it.decks.forEachIndexed { index, deck ->
                 val fresh = it.newItems(deck.id).size
                 val due = it.due(now, deck.id).size
+                val retry = it.unscheduledItems(deck.id).size
                 val total = it.inDeck(deck.id).size
                 DeckSurface(index) {
                     Text(deck.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("$fresh new · $due due · ${total - fresh - due} scheduled · $total total")
+                    val retryLabel = if (retry == 0) "" else "$retry to retry · "
+                    Text("$fresh new · $due due · $retryLabel${total - fresh - due - retry} scheduled · $total total")
                 }
             }
             Text("Achievements", style = MaterialTheme.typography.titleLarge)

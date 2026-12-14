@@ -204,14 +204,19 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
                 if (languages.isNotBlank() && !languages.equals(deck.name, ignoreCase = true)) {
                     Text(languages, style = MaterialTheme.typography.labelLarge)
                 }
-                Text("${plan.due.size} due · ${plan.fresh.size} new", style = MaterialTheme.typography.bodyMedium)
+                val retry = if (plan.unscheduled.isEmpty()) "" else " · ${plan.unscheduled.size} to retry"
+                Text("${plan.due.size} due · ${plan.fresh.size} new$retry", style = MaterialTheme.typography.bodyMedium)
                 when {
-                    plan.primary.isNotEmpty() -> Action(if (plan.due.isNotEmpty()) "Review due items" else "Study new items", !app.busy) {
+                    plan.primary.isNotEmpty() -> Action(when {
+                        plan.due.isNotEmpty() -> "Review due items"
+                        plan.unscheduled.isNotEmpty() -> "Continue study"
+                        else -> "Study new items"
+                    }, !app.busy) {
                         app.start(plan.primary, Page.Today)
                     }
                     deckItems.isEmpty() -> Secondary("This deck is empty.")
                     else -> {
-                        Secondary(if (plan.fresh.isNotEmpty()) "Daily goal complete"
+                        Secondary(if (plan.fresh.isNotEmpty() || plan.unscheduled.isNotEmpty()) "Daily goal complete"
                             else "You're caught up. Reviews appear here when ready.")
                         Alternative("Extra practice", !app.busy) {
                             app.start(plan.fresh.ifEmpty { deckItems }.take(5), rehearsal = true)
@@ -255,9 +260,10 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
     }
     val words = search?.words.orEmpty()
     val memories = library?.memories.orEmpty()
-    fun status(item: Item) = itemStatus(item, memories, app.now)
-    val items = remember(search, deck, querySettled, state, memories, app.now) {
-        search?.matching(querySettled, deck, state, memories, app.now).orEmpty()
+    val reviewed = library?.reviewedItems.orEmpty()
+    fun status(item: Item) = itemStatus(item, memories, app.now, reviewed)
+    val items = remember(search, deck, querySettled, state, memories, reviewed, app.now) {
+        search?.matching(querySettled, deck, state, memories, app.now, reviewed).orEmpty()
     }
     val groups = remember(items, library?.deckByItem, deckNames) {
         items.groupBy { senses -> library?.deckByItem?.get(senses.first().id) to senses.first().language }
@@ -308,7 +314,7 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
             Box {
                 OutlinedButton(onClick = { stateMenu = true }) { Text("Status · $state") }
                 DropdownMenu(expanded = stateMenu, onDismissRequest = { stateMenu = false }) {
-                    listOf("All", "New", "Due", "Scheduled").forEach { option ->
+                    listOf("All", "New", "Due", "To retry", "Scheduled").forEach { option ->
                         DropdownMenuItem(text = { Text(option) }, onClick = { state = option; stateMenu = false })
                     }
                 }
