@@ -27,17 +27,18 @@ private object CastCache {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
 
-    fun load(assets: AssetManager, paths: List<String>): Bitmap? {
+    fun load(assets: AssetManager, paths: List<String>, sample: Int): Bitmap? {
         for (path in paths) {
-            cache.get(path)?.let {
+            val key = "$sample/$path"
+            cache.get(key)?.let {
                 android.util.Log.d("SmrutraCast", "Cache hit $path")
                 return it
             }
             val started = android.os.SystemClock.elapsedRealtimeNanos()
-            val decoded = try { assets.open(path).use { BitmapFactory.decodeStream(it) } }
+            val decoded = try { assets.open(path).use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) } }
             catch (_: IOException) { null }
             if (decoded != null) {
-                cache.put(path, decoded)
+                cache.put(key, decoded)
                 val millis = (android.os.SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
                 android.util.Log.d("SmrutraCast", "Decoded $path, ${decoded.allocationByteCount} bytes in $millis ms")
                 return decoded
@@ -50,9 +51,10 @@ private object CastCache {
 @Composable
 internal fun CastPortrait(guide: Guide, preset: ExpressionPreset, reducedMotion: Boolean): String? {
     val assets = LocalContext.current.assets
-    val art by produceState<Bitmap?>(null, assets, guide.id, preset.id) {
+    val sample = if (androidx.compose.ui.platform.LocalDensity.current.density <= 2.6f) 2 else 1
+    val art by produceState<Bitmap?>(null, assets, sample, guide.id, preset.id) {
         value = null
-        value = withContext(Dispatchers.IO) { CastCache.load(assets, castPaths(guide.id, preset.id)) }
+        value = withContext(Dispatchers.IO) { CastCache.load(assets, castPaths(guide.id, preset.id), sample) }
     }
     val bitmap = art
     if (bitmap == null) return null
