@@ -73,23 +73,29 @@ internal fun HomeMascot(library: Library?, now: Long) {
         complete -> "face.laughter" to "You reached today’s goal!"
         caughtUp -> "correct" to "You’re all caught up."
         done > 0 -> "celebrate" to "You’re on a roll!"
-        else -> "face.worried" to "One round with me?"
+        else -> "relationship.teasing" to "One round with me?"
     }
-    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(message, Modifier.weight(1f), color = Color(0xFFE4D9FD),
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compact = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
-        val size = if (compact) 76 else 120
-        val overlap = if (compact) 10.dp else 22.dp
+        val size = (maxWidth.value * if (compact) .47f else .61f).toInt()
+            .coerceIn(if (compact) 122 else 164, if (compact) 164 else 230)
+        val overlap = if (compact) 32.dp else 48.dp
         val reduced = library?.settings?.reducedMotion == true || !android.animation.ValueAnimator.areAnimatorsEnabled()
-        Box(Modifier.width(size.dp).height(size.dp - overlap / 2).offset(y = overlap),
-            contentAlignment = Alignment.Center) {
-            Box(Modifier.size((size * .84f).dp).clip(CircleShape).background(Brush.radialGradient(
-                listOf(Color(0x446F51CD), Color.Transparent),
-            )))
-            CastPortrait(guides.first(), Expressions.authored(pose), reduced, size,
-                Modifier.requiredSize(size.dp))
+        Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Rachel", color = Color(0xFFDFC5FF), style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold)
+                Text(message, color = Color(0xFFF6F2FF), style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold)
+            }
+            Box(Modifier.width(size.dp).height(size.dp - overlap).offset(y = overlap / 2),
+                contentAlignment = Alignment.Center) {
+                Box(Modifier.requiredSize((size * .86f).dp).clip(CircleShape).background(Brush.radialGradient(
+                    listOf(Color(0x806F51CD), Color.Transparent),
+                )))
+                CastPortrait(guides.first(), Expressions.authored(pose), reduced, size,
+                    Modifier.requiredSize(size.dp))
+            }
         }
     }
 }
@@ -113,29 +119,29 @@ internal fun DashboardContent(page: Page, reducedMotion: Boolean, content: @Comp
 
 @Composable
 internal fun DashboardBar(app: AppController) {
-    val shape = RoundedCornerShape(30.dp)
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        Box(Modifier.matchParentSize().padding(top = 14.dp).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF43426C), Color(0xFF242740))))
-            .border(1.dp, Color(0xFF7273A0), shape))
-        Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.Bottom) {
+    val shape = RoundedCornerShape(topStart = 27.dp, topEnd = 27.dp)
+    Box(Modifier.fillMaxWidth()) {
+        Box(Modifier.matchParentSize().padding(top = 19.dp).clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xFF2A2946), Color(0xFF17192D)))))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp)
+            .selectableGroup(), verticalAlignment = Alignment.Bottom) {
             destinations.forEach { destination ->
                 val home = destination.page == Page.Today
                 val selected = app.page == destination.page
-                val tint = if (selected) Color(0xFFBEF7EB) else Color(0xFFE0DCF7)
+                val tint = if (selected) Color(0xFFCCBBFF) else Color(0xFFEBE7F8)
                 val ink = Color(0xFF17213A)
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
                         .selectable(selected = selected, enabled = !app.busy, role = Role.Tab,
                             onClick = { app.navigate(destination.page) })
-                        .heightIn(min = 56.dp).padding(bottom = 7.dp, top = if (home) 0.dp else 9.dp),
+                        .heightIn(min = 56.dp).padding(bottom = 6.dp, top = if (home) 0.dp else 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
-                        if (home) Modifier.size(64.dp).clip(CircleShape).background(Brush.verticalGradient(
-                            if (selected) listOf(Color(0xFFA4FFE6), Color(0xFF64DBC8))
-                            else listOf(Color(0xFFE1D7FF), Color(0xFFA992FC)),
-                        )).border(2.dp, Color(0xFFDDFCF6), CircleShape)
+                        if (home) Modifier.size(60.dp).clip(CircleShape).background(Brush.verticalGradient(
+                            if (selected) listOf(Color(0xFFE5D9FF), Color(0xFFB59AFF))
+                            else listOf(Color(0xFFCCC4E3), Color(0xFFA49ABD)),
+                        ))
                         else Modifier.size(width = 46.dp, height = 28.dp).clip(CircleShape)
                             .background(if (selected) Color(0xFF4B5F79) else Color.Transparent),
                         contentAlignment = Alignment.Center,
