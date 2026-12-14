@@ -13,6 +13,47 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFlowTest {
+    @Test fun namedDecksKeepReviewHistoryThroughMoveRenameAndRestore() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
+        try {
+            val store = Store(db)
+            suspend fun import(asset: String, deck: String) {
+                val bytes = context.assets.open(asset).use { it.readBytes() }
+                store.applyImport(store.previewImport(bytes), ImportDeck.Named(deck))
+            }
+            import("demo.smrpack", "Everyday")
+            import("learning-demo.smrpack", "Academic")
+            val library = store.library()
+            val everyday = library.decks.single { it.name == "Everyday" }.id
+            val academic = library.decks.single { it.name == "Academic" }.id
+            val item = "item-bank-finance"
+            assertEquals(everyday, library.deckByItem[item])
+            assertTrue(library.newItems(everyday).map(Item::id).intersect(
+                library.newItems(academic).map(Item::id).toSet()).isEmpty())
+            val reviewed = store.review(item, 1, "deck-review", "bank", false, false, "good", 86_399, 0)
+            val due = reviewed.getJSONObject("schedule").getLong("due_utc_seconds")
+            assertEquals(listOf(item), store.library().due(due, everyday).map(Item::id))
+            assertTrue(store.library().due(due, academic).isEmpty())
+            store.moveItem(item, academic)
+            store.renameDeck(academic, "Academic English")
+            import("learning-demo.smrpack", "Unused")
+            val before = store.library()
+            assertEquals(2, before.decks.size)
+            assertEquals(listOf(item), before.due(due, academic).map(Item::id))
+            val backup = store.export()
+            store.moveItem(item, everyday)
+            store.applyRestore(store.previewRestore(backup))
+            val after = store.library()
+            assertEquals(before.decks, after.decks)
+            assertEquals(before.deckByItem, after.deckByItem)
+            assertEquals(before.memories.getValue(item).due, after.memories.getValue(item).due)
+            assertEquals(listOf("deck-review"), after.activity.map(Event::eventId))
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun nativeArm64ReviewRoomRestartAndBackup() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         @Suppress("DEPRECATION")

@@ -150,7 +150,13 @@ internal class AppController(
         if (restore) {
             pendingRestore = withContext(Dispatchers.IO) { store.previewRestore(bytes) }
         } else {
-            pendingImport = withContext(Dispatchers.IO) { store.previewImport(bytes) }
+            pendingImport = withContext(Dispatchers.IO) {
+                val column = android.provider.OpenableColumns.DISPLAY_NAME
+                val filename = context.contentResolver.query(uri, arrayOf(column), null, null, null)
+                    ?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty()
+                val suggestion = filename.substringBeforeLast('.').replace('_', ' ').take(60).trim()
+                store.previewImport(bytes).copy(suggestedDeck = suggestion)
+            }
         }
     }
 
@@ -162,8 +168,8 @@ internal class AppController(
         }
     }
 
-    fun apply(preview: ImportPreview) = run {
-        withContext(Dispatchers.IO) { store.applyImport(preview) }
+    fun apply(preview: ImportPreview, destination: ImportDeck = ImportDeck.LanguageDefaults) = run {
+        withContext(Dispatchers.IO) { store.applyImport(preview, destination) }
         pendingImport = null
         reload()
         notice(if (preview.added + preview.updated == 0) "Your library already has this content." else "Content imported.")

@@ -167,6 +167,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     let second = serde_json::to_value(review).unwrap();
     assert_eq!(second["schedule"]["due_utc_seconds"], 87_001);
     let mut backup = Backup {
+        decks: None,
         schema_version: 1,
         content,
         events: vec![first, second],
@@ -178,6 +179,33 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     };
     let bytes = pack_backup(&backup, ID).unwrap();
     assert_eq!(unpack_backup(&bytes).unwrap().1.events.len(), 2);
+    let memberships = backup
+        .content
+        .questions(false)
+        .map(|question| BackupDeckMembership {
+            item_id: question.item_id.to_owned(),
+            deck_id: ID,
+        })
+        .collect();
+    backup.schema_version = 2;
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.decks = Some(BackupDecks {
+        definitions: vec![BackupDeck {
+            id: ID,
+            name: "English Academic".into(),
+        }],
+        memberships,
+    });
+    let restored = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
+    assert_eq!(restored.decks, backup.decks);
+    assert_eq!(restored.events, backup.events);
+    let membership = &mut backup.decks.as_mut().unwrap().memberships;
+    membership.push(BackupDeckMembership {
+        item_id: membership[0].item_id.clone(),
+        deck_id: ID,
+    });
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.decks.as_mut().unwrap().memberships.pop();
     backup.events[1]["schedule"]["difficulty"] = 99.into();
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
     backup.events[1] = backup.events[0].clone();

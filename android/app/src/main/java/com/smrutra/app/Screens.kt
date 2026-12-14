@@ -118,13 +118,7 @@ internal fun SmrutraScreen(
             }
         }
         app.pendingImport?.let { preview ->
-            AlertDialog(
-                onDismissRequest = { if (!app.busy) app.pendingImport = null },
-                title = { Text("Import preview") },
-                text = { Text("${preview.added} new · ${preview.updated} updated · ${preview.unchanged} unchanged. Existing review history is kept.") },
-                confirmButton = { TextButton(onClick = { app.apply(preview) }, enabled = !app.busy) { Text("Apply import") } },
-                dismissButton = { TextButton(onClick = { app.pendingImport = null }, enabled = !app.busy) { Text("Cancel") } },
-            )
+            androidx.compose.runtime.key(preview) { DeckImportDialog(app, preview, library?.decks.orEmpty()) }
         }
         app.pendingRestore?.let { preview ->
             AlertDialog(
@@ -190,9 +184,6 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
             Alternative("Open learning sample", !app.busy) { app.loadDemo(learning = true) }
         }
     } else {
-        val plan = library.training(app.now, localDay(app.now))
-        val due = plan.due
-        val fresh = plan.fresh
         val day = localDay(app.now)
         val done = library.done(day)
         val fraction = (done.toFloat() / library.settings.dailyGoal).coerceAtMost(1f)
@@ -203,17 +194,19 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Daily goal progress" })
             Text("${library.streak(day)}-day streak · Level ${library.progression.level} · ${library.xp()} XP", color = IdentityAmber, style = MaterialTheme.typography.bodyLarge)
         }
-        Panel {
-            Text("${due.size} due · ${fresh.size} new", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            when {
-                plan.primary.isNotEmpty() -> Action(if (due.isNotEmpty()) "Review due items" else "Study new items", !app.busy) {
-                    app.start(plan.primary, Page.Today)
+        library.decks.forEach { deck ->
+            val plan = library.training(app.now, day, deck.id)
+            Panel {
+                Text(deck.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("${plan.due.size} due · ${plan.fresh.size} new", style = MaterialTheme.typography.bodyLarge)
+                when {
+                    plan.primary.isNotEmpty() -> Action(if (plan.due.isNotEmpty()) "Review due items" else "Study new items", !app.busy) {
+                        app.start(plan.primary, Page.Today)
+                    }
+                    plan.fresh.isNotEmpty() -> Secondary("Daily goal complete")
+                    library.inDeck(deck.id).isEmpty() -> Secondary("This deck is empty.")
+                    else -> Secondary("You're caught up. Reviews appear here when ready.")
                 }
-                fresh.isNotEmpty() -> {
-                    Secondary("Daily goal complete")
-                    Alternative("Choose extra practice", !app.busy) { app.navigate(Page.Library) }
-                }
-                else -> Secondary("You're caught up. Reviews appear here when ready.")
             }
         }
         Alternative("Import a pack", !app.busy, importPack)
@@ -232,9 +225,10 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
         kotlinx.coroutines.delay(150)
         querySettled = query.trim()
     }
-    val decks = remember(library?.items) { library?.items.orEmpty().groupBy(Item::language).toSortedMap() }
-    val words = remember(library?.items) {
-        library?.items.orEmpty().groupBy { it.language to it.form }.values.associateBy { it.first().id }
+    val decks = library?.decks.orEmpty()
+    val words = remember(library?.items, library?.deckByItem) {
+        library?.items.orEmpty().groupBy { Triple(library?.deckByItem?.get(it.id), it.language, it.form) }
+            .values.associateBy { it.first().id }
     }
     val search = remember(words, library?.catalog) {
         words.mapValues { (_, senses) -> senses.joinToString("\n") { sense ->
@@ -246,9 +240,9 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
     fun status(item: Item): String = library?.memories?.get(item.id)?.let {
         if (it.due <= app.now) "Due" else "Scheduled"
     } ?: "New"
-    val items = remember(words, search, deck, querySettled, state, library?.memories, app.now) {
+    val items = remember(words, search, deck, querySettled, state, library?.memories, library?.deckByItem, app.now) {
         words.values.filter { senses ->
-            (deck == null || deck == senses.first().language) &&
+            (deck == null || deck == library?.deckByItem?.get(senses.first().id)) &&
                 (state == "All" || senses.any { status(it) == state }) &&
                 search.getValue(senses.first().id).contains(querySettled, ignoreCase = true)
         }
@@ -260,13 +254,13 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
         }
         item { Alternative("Import a pack", !app.busy, importPack) }
         if (deck == null && decks.size > 1) {
-            items(decks.entries.toList(), key = { it.key }) { (language, cards) ->
-                val name = java.util.Locale.forLanguageTag(language).getDisplayLanguage(java.util.Locale.ENGLISH)
-                Alternative("${name.ifBlank { language }} deck (${cards.size})") { deck = language }
+            items(decks, key = Deck::id) { option ->
+                val count = library?.inDeck(option.id).orEmpty().size
+                Alternative("${option.name} ($count)") { deck = option.id }
             }
         } else if (deck != null) {
             item { Alternative("All decks") { deck = null } }
-            val fresh = library?.newItems().orEmpty().filter { it.language == deck }
+            val fresh = library?.newItems(deck).orEmpty()
             if (fresh.isNotEmpty()) item { Action("Study new items in this deck", !app.busy) { app.start(fresh.take(library?.settings?.dailyGoal ?: 5), Page.Library) } }
         }
         item {

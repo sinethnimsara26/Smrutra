@@ -290,6 +290,8 @@ fn run(command: Command) -> Result<(), String> {
                     "manifest": manifest,
                     "items": backup.content.questions(false).count(),
                     "events": backup.events.len(),
+                    "backup_schema_version": backup.schema_version,
+                    "decks": backup.decks.as_ref().map(|decks| &decks.definitions),
                 })
             );
         }
