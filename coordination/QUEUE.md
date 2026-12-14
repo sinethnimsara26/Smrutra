@@ -1,10 +1,10 @@
-# Assignment queue — 2026-12-14
+# Assignment queue — accelerated 2026-12-14
+User requested larger, precise batches to use remaining AG trial allowance before its reported expiry tonight (exact expiry not verified). Preserve gates, not the old one-assignment-per-launch cadence.
 | ID | Owner | Status | Assignment | Work branch |
 |---|---|---|---|---|
-| SM-001 | Codex | IMPLEMENTED — [PR #1](https://github.com/sinethnimsara26/Smrutra/pull/1) | [Foundation and executable core slice](../prompts/codex/001-foundation.md) | work/001-foundation |
-| SM-002 | Codex | BLOCKED pending SM-001 integration | Content package + CLI hardening | work/002-pack |
-| SM-003 | Codex | BLOCKED on 002 | Native Android first learning loop | work/003-android |
-| SM-004 | AG | BLOCKED on 003 | [Physical-device gate](../prompts/antigravity/004-device-gate.md) | work/004-device |
-| SM-005 | Codex | PLANNED | Gamification and character registry | TBD |
-| SM-006 | Codex | PLANNED | Multilingual practice and sync | TBD |
-Read roadmap for gates; split/reorder when justified and recorded. No assignment self-starts; user launches agent. SM-001 includes an early Android cross-build compatibility check where SDK is available, not a full Android UI.
+| SM-001 | Codex | IMPLEMENTED; PR #1 open | [Foundation](../prompts/codex/001-foundation.md) | work/001-foundation |
+| SM-002/003/005A (SM-RAPID-01) | Codex | READY; integrate/rebase on reviewed SM-001 first | [Full offline Android vertical slice](../prompts/codex/002-003-005a-rapid.md) | work/002-003-rapid |
+| SM-004/005B (SM-RAPID-02) | AG | READY for preflight now; device/polish gated on APK | [Device and polish sprint](../prompts/antigravity/004-005b-rapid.md) | work/004-005-device |
+| SM-005 remainder | Codex | PLANNED | Character art, expanded exercise/gamification | TBD |
+| SM-006+ | Codex | PLANNED | Rich multilingual exercises, two-way sync, optimization, migration | TBD |
+SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.
