@@ -69,15 +69,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 
-private val night = darkColorScheme(
-    primary = Color(0xFFABEDD8), onPrimary = Color(0xFF09352C), primaryContainer = Color(0xFF21463D), onPrimaryContainer = Color(0xFFC7F7E8),
-    background = Color(0xFF10181B), onBackground = Color(0xFFF0F4F3),
-    surface = Color(0xFF19272C), onSurface = Color(0xFFF0F4F3),
-    surfaceVariant = Color(0xFF24323B), onSurfaceVariant = Color(0xFFD0DEE2),
-    secondary = Color(0xFFFFD495), onSecondary = Color(0xFF412600),
-    outline = Color(0xFF92ACB4), error = Color(0xFFFFB5AE),
-)
-
 @Composable
 internal fun SmrutraScreen(
     app: AppController,
@@ -85,7 +76,7 @@ internal fun SmrutraScreen(
     importBackup: () -> Unit,
     export: () -> Unit,
 ) {
-    MaterialTheme(colorScheme = night) {
+    MaterialTheme(colorScheme = IdentityColors) {
         val library = app.library
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
@@ -165,8 +156,8 @@ private fun Secondary(text: String) {
 
 @Composable
 private fun Panel(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    Card(Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, GlassEdge), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.glassHighlight().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
@@ -184,7 +175,7 @@ private fun Alternative(label: String, enabled: Boolean = true, onClick: () -> U
 
 @Composable
 private fun Today(app: AppController, library: Library?, importPack: () -> Unit) = PaddedPage {
-    Heading("Smrutra")
+    Heading("स्मृत्र")
     if (library == null) {
         Secondary(if (app.busy) "Opening your library…" else "The library couldn't open.")
         Alternative("Retry", !app.busy) { app.run { app.reload() } }
@@ -192,7 +183,7 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
         Panel {
             Text("Start your vocabulary library", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             GuideNote(guides[0])
-            Secondary("Import a Smrutra pack or try the included sample.")
+            Secondary("Import a vocabulary pack or try the included sample.")
             Action("Import a pack", !app.busy, importPack)
             Alternative("Open sample pack", !app.busy) { app.loadDemo() }
         }
@@ -208,7 +199,7 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
             Text("$done of ${library.settings.dailyGoal} items practiced", style = MaterialTheme.typography.bodyLarge)
             val progress = if (library.settings.reducedMotion) fraction else animateFloatAsState(fraction, label = "Daily goal").value
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Daily goal progress" })
-            Secondary("${library.streak(day)}-day streak · Level ${library.progression.level} · ${library.xp()} XP")
+            Text("${library.streak(day)}-day streak · Level ${library.progression.level} · ${library.xp()} XP", color = IdentityAmber, style = MaterialTheme.typography.bodyLarge)
         }
         Panel {
             Text("${due.size} due · ${fresh.size} new", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -311,6 +302,7 @@ private fun Preferences(app: AppController, library: Library?, importBackup: () 
         PreferenceSwitch("Haptic feedback", settings.haptics, !app.busy) { app.preferences(settings.copy(haptics = it)) }
     }
     Panel {
+        Text("स्मृत्र (Smṛtra)", color = IdentitySky, style = MaterialTheme.typography.titleMedium)
         Text("Library backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Alternative("Export backup", !app.busy && library.items.isNotEmpty(), export)
         Alternative("Restore backup", !app.busy, importBackup)
@@ -366,6 +358,7 @@ private fun Study(app: AppController) = PaddedPage {
         Panel {
             Text(if (card.revealed) "Answer revealed" else if (!correct) "Not quite" else if (card.rehearsal) "Practice complete" else if (card.hintLevel > 0) "Correct with a clue" else "Correct",
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                color = if (!correct) MaterialTheme.colorScheme.error else if (card.hintLevel > 0) IdentityAmber else IdentitySuccess,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
