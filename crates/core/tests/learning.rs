@@ -126,3 +126,25 @@ fn reports_duplicate_lemmas_without_merging_distinct_ids() {
         [("entry-alternate".to_owned(), "entry-impulsive".to_owned())]
     );
 }
+
+#[test]
+fn legacy_enrichment_does_not_erase_existing_v2_lessons() {
+    let value = fixture();
+    let current = Content::from_json(&value.to_string()).unwrap();
+    let mut legacy = value;
+    legacy["schema_version"] = json!(1);
+    let sense = &mut legacy["entries"][0]["senses"][0];
+    sense.as_object_mut().unwrap().remove("learning");
+    let same = Content::from_json(&legacy.to_string()).unwrap();
+    assert_eq!(current.clone().merge(same).unwrap().1.unchanged, 1);
+    let sense = &mut legacy["entries"][0]["senses"][0];
+    sense["revision"] = json!(2);
+    sense["examples"] = json!(["That was an impulsive choice."]);
+    let edit = Content::from_json(&legacy.to_string()).unwrap();
+    let (merged, counts) = current.merge(edit).unwrap();
+    let question = merged.questions(false).next().unwrap();
+    assert_eq!(counts.updated, 1);
+    assert_eq!(question.item_id, "item-impulsive");
+    assert_eq!(question.revision, 2);
+    assert_eq!(question.learning.unwrap().exercises.len(), 2);
+}

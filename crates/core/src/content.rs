@@ -297,6 +297,7 @@ impl Content {
     pub fn merge(mut self, incoming: Content) -> Result<(Self, ImportCounts), String> {
         self.validate()?;
         incoming.validate()?;
+        let legacy = incoming.schema_version == 1;
         self.schema_version = self.schema_version.max(incoming.schema_version);
         let mut counts = ImportCounts::default();
         for entry in incoming.entries {
@@ -312,7 +313,7 @@ impl Content {
                     entry.id
                 ));
             }
-            for sense in entry.senses {
+            for mut sense in entry.senses {
                 let Some(old) = current.senses.iter_mut().find(|old| old.id == sense.id) else {
                     counts.added += 1;
                     current.senses.push(sense);
@@ -320,6 +321,10 @@ impl Content {
                 };
                 if sense.item != old.item {
                     return Err(format!("sense {} changes its learning item", sense.id));
+                }
+                // A v1 producer has no way to express an edit to v2 lesson metadata.
+                if legacy {
+                    sense.learning.clone_from(&old.learning);
                 }
                 match sense.revision.cmp(&old.revision) {
                     std::cmp::Ordering::Greater => {
