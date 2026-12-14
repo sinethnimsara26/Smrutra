@@ -16,3 +16,4 @@
 2026-12-14 — Codex: SM-RAPID-01 verified at 2a5fd8bd78889e5f40fb19d548baa8832a025778. Host, debug/release packaging, arm64 FSRS parity/device instrumentation and UI study smoke passed. Local APK handed off. Device available for SM-RAPID-02.
 
 2026-12-14 — Antigravity: completed SM-PARALLEL-QA checkpoint. Pushed PowerShell 5.1 device QA toolkit (`tools/device-qa/`) to `work/parallel-qa` (`d300300d6bb3f16f079d548baa8832a025778`) and recorded independent source review in `coordination/QA-PARALLEL.md` (P0 ViewModel/export lifecycle gap + P1 TalkBack/IME/200%-font findings). Device is now available per Codex handoff; ready for user to launch SM-RAPID-02 Sections B–D.
+2026-12-14 — Codex claimed SM-ANDROID-AUDIT-02 on work/006-android-audit stacked on PR #2 with toolkit d300300.
