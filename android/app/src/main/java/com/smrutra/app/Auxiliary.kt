@@ -50,7 +50,7 @@ internal fun AuxiliaryScreen(app: AppController) {
             val phrase = turn.getString("text")
             val density = LocalDensity.current
             if (density.fontScale < 1.4f && WindowInsets.ime.getBottom(density) == 0) {
-                GuideNote(speaker, Expressions.authored(turn.getString("expression")),
+                GuideNote(speaker.copy(name = if (speaker.id == "context") "Jake" else "Rachel"), Expressions.authored(turn.getString("expression")),
                     app.library?.settings?.reducedMotion == true, phrase)
             } else {
                 Text(if (speaker.id == "context") "Jake" else "Rachel", style = MaterialTheme.typography.titleMedium)
@@ -94,7 +94,7 @@ internal fun AuxiliaryScreen(app: AppController) {
                     choice.getString("text") + " · " + choice.getString("explanation"))
             }
             if (!recall) Text(exercise.getString("explanation"))
-            session.scene?.let { Text(it.getString("explanation")) }
+            session.scene?.optString("explanation")?.takeIf { it.isNotBlank() && (recall || it != exercise.getString("explanation")) }?.let { Text(it) }
         }
     }
 }
