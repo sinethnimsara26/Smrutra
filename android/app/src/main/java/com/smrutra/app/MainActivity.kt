@@ -14,6 +14,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -26,12 +27,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
 import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.util.UUID
@@ -39,9 +42,14 @@ import java.util.UUID
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableSmrutraEdgeToEdge()
         setContent { SmrutraApp() }
     }
+}
+
+internal fun ComponentActivity.enableSmrutraEdgeToEdge() {
+    val dark = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+    enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
 }
 
 internal enum class Page { Today, Library, Progress, Settings, Study, Summary, Auxiliary }
@@ -56,6 +64,11 @@ internal data class Card(
     val revealed: Boolean = false,
     val saved: Boolean = false,
     val rehearsal: Boolean = false,
+    val letterMask: String? = null,
+    val missingLetters: String = "",
+    val fullAnswer: Boolean = false,
+    val nextLetterMask: String? = null,
+    val letterClueReady: Boolean = false,
 )
 
 internal data class Results(val correct: Int = 0, val assisted: Int = 0, val missed: Int = 0) {
@@ -76,6 +89,14 @@ internal class AppController(
         private set
     var soundVolume by mutableStateOf(soundPrefs.getFloat("volume", 0.65f).coerceIn(0f, 1f))
         private set
+    private val studyPrefs = context.getSharedPreferences("device_study", Context.MODE_PRIVATE)
+    var startWithoutClues by mutableStateOf(studyPrefs.getBoolean("without_clues", false))
+        private set
+
+    fun updateCluePreference(enabled: Boolean) {
+        startWithoutClues = enabled
+        studyPrefs.edit().putBoolean("without_clues", enabled).apply()
+    }
 
     fun setSound(enabled: Boolean) {
         soundEnabled = enabled
@@ -88,6 +109,8 @@ internal class AppController(
     }
     var page by mutableStateOf(Page.Today)
     var library by mutableStateOf<Library?>(null)
+    var libraryFailed by mutableStateOf(false)
+        private set
     var now by mutableStateOf(Instant.now().epochSecond)
     var pendingImport by mutableStateOf<ImportPreview?>(null)
     var pendingRestore by mutableStateOf<RestorePreview?>(null)
@@ -116,8 +139,81 @@ internal class AppController(
 
     suspend fun reload() {
         library = withContext(Dispatchers.IO) { store.library() }
+        libraryFailed = false
         now = Instant.now().epochSecond
     }
+
+    suspend fun openLibrary() {
+        if (library != null) return
+        try {
+            reload()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            libraryFailed = true
+            notice(error.message ?: "The library couldn't open.")
+            return
+        }
+        val draft = saved.get<String>("studyDraft") ?: return
+        try {
+            val data = JSONObject(draft)
+            val activePage = Page.valueOf(data.getString("page"))
+            val items = checkNotNull(library).items.associateBy(Item::id)
+            val ids = data.getJSONArray("queue")
+            val restoredQueue = List(ids.length()) { index -> items.getValue(ids.getString(index)) }
+            val storedCard = data.optJSONObject("card")
+            val restoredCard = storedCard?.let {
+                val item = items.getValue(it.getString("item"))
+                check(item.revision == it.getLong("revision"))
+                val answer = it.getString("answer")
+                val checked = if (it.getBoolean("checked")) withContext(Dispatchers.IO) {
+                    store.question(item.id, false, answer).getJSONObject("feedback")
+                } else null
+                val id = it.getString("event")
+                if (checked != null) celebrated.add(id)
+                Card(item, id, answer, it.getInt("hintLevel"), it.getString("hintText"),
+                    checked, it.getBoolean("revealed"), it.getBoolean("saved"), it.getBoolean("rehearsal"),
+                    it.optString("mask").takeIf(String::isNotEmpty), it.getString("missing"), it.getBoolean("full"),
+                    it.optString("nextMask").takeIf(String::isNotEmpty), it.optBoolean("clueReady"))
+            }
+            queue = restoredQueue
+            card = restoredCard
+            sessionSize = data.getInt("size")
+            sessionId = data.getString("session")
+            sessionWithoutClues = data.optBoolean("withoutClues")
+            sessionRehearsal = data.optBoolean("sessionRehearsal")
+            finishedSession = data.optBoolean("finishedSession", true)
+            studyOrigin = Page.valueOf(data.getString("origin"))
+            results = Results(data.getInt("correct"), data.getInt("assisted"), data.getInt("missed"))
+            if (activePage == Page.Summary) celebrated.add("session:$sessionId")
+            page = activePage
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            saved.remove<String>("studyDraft")
+        }
+    }
+
+    fun studyDraft(): String? {
+        if (page != Page.Study && page != Page.Summary) return null
+        val active = card?.let {
+            JSONObject().put("item", it.item.id).put("revision", it.item.revision).put("event", it.eventId)
+                .put("answer", it.answer).put("hintLevel", it.hintLevel).put("hintText", it.hintText)
+                .put("checked", it.feedback != null).put("revealed", it.revealed).put("saved", it.saved)
+                .put("rehearsal", it.rehearsal).put("mask", it.letterMask.orEmpty())
+                .put("missing", it.missingLetters).put("full", it.fullAnswer)
+                .put("nextMask", it.nextLetterMask.orEmpty()).put("clueReady", it.letterClueReady)
+        }
+        return JSONObject().put("page", page.name).put("queue", JSONArray(queue.map(Item::id)))
+            .put("card", active ?: JSONObject.NULL).put("size", sessionSize).put("session", sessionId)
+            .put("withoutClues", sessionWithoutClues)
+            .put("sessionRehearsal", sessionRehearsal)
+            .put("finishedSession", finishedSession)
+            .put("origin", studyOrigin.name).put("correct", results.correct).put("assisted", results.assisted)
+            .put("missed", results.missed).toString()
+    }
+
+    fun persistStudyDraft(draft: String?) { saved["studyDraft"] = draft }
 
     fun run(action: suspend () -> Unit) {
         if (busy) return
@@ -150,7 +246,13 @@ internal class AppController(
         if (restore) {
             pendingRestore = withContext(Dispatchers.IO) { store.previewRestore(bytes) }
         } else {
-            pendingImport = withContext(Dispatchers.IO) { store.previewImport(bytes) }
+            pendingImport = withContext(Dispatchers.IO) {
+                val column = android.provider.OpenableColumns.DISPLAY_NAME
+                val filename = context.contentResolver.query(uri, arrayOf(column), null, null, null)
+                    ?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty()
+                val suggestion = filename.substringBeforeLast('.').replace('_', ' ').take(60).trim()
+                store.previewImport(bytes).copy(suggestedDeck = suggestion)
+            }
         }
     }
 
@@ -162,11 +264,21 @@ internal class AppController(
         }
     }
 
-    fun apply(preview: ImportPreview) = run {
-        withContext(Dispatchers.IO) { store.applyImport(preview) }
+    fun apply(preview: ImportPreview, destination: ImportDeck = ImportDeck.LanguageDefaults) = run {
+        withContext(Dispatchers.IO) { store.applyImport(preview, destination) }
         pendingImport = null
         reload()
         notice(if (preview.added + preview.updated == 0) "Your library already has this content." else "Content imported.")
+    }
+
+    fun renameDeck(id: String, name: String) = run {
+        withContext(Dispatchers.IO) { store.renameDeck(id, name) }
+        reload()
+    }
+
+    fun moveItem(itemId: String, deckId: String) = run {
+        withContext(Dispatchers.IO) { store.moveItem(itemId, deckId) }
+        reload()
     }
 
     fun restore(preview: RestorePreview) = run {
@@ -267,15 +379,68 @@ internal class AppController(
 
 
     private var studyOrigin = Page.Today
+    private var sessionWithoutClues = false
+    var sessionRehearsal = false
+        private set
+    var finishedSession by mutableStateOf(false)
+        private set
+    var sessionId = ""
+        private set
+    private val celebrated = mutableSetOf<String>()
 
-    fun start(items: List<Item>, origin: Page = Page.Today) {
+    fun beginCelebration(eventId: String): Boolean = celebrated.add(eventId)
+
+    suspend fun prepareLetterClue(requested: Card) {
+        if (requested.fullAnswer || requested.rehearsal || requested.letterClueReady) return
+        val clues = if (requested.item.form.all { it in ' '..'~' }) {
+            try {
+                withContext(Dispatchers.IO) { store.question(requested.item.id, true).optJSONArray("letter_clues") }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                notice(error.message ?: "Could not prepare letter clues.")
+                null
+            }
+        } else null
+        val mask = clues?.optString(0)
+        val active = card ?: return
+        if (active.eventId == requested.eventId && active.feedback == null && !active.fullAnswer) {
+            card = active.copy(letterMask = mask, hintLevel = if (mask?.any { it.isLetterOrDigit() } == true) 1 else 0,
+                nextLetterMask = clues?.takeUnless { it.isNull(1) }?.optString(1), letterClueReady = true)
+        }
+    }
+
+    fun revealExtraLetter() {
+        val active = card ?: return
+        val mask = active.letterMask ?: return
+        val next = active.nextLetterMask ?: return
+        if (busy || active.feedback != null || active.fullAnswer) return
+        val blank = mask.indices.first { mask[it] == LETTER_SLOT && next[it] != LETTER_SLOT }
+        val inputIndex = mask.take(blank).count { it == LETTER_SLOT }
+        val input = active.missingLetters
+        card = active.copy(letterMask = next, nextLetterMask = null, hintLevel = 2,
+            missingLetters = if (inputIndex < input.length) input.removeRange(inputIndex, inputIndex + 1) else input)
+        feedback.send("${active.eventId}:extra", FeedbackEvent.Hint)
+    }
+
+    fun useFullAnswer() {
+        val active = card ?: return
+        if (!busy && active.feedback == null) card = active.copy(fullAnswer = true, answer = "")
+    }
+
+    fun start(items: List<Item>, origin: Page = Page.Today, rehearsal: Boolean = false) {
         if (items.isEmpty() || busy) return
         feedback.startSession()
+        celebrated.clear()
         studyOrigin = origin
         queue = items.take(12)
         sessionSize = queue.size
         results = Results()
-        card = Card(queue.first())
+        finishedSession = false
+        sessionWithoutClues = startWithoutClues
+        sessionRehearsal = rehearsal
+        card = Card(queue.first(), rehearsal = rehearsal, fullAnswer = sessionWithoutClues)
+        sessionId = checkNotNull(card).eventId
         page = Page.Study
     }
 
@@ -290,7 +455,12 @@ internal class AppController(
     }
 
     fun checkAnswer(reveal: Boolean = false) = run {
-        val current = card ?: return@run
+        val original = card ?: return@run
+        val mask = original.letterMask?.takeUnless { original.fullAnswer }
+        val current = if (mask != null && !reveal) {
+            val answer = completeLetterClue(mask, original.missingLetters) ?: return@run
+            original.copy(answer = answer)
+        } else original
         if (current.feedback != null || current.saved || (!reveal && current.answer.isBlank())) return@run
         val feedback = withContext(Dispatchers.IO) {
             store.question(current.item.id, false, current.answer).getJSONObject("feedback")
@@ -299,6 +469,7 @@ internal class AppController(
         card = checked
         if (reveal || !feedback.getBoolean("correct")) save(checked, "again")
         else if (checked.hintLevel > 0 || checked.rehearsal) save(checked, "good")
+        else this.feedback.send(checked.eventId, FeedbackEvent.Correct)
     }
 
     fun rate(rating: String) = run {
@@ -325,14 +496,13 @@ internal class AppController(
         }
         card = current.copy(saved = true)
         reload()
-        feedback.send(current.eventId, outcome)
+        if (outcome != FeedbackEvent.Missed || current.revealed || !event.getBoolean("first_answer_correct")) {
+            feedback.send(current.eventId, outcome)
+        }
         val after = library?.progression
         if (before != null && after != null) {
             val unlocked = after.achievements.zip(before.achievements).firstOrNull { (new, old) -> new.earned && !old.earned }
-            if (after.level > before.level) {
-                feedback.send(current.eventId, FeedbackEvent.LevelUp)
-                notice("You reached level ${after.level}.")
-            } else if (unlocked != null) {
+            if (unlocked != null) {
                 feedback.send(current.eventId, FeedbackEvent.Achievement)
                 notice("Achievement earned · ${unlocked.first.title}")
             }
@@ -349,8 +519,9 @@ internal class AppController(
         if (busy || card?.saved != true) return
         val id = card!!.eventId
         queue = queue.drop(1)
-        card = queue.firstOrNull()?.let(::Card)
+        card = queue.firstOrNull()?.let { Card(it, rehearsal = sessionRehearsal, fullAnswer = sessionWithoutClues) }
         if (card == null) {
+            finishedSession = true
             page = Page.Summary
             feedback.send(id, FeedbackEvent.Complete)
         } else feedback.send(id, FeedbackEvent.Next)
@@ -374,10 +545,11 @@ internal fun SmrutraApp() {
     val controller: AppController = viewModel()
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(controller, lifecycle, view) {
+    val soundEnabled = controller.soundEnabled
+    LaunchedEffect(controller, lifecycle, view, soundEnabled) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             // A resumed screen owns its samples. Backgrounding releases them and drops pending cues.
-            val player = FeedbackPlayer(view.context)
+            val player = FeedbackPlayer(view.context, soundEnabled)
             try {
                 controller.feedback.events.collect { event ->
                     player.play(event, view, if (controller.soundEnabled) controller.soundVolume else 0f,
@@ -398,7 +570,10 @@ internal fun SmrutraApp() {
         controller.saveBackup(it)
     }
     LaunchedEffect(controller) {
-        if (controller.library == null) controller.reload()
+        controller.openLibrary()
+        snapshotFlow { controller.studyDraft() }.collect(controller::persistStudyDraft)
+    }
+    LaunchedEffect(controller) {
         while (true) {
             delay(15_000)
             controller.now = Instant.now().epochSecond

@@ -2,14 +2,46 @@ package com.smrutra.app
 
 import androidx.compose.foundation.background
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.Typography
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontVariation
 
 internal val IdentityAmber = Color(0xFFFCD34D)
 internal val IdentitySuccess = Color(0xFF86EFAC)
 internal val IdentitySky = Color(0xFF93C5FD)
 internal val GlassEdge = Color(0xFF607192)
+
+internal val WordmarkFont = FontFamily(Font(R.font.rajdhani_bold, FontWeight.Bold))
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+internal val MascotDisplayFont = FontFamily(Font(
+    R.font.bricolage_grotesque, FontWeight.ExtraBold,
+    variationSettings = FontVariation.Settings(FontVariation.weight(800)),
+))
+private val BodyFont = FontFamily(Font(R.font.inter))
+internal val IdentityTypography = Typography().let {
+    Typography(
+        displayLarge = it.displayLarge.copy(fontFamily = BodyFont),
+        displayMedium = it.displayMedium.copy(fontFamily = BodyFont),
+        displaySmall = it.displaySmall.copy(fontFamily = BodyFont),
+        headlineLarge = it.headlineLarge.copy(fontFamily = BodyFont),
+        headlineMedium = it.headlineMedium.copy(fontFamily = BodyFont),
+        headlineSmall = it.headlineSmall.copy(fontFamily = BodyFont),
+        titleLarge = it.titleLarge.copy(fontFamily = BodyFont),
+        titleMedium = it.titleMedium.copy(fontFamily = BodyFont),
+        titleSmall = it.titleSmall.copy(fontFamily = BodyFont),
+        bodyLarge = it.bodyLarge.copy(fontFamily = BodyFont),
+        bodyMedium = it.bodyMedium.copy(fontFamily = BodyFont),
+        bodySmall = it.bodySmall.copy(fontFamily = BodyFont),
+        labelLarge = it.labelLarge.copy(fontFamily = BodyFont),
+        labelMedium = it.labelMedium.copy(fontFamily = BodyFont),
+        labelSmall = it.labelSmall.copy(fontFamily = BodyFont),
+    )
+}
 
 internal val IdentityColors = darkColorScheme(
     primary = Color(0xFFB9AEFF), onPrimary = Color(0xFF182039),

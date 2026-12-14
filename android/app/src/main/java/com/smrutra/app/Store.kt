@@ -12,6 +12,10 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import androidx.room.withTransaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import java.util.Locale
+import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -31,6 +35,32 @@ internal data class Item(
     val examples: String,
     val partOfSpeech: String,
 )
+
+@Entity
+internal data class Deck(@PrimaryKey val id: String, val name: String)
+
+@Entity(indices = [Index("deckId")])
+internal data class DeckMembership(@PrimaryKey val itemId: String, val deckId: String)
+
+internal sealed interface ImportDeck {
+    data object LanguageDefaults : ImportDeck
+    data class Existing(val id: String) : ImportDeck
+    data class Named(val name: String) : ImportDeck
+}
+
+private fun defaultDeck(language: String): Deck {
+    val locale = Locale.forLanguageTag(language)
+    return Deck(
+        UUID.nameUUIDFromBytes("smrutra:deck:language:$language".toByteArray(Charsets.UTF_8)).toString(),
+        locale.getDisplayName(Locale.ENGLISH).ifBlank { language },
+    )
+}
+
+private fun validDeckName(input: String): String = input.trim().also {
+    require(it.isNotEmpty() && it.codePointCount(0, it.length) <= 60 && it.none(Char::isISOControl)) {
+        "Enter a deck name between 1 and 60 characters."
+    }
+}
 
 @Entity
 internal data class Memory(@PrimaryKey val itemId: String, val due: Long, val payload: String)
@@ -76,6 +106,13 @@ internal data class Settings(
 internal interface SmrutraDao {
     @Query("SELECT * FROM Catalog WHERE `key` = 0") suspend fun catalog(): Catalog?
     @Query("SELECT * FROM Item ORDER BY language, form, id") suspend fun items(): List<Item>
+    @Query("SELECT * FROM Deck ORDER BY name COLLATE NOCASE, id") suspend fun decks(): List<Deck>
+    @Query("SELECT * FROM DeckMembership ORDER BY itemId") suspend fun memberships(): List<DeckMembership>
+    @Insert(onConflict = androidx.room.OnConflictStrategy.IGNORE) suspend fun ensureDeck(deck: Deck)
+    @Upsert suspend fun put(membership: DeckMembership)
+    @Query("UPDATE Deck SET name = :name WHERE id = :id") suspend fun renameDeck(id: String, name: String): Int
+    @Query("DELETE FROM DeckMembership") suspend fun clearMemberships()
+    @Query("DELETE FROM Deck") suspend fun clearDecks()
     @Query("SELECT * FROM Memory") suspend fun memories(): List<Memory>
     @Query("SELECT * FROM Memory WHERE itemId = :id") suspend fun memory(id: String): Memory?
     @Query("SELECT * FROM Event ORDER BY ordinal") suspend fun events(): List<Event>
@@ -92,15 +129,36 @@ internal interface SmrutraDao {
     @Query("DELETE FROM Event") suspend fun clearEvents()
 }
 
-@Database(entities = [Catalog::class, Item::class, Memory::class, Event::class, Settings::class], version = 1, exportSchema = true)
+@Database(entities = [Catalog::class, Item::class, Memory::class, Event::class, Settings::class,
+    Deck::class, DeckMembership::class], version = 2, exportSchema = true)
 internal abstract class SmrutraDb : RoomDatabase() {
     abstract fun dao(): SmrutraDao
 
     companion object {
+        val DECK_MIGRATION = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS Deck (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS DeckMembership (itemId TEXT NOT NULL PRIMARY KEY, deckId TEXT NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_DeckMembership_deckId ON DeckMembership(deckId)")
+                val defaults = mutableMapOf<String, Deck>()
+                db.query("SELECT id, language FROM Item").use { items ->
+                    while (items.moveToNext()) {
+                        val deck = defaults.getOrPut(items.getString(1)) {
+                            defaultDeck(items.getString(1)).also {
+                                db.execSQL("INSERT INTO Deck (id, name) VALUES (?, ?)", arrayOf(it.id, it.name))
+                            }
+                        }
+                        db.execSQL("INSERT INTO DeckMembership (itemId, deckId) VALUES (?, ?)",
+                            arrayOf(items.getString(0), deck.id))
+                    }
+                }
+            }
+        }
+
         @Volatile private var instance: SmrutraDb? = null
         fun get(context: Context): SmrutraDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, SmrutraDb::class.java, "smrutra.db")
-                .build().also { instance = it }
+                .addMigrations(DECK_MIGRATION).build().also { instance = it }
         }
     }
 }
@@ -111,16 +169,30 @@ internal data class Library(
     val memories: Map<String, Memory>,
     val settings: Settings,
     val activity: List<Event>,
+    val decks: List<Deck> = emptyList(),
+    val deckByItem: Map<String, String> = emptyMap(),
+    private val rehearsalEvents: Set<String> = emptySet(),
 ) {
-    fun due(now: Long) = items.filter { memories[it.id]?.due?.let { due -> due <= now } == true }
+    fun inDeck(deckId: String?): List<Item> =
+        if (deckId == null) items else items.filter { deckByItem[it.id] == deckId }
+
+    fun due(now: Long, deckId: String? = null) = inDeck(deckId).filter { memories[it.id]?.due?.let { due -> due <= now } == true }
         .sortedBy { memories.getValue(it.id).due }
-    fun newItems() = items.filter { it.id !in memories }
-    fun done(day: Long) = activity.filter { it.day == day }.map { it.itemId }.distinct().size
+    private val recallActivity by lazy { activity.filterNot { it.eventId in rehearsalEvents } }
+    val reviewedItems by lazy { recallActivity.mapTo(mutableSetOf(), Event::itemId) }
+    fun newItems(deckId: String? = null) = inDeck(deckId).filter { it.id !in memories && it.id !in reviewedItems }
+    fun unscheduledItems(deckId: String? = null) = inDeck(deckId).filter { it.id !in memories && it.id in reviewedItems }
+    private val dailyRecallCounts by lazy {
+        recallActivity.groupBy(Event::day)
+            .mapValues { (_, attempts) -> attempts.map(Event::itemId).toSet().size }
+    }
+    fun done(day: Long) = dailyRecallCounts[day] ?: 0
     val senseMetadata by lazy {
         catalog?.let { JSONObject(it.payload).getJSONArray("entries").objects() }.orEmpty()
             .flatMap { it.getJSONArray("senses").objects() }
             .associateBy { it.getJSONObject("item").getString("id") }
     }
+    val searchIndex = lazy { LibrarySearch(this) }
     val progression by lazy { Progression(activity) }
     fun xp() = progression.xp
     fun streak(day: Long) = calculateStreak(activity.map { it.day }.toSet(), day)
@@ -132,6 +204,7 @@ internal data class ImportPreview(
     val added: Int,
     val updated: Int,
     val unchanged: Int,
+    val suggestedDeck: String = "",
 )
 
 internal data class RestorePreview(
@@ -141,14 +214,22 @@ internal data class RestorePreview(
     val content: JSONObject,
     val events: List<JSONObject>,
     val settings: Settings,
+    val expectedDecks: List<Deck>,
+    val expectedMemberships: List<DeckMembership>,
+    val decks: List<Deck>,
+    val memberships: List<DeckMembership>,
 )
 
 internal class Store(private val db: SmrutraDb) {
     private val dao = db.dao()
 
     suspend fun library() = db.withTransaction {
+        val events = dao.events()
+        val rehearsals = events.filter { !it.earned && JSONObject(it.payload).optString("practice") == "rehearsal" }
+            .mapTo(mutableSetOf(), Event::eventId)
         Library(dao.catalog(), dao.items(), dao.memories().associateBy { it.itemId },
-            dao.settings() ?: Settings(), dao.events())
+            dao.settings() ?: Settings(), events, dao.decks(),
+            dao.memberships().associate { it.itemId to it.deckId }, rehearsals)
     }
 
     suspend fun settings(settings: Settings) = dao.put(settings)
@@ -160,13 +241,31 @@ internal class Store(private val db: SmrutraDb) {
         return ImportPreview(existing, incoming, counts.getInt("added"), counts.getInt("updated"), counts.getInt("unchanged"))
     }
 
-    suspend fun applyImport(preview: ImportPreview) = db.withTransaction {
+    suspend fun renameDeck(id: String, newName: String) = db.withTransaction {
+        check(dao.renameDeck(id, validDeckName(newName)) == 1) { "This deck is no longer available." }
+    }
+
+    suspend fun moveItem(itemId: String, deckId: String) = db.withTransaction {
+        check(dao.decks().any { it.id == deckId } && dao.memberships().any { it.itemId == itemId }) {
+            "The item or deck is no longer available."
+        }
+        dao.put(DeckMembership(itemId, deckId))
+    }
+
+    suspend fun applyImport(preview: ImportPreview, destination: ImportDeck = ImportDeck.LanguageDefaults) = db.withTransaction {
         val existing = dao.catalog()?.payload
         check(existing == preview.expectedCatalog) { "The library changed. Reopen the file to preview it again." }
         val merged = Native.merge(existing?.let(::JSONObject), preview.incoming)
         val counts = merged.getJSONObject("counts")
         if (counts.getInt("added") + counts.getInt("updated") > 0) {
+            val addedDeck = when (destination) {
+                ImportDeck.LanguageDefaults -> null
+                is ImportDeck.Existing -> dao.decks().firstOrNull { it.id == destination.id }
+                    ?: error("This deck is no longer available. Choose another deck.")
+                is ImportDeck.Named -> Deck(UUID.randomUUID().toString(), validDeckName(destination.name))
+            }
             writeContent(merged.getJSONObject("content"))
+            assignUnowned(addedDeck)
         }
     }
 
@@ -229,7 +328,14 @@ internal class Store(private val db: SmrutraDb) {
             val catalog = checkNotNull(dao.catalog()) { "Import a pack before exporting a backup." }
             val events = JSONArray()
             dao.events().forEach { events.put(JSONObject(it.payload)) }
-            JSONObject().put("schema_version", 1).put("content", JSONObject(catalog.payload))
+            val definitions = JSONArray()
+            dao.decks().forEach { definitions.put(JSONObject().put("id", it.id).put("name", it.name)) }
+            val memberships = JSONArray()
+            dao.memberships().forEach {
+                memberships.put(JSONObject().put("item_id", it.itemId).put("deck_id", it.deckId))
+            }
+            JSONObject().put("schema_version", 2).put("content", JSONObject(catalog.payload))
+                .put("decks", JSONObject().put("definitions", definitions).put("memberships", memberships))
                 .put("events", events).put("settings", (dao.settings() ?: Settings()).toJson())
         }
         return Native.export(payload)
@@ -240,23 +346,47 @@ internal class Store(private val db: SmrutraDb) {
         val settings = Settings.fromJson(data.getJSONObject("settings"))
         val content = data.getJSONObject("content")
         val events = data.getJSONArray("events").objects()
+        val deckData = data.optJSONObject("decks")
+        val decks = deckData?.getJSONArray("definitions")?.objects().orEmpty()
+            .map { Deck(it.getString("id"), it.getString("name")) }
+        val memberships = deckData?.getJSONArray("memberships")?.objects().orEmpty()
+            .map { DeckMembership(it.getString("item_id"), it.getString("deck_id")) }
         return db.withTransaction {
             RestorePreview(dao.catalog()?.payload, dao.events().lastOrNull()?.eventId,
-                dao.settings() ?: Settings(), content, events, settings)
+                dao.settings() ?: Settings(), content, events, settings,
+                dao.decks(), dao.memberships(), decks, memberships)
         }
     }
 
     suspend fun applyRestore(preview: RestorePreview) = db.withTransaction {
         check(dao.catalog()?.payload == preview.expectedCatalog
             && dao.events().lastOrNull()?.eventId == preview.expectedLastEvent
-            && (dao.settings() ?: Settings()) == preview.expectedSettings) {
+            && (dao.settings() ?: Settings()) == preview.expectedSettings
+            && dao.decks() == preview.expectedDecks && dao.memberships() == preview.expectedMemberships) {
             "The library changed. Preview the backup again."
         }
         dao.clearEvents()
         dao.clearMemory()
+        dao.clearMemberships()
+        dao.clearDecks()
         writeContent(preview.content)
+        preview.decks.forEach { dao.ensureDeck(it) }
+        preview.memberships.forEach { dao.put(it) }
+        assignUnowned(null)
         preview.events.forEach { writeEvent(it) }
         dao.put(preview.settings)
+    }
+
+    private suspend fun assignUnowned(destination: Deck?) {
+        val assigned = dao.memberships().mapTo(mutableSetOf()) { it.itemId }
+        val knownDecks = dao.decks().mapTo(mutableSetOf()) { it.id }
+        val defaults = mutableMapOf<String, Deck>()
+        for (item in dao.items()) {
+            if (item.id in assigned) continue
+            val deck = destination ?: defaults.getOrPut(item.language) { defaultDeck(item.language) }
+            if (knownDecks.add(deck.id)) dao.ensureDeck(deck)
+            dao.put(DeckMembership(item.id, deck.id))
+        }
     }
 
     private suspend fun writeContent(content: JSONObject) {

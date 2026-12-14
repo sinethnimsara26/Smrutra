@@ -32,5 +32,9 @@ class ProgressionTest {
         assertEquals(listOf(due, fresh), library.training(10, 2).primary)
         assertEquals(listOf(fresh, spare), library.training(9, 2).primary)
         assertEquals(listOf(due), library.copy(settings = Settings(dailyGoal = 1)).training(10, 2).primary)
+        val retry = library.copy(activity = listOf(review("spare", 1, false)))
+        assertEquals(listOf(fresh), retry.newItems())
+        assertEquals(listOf(spare), retry.unscheduledItems())
+        assertEquals(listOf(due, spare, fresh), retry.training(10, 2).primary)
     }
 }

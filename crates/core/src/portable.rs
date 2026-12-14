@@ -209,6 +209,55 @@ pub struct Backup {
     pub content: Content,
     pub events: Vec<serde_json::Value>,
     pub settings: BackupSettings,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decks: Option<BackupDecks>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct BackupDecks {
+    pub definitions: Vec<BackupDeck>,
+    pub memberships: Vec<BackupDeckMembership>,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct BackupDeck {
+    pub id: Uuid,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct BackupDeckMembership {
+    pub item_id: String,
+    pub deck_id: Uuid,
+}
+
+impl BackupDecks {
+    fn validate(&self, mut items: std::collections::HashSet<&str>) -> Result<(), String> {
+        let mut ids = std::collections::HashSet::new();
+        for deck in &self.definitions {
+            if deck.id.is_nil()
+                || !ids.insert(deck.id)
+                || deck.name.is_empty()
+                || deck.name != deck.name.trim()
+                || deck.name.chars().count() > 60
+                || deck.name.chars().any(char::is_control)
+            {
+                return Err("invalid or duplicate backup deck".into());
+            }
+        }
+        for membership in &self.memberships {
+            if !ids.contains(&membership.deck_id) || !items.remove(membership.item_id.as_str()) {
+                return Err("invalid or duplicate backup deck membership".into());
+            }
+        }
+        if !items.is_empty() {
+            return Err("backup deck membership is missing an item".into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -225,7 +274,11 @@ impl Backup {
             return Err("backup payload exceeds limit".into());
         }
         let backup: Self = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
-        if backup.schema_version != 1 || !(1..=30).contains(&backup.settings.daily_goal) {
+        if !matches!(
+            (backup.schema_version, &backup.decks),
+            (1, None) | (2, Some(_))
+        ) || !(1..=30).contains(&backup.settings.daily_goal)
+        {
             return Err("unsupported backup schema or invalid settings".into());
         }
         backup.content.validate()?;
@@ -237,6 +290,9 @@ impl Backup {
             .questions(false)
             .map(|question| (question.item_id, question))
             .collect();
+        if let Some(decks) = &backup.decks {
+            decks.validate(questions.keys().copied().collect())?;
+        }
         let mut ids = std::collections::HashSet::new();
         let mut schedules = std::collections::HashMap::new();
         let mut timestamps = std::collections::HashMap::new();

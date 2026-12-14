@@ -1,5 +1,8 @@
 package com.smrutra.app
 
+import android.graphics.Rect
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.lifecycle.ViewModelProvider
 import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
@@ -12,6 +15,87 @@ import kotlin.system.measureNanoTime
 
 class AuditTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun dashboardExposesAccessibleTabsAndSettings() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val automation = instrumentation.uiAutomation
+        automation.serviceInfo = automation.serviceInfo.apply {
+            flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        }
+        fun find(label: String, requireSelected: Boolean = false): AccessibilityNodeInfo {
+            val deadline = SystemClock.uptimeMillis() + 5000
+            do {
+                val roots = sequenceOf(automation.rootInActiveWindow) + automation.windows.asSequence().map { it.root }
+                val node = roots.filterNotNull().filter { it.packageName == context.packageName }
+                    .flatMap { it.walk() }.filter {
+                        it.text?.toString()?.lineSequence()?.any { line -> line == label } == true ||
+                            it.contentDescription?.toString() == label
+                    }.mapNotNull { labelNode ->
+                        generateSequence(labelNode) { it.parent }.firstOrNull { it.isSelected || it.isClickable }
+                    }.firstOrNull { !requireSelected || it.isSelected }
+                if (node != null) return node
+                SystemClock.sleep(100)
+            } while (SystemClock.uptimeMillis() < deadline)
+            throw AssertionError("Missing accessibility action for $label (active window: ${automation.rootInActiveWindow?.packageName})")
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun select(label: String, destination: Page) {
+                val deadline = SystemClock.uptimeMillis() + 5000
+                do {
+                    find(label).performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    instrumentation.waitForIdleSync()
+                    var reached = false
+                    scenario.onActivity { reached = ViewModelProvider(it)[AppController::class.java].page == destination }
+                    if (reached) return
+                    SystemClock.sleep(100)
+                } while (SystemClock.uptimeMillis() < deadline)
+                throw AssertionError("Accessibility action did not open $label")
+            }
+            val progress = find("Progress")
+            val home = find("Home", requireSelected = true)
+            val library = find("Library")
+            val minimum = (48 * context.resources.displayMetrics.density).toInt()
+            for (tab in listOf(progress, home, library)) {
+                val bounds = Rect().also(tab::getBoundsInScreen)
+                assertTrue("Tab touch target is at least 48 dp", bounds.height() >= minimum && bounds.width() >= minimum)
+            }
+            assertFalse(progress.isSelected)
+            assertFalse(library.isSelected)
+            select("Library", Page.Library)
+            select("Home", Page.Today)
+            assertFalse(find("Settings").isSelected)
+            select("Settings", Page.Settings)
+            assertTrue(find("Study").isClickable)
+        }
+    }
+
+    private fun AccessibilityNodeInfo.walk(): Sequence<AccessibilityNodeInfo> = sequence {
+        yield(this@walk)
+        for (index in 0 until childCount) getChild(index)?.let { yieldAll(it.walk()) }
+    }
+
+    @Test fun searchAndFilterThousandSenses() {
+        val items = (1..1000).map {
+            Item("i$it", "s$it", 1, "en", "word$it", "Definition $it", "[]", "noun")
+        }
+        val memories = mapOf("i951" to Memory("i951", 10, "{}"), "i952" to Memory("i952", 100, "{}"))
+        val memberships = items.associate { it.id to if (it.id.drop(1).toInt() > 500) "second" else "first" }
+        val library = Library(null, items, memories, Settings(), emptyList(), deckByItem = memberships)
+        lateinit var search: LibrarySearch
+        assertFalse(library.searchIndex.isInitialized())
+        val indexNanos = measureNanoTime { search = library.searchIndex.value }
+        assertSame(search, library.searchIndex.value)
+        assertEquals(1000, search.words.size)
+        assertEquals(500, search.matching("noun", "second", "All", memories, 20).size)
+        assertEquals(listOf("i951"), search.matching("definition 95", "second", "Due", memories, 20).flatten().map(Item::id))
+        assertEquals(listOf("i952"), search.matching("WORD95", "second", "Scheduled", memories, 20).flatten().map(Item::id))
+        assertTrue(search.matching("word951", "first", "All", memories, 20).isEmpty())
+        val runs = (1..50).map {
+            measureNanoTime { search.matching("word$it", "second", "New", memories, 20) }
+        }.sorted()
+        android.util.Log.i("SmrutraAudit", "Library 1000 senses: index ${indexNanos / 1_000_000.0} ms, " +
+            "query median ${runs[runs.size / 2] / 1_000_000.0} ms, p95 ${runs[47] / 1_000_000.0} ms")
+    }
 
     @Test fun recreation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->

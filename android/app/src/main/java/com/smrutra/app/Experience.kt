@@ -15,7 +15,7 @@ internal enum class Expression { Ready, Happy, Encouraging }
 internal data class Guide(val id: String, val name: String, val role: String, val voice: String, val asset: Int? = null)
 
 internal val guides = listOf(
-    Guide("recall", "Meera", "Recall guide", "Try the word from memory first."),
+    Guide("recall", "Rachel", "Recall guide", "Try the word from memory first."),
     Guide("context", "Kabir", "Context guide", "Read the example and notice how the word fits."),
     Guide("review", "Tara", "Review guide", "Try again when the word comes up for review."),
 )
@@ -65,17 +65,62 @@ internal fun GuideNote(guide: Guide, preset: ExpressionPreset = Expressions.reso
 }
 
 @Composable
-internal fun ProgressContent(library: Library?, day: Long) {
+internal fun ProgressContent(library: Library?, now: Long) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Progress", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         library?.let {
-            val record = it.progression
-            Text("Level ${record.level}", style = MaterialTheme.typography.headlineMedium)
-            Text("${record.xp} XP · Next level at ${record.nextLevelAt} XP")
-            LinearProgressIndicator(progress = { (record.xp % 100) / 100f }, modifier = Modifier.fillMaxWidth())
-            Text("${it.streak(day)}-day streak · ${it.done(day)} of ${it.settings.dailyGoal} senses today")
+            val day = localDay(now)
+            val completed = it.done(day)
+            DeckSurface(1) {
+                Text("Daily practice", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("$completed of ${it.settings.dailyGoal} senses · ${it.streak(day)}-day streak")
+                LinearProgressIndicator(progress = { (completed.toFloat() / it.settings.dailyGoal).coerceAtMost(1f) },
+                    modifier = Modifier.fillMaxWidth())
+                val retry = it.unscheduledItems().size
+                Text("${it.due(now).size} due · ${it.newItems().size} new" + if (retry == 0) "" else " · $retry to retry")
+            }
+            val counts = rememberActivity(it.activity, day)
+            DeckSurface(0) {
+                Text("Last seven days", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                val max = (counts.maxOfOrNull { entry -> entry.second } ?: 0).coerceAtLeast(1)
+                counts.forEach { (date, count) ->
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(date, modifier = Modifier.weight(.32f))
+                        LinearProgressIndicator(progress = { count.toFloat() / max }, modifier = Modifier.weight(.52f))
+                        Text(count.toString(), modifier = Modifier.weight(.16f))
+                    }
+                }
+            }
+            val outcomes = androidx.compose.runtime.remember(it.activity) {
+                it.activity.map { event ->
+                    val payload = org.json.JSONObject(event.payload)
+                    when {
+                        !payload.getBoolean("first_answer_correct") || payload.getBoolean("revealed_before_answer") ||
+                            payload.optString("rating") == "again" -> 0
+                        payload.getBoolean("hint_used") || payload.optString("practice") == "rehearsal" -> 1
+                        else -> 2
+                    }
+                }.groupingBy { outcome -> outcome }.eachCount()
+            }
+            DeckSurface(2) {
+                Text("Review outcomes", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("${outcomes[2] ?: 0} correct · ${outcomes[1] ?: 0} assisted · ${outcomes[0] ?: 0} missed")
+            }
+            if (it.decks.isNotEmpty()) Text("Decks", style = MaterialTheme.typography.titleLarge)
+            it.decks.forEachIndexed { index, deck ->
+                val fresh = it.newItems(deck.id).size
+                val due = it.due(now, deck.id).size
+                val retry = it.unscheduledItems(deck.id).size
+                val total = it.inDeck(deck.id).size
+                DeckSurface(index) {
+                    Text(deck.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    val retryLabel = if (retry == 0) "" else "$retry to retry · "
+                    Text("$fresh new · $due due · $retryLabel${total - fresh - due - retry} scheduled · $total total")
+                }
+            }
             Text("Achievements", style = MaterialTheme.typography.titleLarge)
-            record.achievements.forEach { award ->
+            it.progression.achievements.forEach { award ->
                 Column {
                     Text(award.title, style = MaterialTheme.typography.titleMedium)
                     Text(if (award.earned) "Earned" else "${award.count} / ${award.target}",
@@ -85,3 +130,11 @@ internal fun ProgressContent(library: Library?, day: Long) {
         }
     }
 }
+
+@Composable
+private fun rememberActivity(events: List<Event>, day: Long): List<Pair<String, Int>> =
+    androidx.compose.runtime.remember(events, day) {
+        val dates = java.time.format.DateTimeFormatter.ofPattern("EEE", java.util.Locale.getDefault())
+        val byDay = events.groupingBy(Event::day).eachCount()
+        (day - 6..day).map { date -> java.time.LocalDate.ofEpochDay(date).format(dates) to (byDay[date] ?: 0) }
+    }

@@ -13,6 +13,93 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFlowTest {
+    @Test fun legacyRoomSchemaMigratesDeterministically() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val schema = instrumentation.context.assets.open("com.smrutra.app.SmrutraDb/1.json")
+            .bufferedReader().use { org.json.JSONObject(it.readText()).getJSONObject("database") }
+        val name = "migration-${UUID.randomUUID()}.db"
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            schema.getJSONArray("entities").objects().forEach { entity ->
+                val table = entity.getString("tableName")
+                old.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+                entity.optJSONArray("indices")?.objects().orEmpty().forEach {
+                    old.execSQL(it.getString("createSql").replace("\${TABLE_NAME}", table))
+                }
+            }
+            old.version = 1
+            for ((id, language) in listOf("first" to "en", "second" to "en", "third" to "hi")) {
+                old.execSQL("INSERT INTO Item VALUES (?, ?, 1, ?, ?, 'Meaning', '[]', '')",
+                    arrayOf(id, "sense-$id", language, id))
+            }
+            old.execSQL("INSERT INTO Memory VALUES ('first', 99, '{}')")
+        }
+        val db = Room.databaseBuilder(context, SmrutraDb::class.java, name)
+            .addMigrations(SmrutraDb.DECK_MIGRATION).build()
+        try {
+            val library = Store(db).library()
+            assertEquals(listOf("English", "Hindi"), library.decks.map(Deck::name))
+            assertEquals(library.deckByItem["first"], library.deckByItem["second"])
+            assertNotEquals(library.deckByItem["first"], library.deckByItem["third"])
+            assertEquals(99L, library.memories.getValue("first").due)
+            assertEquals(listOf("first"), library.due(100, library.deckByItem["first"]).map(Item::id))
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test fun namedDecksKeepReviewHistoryThroughMoveRenameAndRestore() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
+        try {
+            val store = Store(db)
+            suspend fun import(asset: String, deck: String) {
+                val bytes = context.assets.open(asset).use { it.readBytes() }
+                store.applyImport(store.previewImport(bytes), ImportDeck.Named(deck))
+            }
+            import("demo.smrpack", "Everyday")
+            import("learning-demo.smrpack", "Academic")
+            val library = store.library()
+            val everyday = library.decks.single { it.name == "Everyday" }.id
+            val academic = library.decks.single { it.name == "Academic" }.id
+            val item = "item-bank-finance"
+            assertEquals(everyday, library.deckByItem[item])
+            assertTrue(library.newItems(everyday).map(Item::id).intersect(
+                library.newItems(academic).map(Item::id).toSet()).isEmpty())
+            val reviewed = store.review(item, 1, "deck-review", "bank", false, false, "good", 86_399, 0)
+            val due = reviewed.getJSONObject("schedule").getLong("due_utc_seconds")
+            assertEquals(listOf(item), store.library().due(due, everyday).map(Item::id))
+            assertTrue(store.library().due(due, academic).isEmpty())
+            store.moveItem(item, academic)
+            store.renameDeck(academic, "Academic English")
+            import("learning-demo.smrpack", "Unused")
+            val before = store.library()
+            assertEquals(2, before.decks.size)
+            assertEquals(listOf(item), before.due(due, academic).map(Item::id))
+            val backup = store.export()
+            store.moveItem(item, everyday)
+            store.applyRestore(store.previewRestore(backup))
+            val after = store.library()
+            assertEquals(before.decks, after.decks)
+            assertEquals(before.deckByItem, after.deckByItem)
+            assertEquals(before.memories.getValue(item).due, after.memories.getValue(item).due)
+            assertEquals(listOf("deck-review"), after.activity.map(Event::eventId))
+            val rehearsal = store.review(item, 1, "deck-rehearsal", "bank", false, false, "good",
+                due + 1, 5, rehearsal = true)
+            assertTrue(rehearsal.isNull("schedule"))
+            val practiced = store.library()
+            assertEquals(due, practiced.memories.getValue(item).due)
+            assertEquals(0, practiced.done(5))
+            assertEquals(1, practiced.done(0))
+            assertEquals(after.xp(), practiced.xp())
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun nativeArm64ReviewRoomRestartAndBackup() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         @Suppress("DEPRECATION")
@@ -32,11 +119,21 @@ class OfflineFlowTest {
             assertEquals(27, store.previewImport(demo).unchanged)
             val hindi = store.question("item-capacity-ability", true)
             assertEquals("क्ष＿＿", hindi.getJSONObject("question").getString("hint"))
+            assertTrue(hindi.isNull("letter_clues"))
+            val bankClues = store.question(item, true).getJSONArray("letter_clues")
+            assertEquals("b＿＿k", bankClues.getString(0))
+            assertEquals("ba＿k", bankClues.getString(1))
+            val completed = completeLetterClue(bankClues.getString(0), "an")
+            assertEquals("bank", completed)
+            assertTrue(store.question(item, false, completed).getJSONObject("feedback").getBoolean("correct"))
             assertTrue(store.question(item, false).isNull("feedback"))
 
             val hinted = store.review(item, 1, "evt-assisted", "bank", true, false, "easy", start - 1, 0)
             assertTrue(hinted.isNull("schedule"))
-            assertFalse(store.library().memories.containsKey(item))
+            val afterHint = store.library()
+            assertFalse(afterHint.memories.containsKey(item))
+            assertFalse(afterHint.newItems().any { it.id == item })
+            assertTrue(afterHint.unscheduledItems().any { it.id == item })
             val first = store.review(item, 1, "evt-first", "bank", false, false, "good", start, 0)
                 .getJSONObject("schedule")
             assertEquals("FSRS-7", first.getString("model"))

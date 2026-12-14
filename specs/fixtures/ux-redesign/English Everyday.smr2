@@ -1,0 +1,287 @@
+SMR2
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "id": "learning-entry-14",
+      "language": "en",
+      "form": "read the room",
+      "senses": [
+        {
+          "id": "learning-sense-14",
+          "revision": 1,
+          "meaning": "Notice how people feel and adjust your behavior.",
+          "item": {
+            "id": "learning-item-14",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-15",
+      "language": "en",
+      "form": "cut corners",
+      "senses": [
+        {
+          "id": "learning-sense-15",
+          "revision": 1,
+          "meaning": "Skip steps to save effort at the expense of quality.",
+          "item": {
+            "id": "learning-item-15",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-16",
+      "language": "en",
+      "form": "on the fence",
+      "senses": [
+        {
+          "id": "learning-sense-16",
+          "revision": 1,
+          "meaning": "Undecided between alternatives.",
+          "item": {
+            "id": "learning-item-16",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-17",
+      "language": "en",
+      "form": "by chance",
+      "senses": [
+        {
+          "id": "learning-sense-17",
+          "revision": 1,
+          "meaning": "Without being planned.",
+          "item": {
+            "id": "learning-item-17",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-18",
+      "language": "en",
+      "form": "figure out",
+      "senses": [
+        {
+          "id": "learning-sense-18",
+          "revision": 1,
+          "meaning": "Find an answer by thinking.",
+          "item": {
+            "id": "learning-item-18",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-19",
+      "language": "en",
+      "form": "check in",
+      "senses": [
+        {
+          "id": "learning-sense-19",
+          "revision": 1,
+          "meaning": "Make contact to see how someone is doing.",
+          "item": {
+            "id": "learning-item-19",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-20",
+      "language": "en",
+      "form": "wrap up",
+      "senses": [
+        {
+          "id": "learning-sense-20",
+          "revision": 1,
+          "meaning": "Bring an activity to an end.",
+          "item": {
+            "id": "learning-item-20",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-21",
+      "language": "en",
+      "form": "step up",
+      "senses": [
+        {
+          "id": "learning-sense-21",
+          "revision": 1,
+          "meaning": "Take more responsibility when needed.",
+          "item": {
+            "id": "learning-item-21",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-22",
+      "language": "en",
+      "form": "heads-up",
+      "senses": [
+        {
+          "id": "learning-sense-22",
+          "revision": 1,
+          "meaning": "Advance notice.",
+          "item": {
+            "id": "learning-item-22",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-23",
+      "language": "en",
+      "form": "follow through",
+      "senses": [
+        {
+          "id": "learning-sense-23",
+          "revision": 1,
+          "meaning": "Complete something you promised.",
+          "item": {
+            "id": "learning-item-23",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-24",
+      "language": "en",
+      "form": "make room",
+      "senses": [
+        {
+          "id": "learning-sense-24",
+          "revision": 1,
+          "meaning": "Create available space.",
+          "item": {
+            "id": "learning-item-24",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-25",
+      "language": "en",
+      "form": "on time",
+      "senses": [
+        {
+          "id": "learning-sense-25",
+          "revision": 1,
+          "meaning": "At the scheduled time.",
+          "item": {
+            "id": "learning-item-25",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-26",
+      "language": "en",
+      "form": "precise",
+      "senses": [
+        {
+          "id": "learning-sense-26",
+          "revision": 1,
+          "meaning": "Accurate and exact.",
+          "item": {
+            "id": "learning-item-26",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-27",
+      "language": "en",
+      "form": "generous",
+      "senses": [
+        {
+          "id": "learning-sense-27",
+          "revision": 1,
+          "meaning": "Willing to give more than expected.",
+          "item": {
+            "id": "learning-item-27",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-28",
+      "language": "en",
+      "form": "commute",
+      "senses": [
+        {
+          "id": "learning-sense-28",
+          "revision": 1,
+          "meaning": "Travel regularly between home and work.",
+          "item": {
+            "id": "learning-item-28",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-29",
+      "language": "en",
+      "form": "receipt",
+      "senses": [
+        {
+          "id": "learning-sense-29",
+          "revision": 1,
+          "meaning": "A record of payment.",
+          "item": {
+            "id": "learning-item-29",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-30",
+      "language": "en",
+      "form": "charge",
+      "senses": [
+        {
+          "id": "learning-sense-30",
+          "revision": 1,
+          "meaning": "Ask for a payment.",
+          "item": {
+            "id": "learning-item-30",
+            "skill": "meaning_to_form"
+          }
+        },
+        {
+          "id": "learning-sense-31",
+          "revision": 1,
+          "meaning": "Fill a battery with electrical energy.",
+          "item": {
+            "id": "learning-item-31",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    }
+  ]
+}
