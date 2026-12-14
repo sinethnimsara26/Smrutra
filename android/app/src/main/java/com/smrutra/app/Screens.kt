@@ -245,26 +245,19 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
     }
     val decks = library?.decks.orEmpty()
     val deckNames = remember(decks) { decks.associate { it.id to it.name } }
-    val words = remember(library?.items, library?.deckByItem) {
-        library?.items.orEmpty().groupBy { Triple(library?.deckByItem?.get(it.id), it.language, it.form) }
-            .values.associateBy { it.first().id }
+    var search by remember(library?.items, library?.deckByItem, library?.catalog) {
+        mutableStateOf<LibrarySearch?>(null)
     }
-    val search = remember(words, library?.catalog) {
-        words.mapValues { (_, senses) -> senses.joinToString("\n") { sense ->
-            val tags = library?.senseMetadata?.get(sense.id)?.optJSONArray("tags")
-            val labels = if (tags == null) "" else (0 until tags.length()).joinToString(" ") { tags.getString(it) }
-            "${sense.form} ${sense.meaning} ${sense.language} ${sense.partOfSpeech} $labels"
-        } }
-    }
-    fun status(item: Item): String = library?.memories?.get(item.id)?.let {
-        if (it.due <= app.now) "Due" else "Scheduled"
-    } ?: "New"
-    val items = remember(words, search, deck, querySettled, state, library?.memories, library?.deckByItem, app.now) {
-        words.values.filter { senses ->
-            (deck == null || deck == library?.deckByItem?.get(senses.first().id)) &&
-                (state == "All" || senses.any { status(it) == state }) &&
-                search.getValue(senses.first().id).contains(querySettled, ignoreCase = true)
+    androidx.compose.runtime.LaunchedEffect(library?.items, library?.deckByItem, library?.catalog) {
+        if (library != null) {
+            search = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LibrarySearch(library) }
         }
+    }
+    val words = search?.words.orEmpty()
+    val memories = library?.memories.orEmpty()
+    fun status(item: Item) = itemStatus(item, memories, app.now)
+    val items = remember(search, deck, querySettled, state, memories, app.now) {
+        search?.matching(querySettled, deck, state, memories, app.now).orEmpty()
     }
     val groups = remember(items, library?.deckByItem, deckNames) {
         items.groupBy { senses -> library?.deckByItem?.get(senses.first().id) to senses.first().language }
@@ -322,7 +315,11 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
             }
         }
         if (items.isEmpty()) item {
-            Secondary(if (decks.isEmpty()) "Your library is empty." else "No matching items.")
+            Secondary(when {
+                library != null && search == null -> "Opening your library…"
+                decks.isEmpty() -> "Your library is empty."
+                else -> "No matching items."
+            })
             if (decks.isEmpty()) Alternative("Import a pack", !app.busy, importPack)
         }
         groups.forEach { (group, rows) ->

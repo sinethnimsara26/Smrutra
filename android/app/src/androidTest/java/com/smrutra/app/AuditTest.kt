@@ -13,6 +13,27 @@ import kotlin.system.measureNanoTime
 class AuditTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Test fun searchAndFilterThousandSenses() {
+        val items = (1..1000).map {
+            Item("i$it", "s$it", 1, "en", "word$it", "Definition $it", "[]", "noun")
+        }
+        val memories = mapOf("i951" to Memory("i951", 10, "{}"), "i952" to Memory("i952", 100, "{}"))
+        val memberships = items.associate { it.id to if (it.id.drop(1).toInt() > 500) "second" else "first" }
+        val library = Library(null, items, memories, Settings(), emptyList(), deckByItem = memberships)
+        lateinit var search: LibrarySearch
+        val indexNanos = measureNanoTime { search = LibrarySearch(library) }
+        assertEquals(1000, search.words.size)
+        assertEquals(500, search.matching("noun", "second", "All", memories, 20).size)
+        assertEquals(listOf("i951"), search.matching("definition 95", "second", "Due", memories, 20).flatten().map(Item::id))
+        assertEquals(listOf("i952"), search.matching("WORD95", "second", "Scheduled", memories, 20).flatten().map(Item::id))
+        assertTrue(search.matching("word951", "first", "All", memories, 20).isEmpty())
+        val runs = (1..50).map {
+            measureNanoTime { search.matching("word$it", "second", "New", memories, 20) }
+        }.sorted()
+        android.util.Log.i("SmrutraAudit", "Library 1000 senses: index ${indexNanos / 1_000_000.0} ms, " +
+            "query median ${runs[runs.size / 2] / 1_000_000.0} ms, p95 ${runs[47] / 1_000_000.0} ms")
+    }
+
     @Test fun recreation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var original: AppController
