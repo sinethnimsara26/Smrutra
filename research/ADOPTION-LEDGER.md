@@ -1,0 +1,25 @@
+# Adoption ledger
+
+Exact releases are pinned in the workspace manifests and the full resolved graph and checksums are pinned in Cargo.lock. The versioned crates.io archives carry the upstream license files listed below. The adapted FSRS example and vector also retain the upstream [BSD notice](../licenses/FSRS-BSD-3-Clause.txt) in this repository.
+
+| Component and published version | License and package paths | Adoption |
+|---|---|---|
+| [fsrs 7.0.0](https://docs.rs/crate/fsrs/7.0.0), c114a02fcd3108024e62c2bf8529be4329d7cbb6 | BSD-3-Clause, LICENSE | Standard package, no new features. Adapted the published `src/inference.rs` next_states example into a policy wrapper and reused its four first-review vectors. Explicit default parameters select FSRS-7. No upstream crate source modified. |
+| [clap 4.6.10](https://crates.io/crates/clap/4.6.10), 54fac10c7b2287eed9eff478105f86dc69aaf0a4 | MIT OR Apache-2.0, LICENSE-MIT and LICENSE-APACHE | std, derive, help, usage, error-context. Validates command input and generates help. |
+| [serde 1.0.230](https://crates.io/crates/serde/1.0.230), 0233d417233589e5429d6235cacdb93d738d543a | MIT OR Apache-2.0, LICENSE-MIT and LICENSE-APACHE | Default std + derive, typed content and event model. |
+| [serde_json 1.0.157](https://crates.io/crates/serde_json/1.0.157), fb0e0849a5f39efdf2847519d762fd130ec9f290 | MIT OR Apache-2.0, LICENSE-MIT and LICENSE-APACHE | Default std, UTF-8 JSON parsing and CLI output. |
+| [unicode-normalization 0.1.26](https://crates.io/crates/unicode-normalization/0.1.26), 16c9597b73ec5b6b8ed55f4249a5ac854892544c | (MIT OR Apache-2.0) AND Unicode-3.0, LICENSE-MIT, LICENSE-APACHE, LICENSE-UNICODE and COPYRIGHT | Default std, NFC validation and answer normalization. |
+| [unicode-segmentation 1.14.0](https://crates.io/crates/unicode-segmentation/1.14.0), 35ee5c10a5ff119d9e9197a475bd27fbe260978f | MIT OR Apache-2.0, LICENSE-MIT, LICENSE-APACHE and COPYRIGHT | Default features, UAX 29 extended grapheme clustering for clues. |
+| [language-tags 0.3.2](https://crates.io/crates/language-tags/0.3.2), 96171963d2767d2a3a9bbb994383cd70ed62e5df | MIT OR Apache-2.0, LICENSE | Default features, BCP 47 parser. |
+
+Only the FSRS example and vectors were adapted. The rest are unmodified dependencies. `cargo tree --locked` showed FSRS numeric and parallel dependencies including ndarray, matrixmultiply, wide and rayon, with rand/getrandom for upstream capabilities. No Burn, web stack, telemetry dependency or network requirement for scheduling. No external data or media assets. Both `cargo audit --version` and `cargo deny --version` reported missing subcommands, so no automated advisory or license audit was run.
+
+## Host evidence
+
+`cargo fmt --check`, `cargo test --locked` (eight integration tests), `cargo clippy --locked --all-targets -- -D warnings` and `cargo build --locked --offline` passed. The tests cover the published four-rating FSRS vector, repeat review timing, hint and rating policy, distinct senses, canonical text and CLI good/bad fixtures.
+
+## Android feasibility
+
+Local SDK has platform android-36 and platform-tools. Cached Gradle is 8.13. ADB `shell getprop ro.product.cpu.abilist` confirmed arm64-v8a as the first ABI, corresponding to `aarch64-linux-android`. No NDK was found in the SDK and `cargo ndk --version` reported no such command. After installing only the Rust Android standard library with `rustup target add aarch64-linux-android`, `cargo check --locked -p smrutra-core --target aarch64-linux-android` passed. `cargo ndk -t arm64-v8a build --locked -p smrutra-core` could not start because cargo-ndk is absent. Native linking, binding generation and device execution require a later NDK-equipped run.
+
+[UniFFI](https://github.com/mozilla/uniffi-rs) can expose the existing Rust policy and scheduler through generated Kotlin bindings. It adds native builds and ABI packaging, but preserves the existing model and review vectors. [FSRS-Kotlin](https://github.com/open-spaced-repetition/FSRS-Kotlin) declares MIT in its README and implements FSRS-6; [java-fsrs](https://github.com/open-spaced-repetition/java-fsrs) offers a published JVM library under MIT. Kotlin and Java candidates can avoid the NDK, but neither was verified with the selected FSRS-7 model and golden vectors. A JVM adoption needs a verified FSRS-7 implementation or an explicit decision to select a shared FSRS-6 profile with parity tests. No Android bridge or alternative scheduler was adopted. Voclet and OpenLingo were left for the stages involving native UI because they offer no required core component here.

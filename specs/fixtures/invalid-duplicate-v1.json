@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "entries": [{
+    "id": "entry-bank",
+    "language": "en",
+    "form": "bank",
+    "senses": [
+      {
+        "id": "sense-finance",
+        "revision": 1,
+        "meaning": "An institution that holds deposits.",
+        "item": {"id": "item-bank", "skill": "meaning_to_form"}
+      },
+      {
+        "id": "sense-river",
+        "revision": 1,
+        "meaning": "The edge of a river.",
+        "item": {"id": "item-bank", "skill": "meaning_to_form"}
+      }
+    ]
+  }]
+}
