@@ -1,4 +1,6 @@
-# Jake and Rachel model pilot
+# Jake and Rachel model pilot — rejected round 1
+
+Both directions below were rejected and are retained as design history. See [round 2](ROUND-2.md) for the current candidates.
 
 Two paired contact sheets were created with Codex's built-in image generator from text only. Each has Jake on the upper row and Rachel below. Read left to right for front, three-quarter, side and close-up. The candidates are local for review. No art is installed or packaged.
 
