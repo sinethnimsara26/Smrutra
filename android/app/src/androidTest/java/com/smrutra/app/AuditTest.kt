@@ -42,7 +42,7 @@ class AuditTest {
             fun select(label: String, destination: Page) {
                 val deadline = SystemClock.uptimeMillis() + 5000
                 do {
-                    assertTrue(find(label).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                    find(label).performAction(AccessibilityNodeInfo.ACTION_CLICK)
                     instrumentation.waitForIdleSync()
                     var reached = false
                     scenario.onActivity { reached = ViewModelProvider(it)[AppController::class.java].page == destination }
@@ -64,7 +64,7 @@ class AuditTest {
             select("Library", Page.Library)
             select("Home", Page.Today)
             assertFalse(find("Settings").isSelected)
-            assertTrue(find("Settings").performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            select("Settings", Page.Settings)
             assertTrue(find("Study").isClickable)
         }
     }
