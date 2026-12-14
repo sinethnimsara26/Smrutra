@@ -49,11 +49,14 @@ private object CastCache {
 }
 
 @Composable
-internal fun CastPortrait(guide: Guide, preset: ExpressionPreset, reducedMotion: Boolean): String? {
+internal fun CastPortrait(guide: Guide, preset: ExpressionPreset, reducedMotion: Boolean): String? =
+    androidx.compose.runtime.key(guide.id) { CastPortraitForGuide(guide, preset, reducedMotion) }
+
+@Composable
+private fun CastPortraitForGuide(guide: Guide, preset: ExpressionPreset, reducedMotion: Boolean): String? {
     val assets = LocalContext.current.assets
     val sample = if (androidx.compose.ui.platform.LocalDensity.current.density <= 2.6f) 2 else 1
     val art by produceState<Bitmap?>(null, assets, sample, guide.id, preset.id) {
-        value = null
         value = withContext(Dispatchers.IO) { CastCache.load(assets, castPaths(guide.id, preset.id), sample) }
     }
     val bitmap = art
