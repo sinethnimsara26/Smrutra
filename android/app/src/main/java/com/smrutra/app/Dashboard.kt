@@ -100,7 +100,7 @@ internal fun HomeMascot(library: Library?, now: Long) {
                 style = display.copy(
                     lineHeight = if (compact) 24.sp else 29.sp,
                     letterSpacing = (-.8).sp,
-                    shadow = Shadow(Color(0xAAAB7BEB), Offset(0f, 3f), 11f),
+                    shadow = Shadow(Color(0xE0BB83FF), Offset(0f, 1f), 17f),
                 ),
                 fontFamily = MascotDisplayFont,
                 fontWeight = FontWeight.ExtraBold,
