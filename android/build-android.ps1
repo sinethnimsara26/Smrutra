@@ -27,6 +27,11 @@ try {
     cargo run --locked -p smrutra -- pack specs/fixtures/demo-v1.json $stage --package-id c84db6f4-83ef-4a6d-bc42-3c3bd04a2cf9
     if ($LASTEXITCODE) { throw 'Demo package build failed' }
     Move-Item -LiteralPath $stage -Destination $asset -Force
+    $learningAsset = Join-Path $assets.FullName 'learning-demo.smrpack'
+    $learningTemp = Join-Path $assets.FullName ([guid]::NewGuid().ToString() + '.tmp')
+    cargo run --locked -p smrutra -- pack specs/fixtures/learning-demo-v2.json $learningTemp --package-id 27780041-afc8-42c6-b318-5f7ecbfeb048
+    if ($LASTEXITCODE) { throw 'Learning sample build failed' }
+    Move-Item -LiteralPath $learningTemp -Destination $learningAsset -Force
     $tasks = @(':app:testDebugUnitTest', ':app:assembleDebug')
     if ($DeviceTests) {
         # Connected tests may remove the target package. Only target the disposable sandbox.

@@ -1,0 +1,101 @@
+package com.smrutra.app
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import org.json.JSONObject
+
+internal data class AuxiliarySession(
+    val item: Item,
+    val lesson: JSONObject,
+    val exercise: JSONObject,
+    val turn: Int = 0,
+    val draft: String = "",
+    val correct: Boolean? = null,
+) {
+    val scene = lesson.optJSONObject("scene")
+    val turns = scene?.getJSONArray("turns")
+}
+
+@Composable
+internal fun AuxiliaryScreen(app: AppController) {
+    val session = app.auxiliary ?: return
+    val keyboard = LocalSoftwareKeyboardController.current
+    val exercise = session.exercise
+    val type = exercise.getString("type")
+    val cloze = type == "cloze"
+    val recall = type == "recall"
+    val turns = session.turns
+    val turn = turns?.optJSONObject(session.turn)
+    val submit: () -> Unit = { keyboard?.hide(); app.checkAuxiliary() }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TextButton(onClick = app::stopAuxiliary, enabled = !app.busy) { Text("Back to library") }
+        Text(if (recall) "Practice recall" else if (cloze) "Fill the blank" else "Compare words", style = MaterialTheme.typography.headlineMedium)
+        Text("Extra practice · Your review schedule and XP stay the same.")
+        if (turn != null && session.correct == null && turns != null) {
+            val speaker = guides.first { it.id == if (turn.getString("character_id") == "lead_male") "context" else "recall" }
+            val phrase = turn.getString("text")
+            val density = LocalDensity.current
+            if (density.fontScale < 1.4f && WindowInsets.ime.getBottom(density) == 0) {
+                GuideNote(speaker, Expressions.authored(turn.getString("expression")),
+                    app.library?.settings?.reducedMotion == true, phrase)
+            } else {
+                Text(if (speaker.id == "context") "Jake" else "Rachel", style = MaterialTheme.typography.titleMedium)
+                Text(phrase, style = MaterialTheme.typography.bodyLarge)
+            }
+            Button(onClick = { app.nextAuxiliaryTurn(false) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (session.turn + 1 == turns.length()) "Start exercise" else "Next line")
+            }
+            OutlinedButton(onClick = { app.nextAuxiliaryTurn(true) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Skip scene")
+            }
+            return@Column
+        }
+        Text(if (recall) session.item.meaning else if (cloze) exercise.getString("before") + "＿＿" + exercise.getString("after")
+            else exercise.getString("prompt"), style = MaterialTheme.typography.titleLarge)
+        if ((cloze || recall) && session.correct == null) {
+            OutlinedTextField(session.draft, app::editAuxiliary, Modifier.fillMaxWidth(),
+                enabled = !app.busy, label = { Text("Your answer") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (session.draft.isNotBlank()) submit() }))
+        } else if (!cloze && session.correct == null) {
+            exercise.getJSONArray("choices").objects().forEach { choice ->
+                OutlinedButton(onClick = { app.editAuxiliary(choice.getString("text")) }, enabled = !app.busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    val text = choice.getString("text")
+                    Text(if (text == session.draft) "Selected · $text" else text)
+                }
+            }
+        }
+        if (session.correct == null) {
+            Button(onClick = submit, enabled = session.draft.isNotBlank() && !app.busy,
+                modifier = Modifier.heightIn(min = 48.dp)) { Text("Check answer") }
+        } else {
+            Text(if (session.correct) "Correct" else "Not quite", modifier = Modifier.semantics {
+                liveRegion = LiveRegionMode.Polite
+            }, color = if (session.correct) IdentitySuccess else MaterialTheme.colorScheme.error)
+            if (recall) Text("Answer · " + session.item.form)
+            else if (cloze) Text("Answer · " + exercise.getJSONArray("answers").getString(0))
+            else exercise.getJSONArray("choices").objects().forEachIndexed { index, choice ->
+                Text((if (index == exercise.getInt("correct")) "Answer · " else "") +
+                    choice.getString("text") + " · " + choice.getString("explanation"))
+            }
+            if (!recall) Text(exercise.getString("explanation"))
+            session.scene?.let { Text(it.getString("explanation")) }
+        }
+    }
+}
+

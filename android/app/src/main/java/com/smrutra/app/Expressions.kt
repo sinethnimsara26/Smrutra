@@ -43,6 +43,7 @@ internal object Expressions {
     val plannedIds = taxonomy.flatMap { (category, ids) -> ids.split(' ').map { "$category.$it" } }.toSet()
 
     fun resolve(id: String) = pilot[id] ?: pilot.getValue("neutral")
+    fun authored(id: String): ExpressionPreset = if (id in plannedIds) resolve("neutral").copy(id = id) else resolve(id)
 
     fun forFeedback(event: FeedbackEvent) = resolve(when (event) {
         FeedbackEvent.Correct -> "correct"

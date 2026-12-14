@@ -38,9 +38,19 @@ struct Sense {
     part_of_speech: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     character_id: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "read_learning",
+        skip_serializing_if = "Option::is_none"
+    )]
     learning: Option<Learning>,
     item: Item,
+}
+
+fn read_learning<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<Learning>, D::Error> {
+    Learning::deserialize(deserializer).map(Some)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -172,7 +182,22 @@ impl Content {
                     }
                     if let Some(scene) = &learning.scene {
                         check_id(&scene.id, &mut scoped)?;
-                        scene.validate(&sense.item.id, &entry.language, &targets)?;
+                        let scene_targets: Vec<_> = targets
+                            .iter()
+                            .copied()
+                            .chain(
+                                learning
+                                    .exercises
+                                    .iter()
+                                    .filter_map(|exercise| match exercise {
+                                        Exercise::Cloze { answers, .. } => Some(answers),
+                                        Exercise::Contrast { .. } => None,
+                                    })
+                                    .flatten()
+                                    .map(String::as_str),
+                            )
+                            .collect();
+                        scene.validate(&sense.item.id, &entry.language, &scene_targets)?;
                     }
                 }
             }
