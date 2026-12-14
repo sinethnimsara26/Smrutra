@@ -1,4 +1,6 @@
 mod content;
+mod learning;
+pub use learning::{Choice, Exercise, Scene, Turn};
 mod review;
 
 pub use content::{Content, Item, Question, Skill};

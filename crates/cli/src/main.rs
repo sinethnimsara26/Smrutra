@@ -14,12 +14,31 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Create a portable .smrpack from raw JSON or SMR1 (- reads stdin).
+    /// Create a portable .smrpack from raw JSON, SMR1 or SMR2 (- reads stdin).
     Pack {
         file: PathBuf,
         output: PathBuf,
         #[arg(long, value_parser = parse_uuid)]
         package_id: Option<Uuid>,
+    },
+    /// Preview a token against an optional catalog and write a new pack.
+    Author {
+        file: PathBuf,
+        output: Option<PathBuf>,
+        #[arg(long)]
+        catalog: Option<PathBuf>,
+        #[arg(long)]
+        save_catalog_to: Option<PathBuf>,
+        #[arg(long)]
+        preview: bool,
+    },
+    /// Verify a backup and write its catalog without review history.
+    CatalogExtract { backup: PathBuf, output: PathBuf },
+    /// Print bounded JSON authoring context for selected item IDs.
+    AuthorContext {
+        catalog: PathBuf,
+        #[arg(num_args = 0..=24)]
+        item_ids: Vec<String>,
     },
     /// Validate a .smrpack and emit its JSON content to stdout.
     Unpack { file: PathBuf },
@@ -103,8 +122,94 @@ fn save_new(path: &PathBuf, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+fn publish_new(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    let temp = path.with_file_name(format!(".smrutra-{}.tmp", Uuid::new_v4()));
+    save_new(&temp, bytes)?;
+    let linked = fs::hard_link(&temp, path).map_err(|e| format!(
+        "could not publish {}: {e}. Choose an unused output on a local volume supporting hard links.",
+        path.display()
+    ));
+    let _ = fs::remove_file(&temp);
+    linked
+}
+
 fn run(command: Command) -> Result<(), String> {
     match command {
+        Command::Author {
+            file,
+            output,
+            catalog,
+            save_catalog_to,
+            preview,
+        } => {
+            let incoming = portable::read_token(&read(&file, portable::MAX_CONTENT)?)?;
+            let (merged, counts) = if let Some(path) = catalog {
+                load(path)?.merge(incoming.clone())?
+            } else {
+                let added = incoming.questions(false).count();
+                (
+                    incoming.clone(),
+                    smrutra_core::ImportCounts {
+                        added,
+                        ..Default::default()
+                    },
+                )
+            };
+            println!(
+                "{}",
+                serde_json::json!({
+                    "schema_version": incoming.version(), "counts": counts,
+                    "senses": incoming.questions(false).count(),
+                    "scenes": incoming.questions(false).filter(|q| q.learning.is_some_and(|l| l.scene.is_some())).count(),
+                    "exercises": incoming.questions(false).map(|q| q.learning.map_or(0, |l| l.exercises.len())).sum::<usize>(),
+                    "phone_imported": false
+                })
+            );
+            if !preview {
+                let id = Uuid::new_v4();
+                let output =
+                    output.unwrap_or_else(|| PathBuf::from(format!("smrutra-{id}.smrpack")));
+                publish_new(&output, &portable::pack(&incoming, id)?)?;
+                println!("Pack ready: {}", output.display());
+                if let Some(path) = save_catalog_to {
+                    let content = serde_json::to_vec_pretty(&merged).map_err(|e| e.to_string())?;
+                    publish_new(&path, &content)?;
+                    println!(
+                        "Local snapshot: {} (phone import still pending)",
+                        path.display()
+                    );
+                }
+            }
+        }
+        Command::CatalogExtract { backup, output } => {
+            let (manifest, backup) =
+                portable::unpack_backup(&read(&backup, MAX_BACKUP + 16 * 1024)?)?;
+            publish_new(
+                &output,
+                &serde_json::to_vec_pretty(&backup.content).map_err(|e| e.to_string())?,
+            )?;
+            eprintln!(
+                "Catalog snapshot from backup {}. Review events were omitted.",
+                manifest.package_id
+            );
+        }
+        Command::AuthorContext { catalog, item_ids } => {
+            let content = load(catalog)?;
+            let selected = content.author_entries(&item_ids)?;
+            let result = serde_json::json!({
+                "schema_version": 2,
+                "entry_selection": selected,
+                "characters": {"lead_male": "Jake", "lead_female": "Rachel"},
+                "expressions": ["neutral", "greeting", "correct", "assisted", "try_again", "hint", "reflect", "celebrate",
+                    "face.skeptical", "face.surprised", "face.apologetic", "face.frustrated", "face.laughter", "face.worried",
+                    "face.determined", "gesture.shrug", "face.annoyed", "face.embarrassed", "dialogue.listen_attentive",
+                    "dialogue.explain", "relationship.teasing", "relationship.disagreement", "relationship.compliment", "face.relieved"]
+            });
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?
+            );
+        }
         Command::Pack {
             file,
             output,
@@ -141,7 +246,8 @@ fn run(command: Command) -> Result<(), String> {
         Command::Validate { file } => {
             let content = load(file)?;
             println!(
-                "Valid content v1 ({} learning items)",
+                "Valid content v{} ({} learning items)",
+                content.version(),
                 content.questions(false).count()
             );
         }

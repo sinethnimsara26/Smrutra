@@ -70,9 +70,9 @@ fn rejects_duplicate_unknown_version_and_unknown_fields() {
             .contains("duplicate ID")
     );
     assert!(
-        Content::from_json(&GOLDEN.replace("version\": 1", "version\": 2"))
+        Content::from_json(&GOLDEN.replace("version\": 1", "version\": 3"))
             .unwrap_err()
-            .contains("unsupported schema_version 2")
+            .contains("unsupported schema_version 3")
     );
     assert!(
         Content::from_json(&GOLDEN.replace("\"meaning\"", "\"typo\""))

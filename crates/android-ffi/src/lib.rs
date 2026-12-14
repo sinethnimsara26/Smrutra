@@ -26,6 +26,15 @@ struct QuestionRequest {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct ExerciseRequest {
+    content: Content,
+    item_id: String,
+    exercise_id: String,
+    answer: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ReviewRequest {
     content: Content,
     item_id: String,
@@ -81,7 +90,9 @@ fn run(op: jint, bytes: &[u8]) -> Result<Vec<u8>, String> {
                 .find(|q| q.item_id == request.item_id)
                 .ok_or("unknown item")?;
             let feedback = request.answer.as_ref().map(|answer| json!({
-                "correct": question.accepts(answer), "answer": question.answer(), "examples": question.examples
+                "correct": question.accepts(answer), "answer": question.answer(), "examples": question.examples,
+                "usage": question.learning.and_then(|learning| learning.usage.as_deref()),
+                "known_contrast": question.learning.is_some_and(|learning| learning.contrasts.iter().any(|form| form.eq_ignore_ascii_case(answer.trim())))
             }));
             encode(
                 &json!({"length_hint": request.hint.then(|| question.length_hint()), "question": question, "feedback": feedback}),
@@ -115,6 +126,25 @@ fn run(op: jint, bytes: &[u8]) -> Result<Vec<u8>, String> {
         }
         4 => portable::pack_backup(&portable::Backup::parse(bytes)?, Uuid::new_v4()),
         5 => encode(&portable::unpack_backup(bytes)?.1),
+        6 => {
+            let request: ExerciseRequest = decode(bytes)?;
+            request.content.validate()?;
+            let question = request
+                .content
+                .questions(false)
+                .find(|q| q.item_id == request.item_id)
+                .ok_or("unknown item")?;
+            let exercise = question
+                .learning
+                .and_then(|learning| {
+                    learning
+                        .exercises
+                        .iter()
+                        .find(|e| e.id() == request.exercise_id)
+                })
+                .ok_or("unknown exercise")?;
+            encode(&json!({"correct": exercise.accepts(&request.answer, question.language)}))
+        }
         _ => Err("unknown bridge operation".into()),
     }
 }
