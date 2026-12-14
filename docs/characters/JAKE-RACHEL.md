@@ -18,3 +18,14 @@ Initial expression pilot candidates for Jake: neutral, warm smile, stern disappr
 
 ## Round 2 revision — user feedback, 2026-12-14
 Both initial A and B designs rejected. Jake: clearly visible light beard, more athletic/muscular gym-going build, better styled black haircut. Rachel: distinctly anime rather than Western-comic rendering, youthful adult look, noticeably longer blonde hair, feminine naturally curvier adult silhouette, green eyes, better hairstyle. Both should look like thoughtfully crafted hand-drawn anime illustration (AI provenance must remain honest). Western setting/identity remains unchanged; hairstyles and outfits may vary later. No model approved; exact proportions and styles subject to review. See [round-2 assignment](../../prompts/codex/010-cast-revision-r2.md).
+
+## Approved model references — 2026-12-14
+
+The user chose Rachel's first round-two candidate, R-C, and Jake's second round-two candidate, J-D. Use these exact reference sheets for future cast work.
+
+| Lead | Approved reference | Local file | SHA-256 |
+|---|---|---|---|
+| Rachel / lead_female | R-C, long loose blonde waves and lilac cardigan | outputs/Smrutra-cast-r2/R-C.png | 0f453de510db87bae25f92db31b126af897b83f01122bdda79d29a5c61c36596 |
+| Jake / lead_male | J-D, black side-swept fringe, short beard and charcoal polo | outputs/Smrutra-cast-r2/J-D.png | 0477db7ac26e1d33034a8c2d7932083a164aa1fbf3049c82935368f59188302f |
+
+This records approval of the two model references. Later expression art and runtime integration are separate work.

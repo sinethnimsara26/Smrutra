@@ -27,3 +27,4 @@ SM-IDENTITY-01 delivered on work/008-brand-motion ea6b63f1871a30497590dce5bb1751
 SM-CAST-01 delivered on work/009-cast-pilot b53ecd834c4fac1fee31ac1686841b62b772aa46, PR #6 stacked over #5. Two local candidate sheets ready for separate user approval of each lead.
 2026-12-14 — Codex claimed SM-CAST-01-R2 and will continue work/009-cast-pilot and PR #6.
 SM-CAST-01-R2 delivered at a3312af74c13c796905b0b6e4d25f94f195f7fdc in existing PR #6. Four original local reference sheets awaiting independent approval.
+2026-12-14 — User approved Rachel R-C and Jake J-D from round 2 as the lead model references.
