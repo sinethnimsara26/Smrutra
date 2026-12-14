@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,9 +70,9 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 
 private val night = darkColorScheme(
-    primary = Color(0xFFB9F3CE), onPrimary = Color(0xFF133527),
-    background = Color(0xFF10171C), onBackground = Color(0xFFF0F4F3),
-    surface = Color(0xFF182229), onSurface = Color(0xFFF0F4F3),
+    primary = Color(0xFFABEDD8), onPrimary = Color(0xFF09352C), primaryContainer = Color(0xFF21463D), onPrimaryContainer = Color(0xFFC7F7E8),
+    background = Color(0xFF10181B), onBackground = Color(0xFFF0F4F3),
+    surface = Color(0xFF19272C), onSurface = Color(0xFFF0F4F3),
     surfaceVariant = Color(0xFF24323B), onSurfaceVariant = Color(0xFFD0DEE2),
     secondary = Color(0xFFFFD495), onSecondary = Color(0xFF412600),
     outline = Color(0xFF92ACB4), error = Color(0xFFFFB5AE),
@@ -90,12 +91,14 @@ internal fun SmrutraScreen(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(app.snackbar) },
             bottomBar = {
-                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0 && app.page in listOf(Page.Today, Page.Library, Page.Settings)) {
+                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0 && app.page in listOf(Page.Today, Page.Library, Page.Progress, Page.Settings)) {
                     Column(Modifier.navigationBarsPadding()) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            listOf(Page.Today to R.drawable.ic_today, Page.Library to R.drawable.ic_book,
-                                Page.Settings to R.drawable.ic_settings).forEach { (page, icon) ->
+                        val destinations = listOf(Page.Today to R.drawable.ic_today, Page.Library to R.drawable.ic_book,
+                                Page.Progress to R.drawable.ic_progress, Page.Settings to R.drawable.ic_settings)
+                        destinations.chunked(if (LocalConfiguration.current.screenWidthDp < 480 && LocalDensity.current.fontScale >= 1.8f) 2 else 4).forEach { row ->
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+                                row.forEach { (page, icon) ->
                                 TextButton(contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp), onClick = { app.page = page }, enabled = !app.busy,
                                     modifier = Modifier.weight(1f).heightIn(min = 52.dp).semantics { role = Role.Tab; selected = app.page == page }) {
                                     val color = if (app.page == page) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -104,6 +107,7 @@ internal fun SmrutraScreen(
                                         Text(page.name, fontWeight = if (app.page == page) FontWeight.Bold else FontWeight.Normal, color = color)
                                     }
                                 }
+                            }
                             }
                         }
                     }
@@ -114,6 +118,7 @@ internal fun SmrutraScreen(
                 when (app.page) {
                     Page.Today -> Today(app, library, importPack)
                     Page.Library -> LibraryScreen(app, library, importPack)
+                    Page.Progress -> PaddedPage { ProgressContent(library, localDay(app.now)) }
                     Page.Settings -> Preferences(app, library, importBackup, export)
                     Page.Study -> androidx.compose.runtime.key(app.card?.eventId, app.card?.feedback != null) { Study(app) }
                     Page.Summary -> Summary(app)
@@ -186,13 +191,15 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
     } else if (library.items.isEmpty()) {
         Panel {
             Text("Start your vocabulary library", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            GuideNote(guides[0])
             Secondary("Import a Smrutra pack or try the included sample.")
             Action("Import a pack", !app.busy, importPack)
             Alternative("Open sample pack", !app.busy) { app.loadDemo() }
         }
     } else {
-        val due = library.due(app.now)
-        val fresh = library.newItems()
+        val plan = library.training(app.now, localDay(app.now))
+        val due = plan.due
+        val fresh = plan.fresh
         val day = localDay(app.now)
         val done = library.done(day)
         val fraction = (done.toFloat() / library.settings.dailyGoal).coerceAtMost(1f)
@@ -201,13 +208,20 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
             Text("$done of ${library.settings.dailyGoal} items practiced", style = MaterialTheme.typography.bodyLarge)
             val progress = if (library.settings.reducedMotion) fraction else animateFloatAsState(fraction, label = "Daily goal").value
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Daily goal progress" })
-            Secondary("${library.streak(day)}-day streak · ${library.xp()} XP")
+            Secondary("${library.streak(day)}-day streak · Level ${library.progression.level} · ${library.xp()} XP")
         }
         Panel {
-            Text("${due.size} due", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Action("Review due items", due.isNotEmpty() && !app.busy) { app.start(due) }
-            Alternative("Study new items (${fresh.size})", fresh.isNotEmpty() && !app.busy) { app.start(fresh) }
-            if (due.isEmpty() && fresh.isEmpty()) Secondary("You're caught up. Due items will appear here when ready.")
+            Text("${due.size} due · ${fresh.size} new", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            when {
+                plan.primary.isNotEmpty() -> Action(if (due.isNotEmpty()) "Review due items" else "Study new items", !app.busy) {
+                    app.start(plan.primary, Page.Today)
+                }
+                fresh.isNotEmpty() -> {
+                    Secondary("Daily goal complete")
+                    Alternative("Study extra items", !app.busy) { app.start(fresh.take(library.settings.dailyGoal)) }
+                }
+                else -> Secondary("You're caught up. Reviews appear here when ready.")
+            }
         }
         Alternative("Import a pack", !app.busy, importPack)
     }
@@ -216,13 +230,20 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
 @Composable
 private fun LibraryScreen(app: AppController, library: Library?, importPack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    var details by remember { mutableStateOf<Item?>(null) }
+    var details by rememberSaveable { mutableStateOf<String?>(null) }
     var deck by rememberSaveable { mutableStateOf<String?>(null) }
-    val decks = library?.items.orEmpty().groupBy(Item::language).toSortedMap()
-    val items = library?.items.orEmpty().filter {
-        (deck == null || deck == it.language) && (it.form.contains(query, ignoreCase = true) ||
-            it.meaning.contains(query, ignoreCase = true) ||
-            it.language.contains(query, ignoreCase = true))
+    val decks = remember(library?.items) { library?.items.orEmpty().groupBy(Item::language).toSortedMap() }
+    val words = remember(library?.items) {
+        library?.items.orEmpty().groupBy { it.language to it.form }.values.associateBy { it.first().id }
+    }
+    val search = remember(words) {
+        words.mapValues { (_, senses) -> senses.joinToString("\n") { "${it.form} ${it.meaning} ${it.language}" } }
+    }
+    val items = remember(words, search, deck, query) {
+        words.values.filter { senses ->
+            (deck == null || deck == senses.first().language) &&
+                search.getValue(senses.first().id).contains(query.trim(), ignoreCase = true)
+        }
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -238,30 +259,37 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
         } else if (deck != null) {
             item { Alternative("All decks") { deck = null } }
             val fresh = library?.newItems().orEmpty().filter { it.language == deck }
-            if (fresh.isNotEmpty()) item { Action("Study new items in this deck", !app.busy) { app.start(fresh) } }
+            if (fresh.isNotEmpty()) item { Action("Study new items in this deck", !app.busy) { app.start(fresh.take(library?.settings?.dailyGoal ?: 5), Page.Library) } }
         }
         item {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
                 label = { Text("Search words and meanings") }, singleLine = true)
         }
         if (items.isEmpty()) item { Secondary(if (query.isBlank()) "Your library is empty." else "No matching items.") }
-        items(items, key = { it.id }) { item ->
-            Card(Modifier.fillMaxWidth().clickable { details = item }.heightIn(min = 56.dp)) {
+        items(items, key = { it.first().id }) { senses ->
+            val first = senses.first()
+            val due = senses.count { (library?.memories?.get(it.id)?.due ?: Long.MAX_VALUE) <= app.now }
+            val fresh = senses.count { library?.memories?.containsKey(it.id) != true }
+            Card(Modifier.fillMaxWidth().clickable { details = first.id }.heightIn(min = 56.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(item.form, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Secondary(item.meaning)
+                    Text(first.form, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Secondary(if (senses.size == 1) first.meaning else "${senses.size} meanings")
+                    Secondary("$fresh new · $due due · ${senses.size - fresh - due} scheduled")
                 }
             }
         }
         item { Spacer(Modifier.heightIn(min = 12.dp)) }
     }
-    details?.let { item ->
-        AlertDialog(onDismissRequest = { details = null }, title = { Text(item.form) }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(item.meaning)
-                Secondary(listOf(item.language, item.partOfSpeech).filter { it.isNotBlank() }.joinToString(" · "))
-                val examples = JSONArray(item.examples)
-                repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
+    details?.let(words::get)?.let { senses ->
+        AlertDialog(onDismissRequest = { details = null }, title = { Text(senses.first().form) }, text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                senses.forEach { sense ->
+                    Text(sense.meaning, style = MaterialTheme.typography.titleMedium)
+                    Secondary(listOf(sense.language, sense.partOfSpeech).filter { it.isNotBlank() }.joinToString(" · "))
+                    val examples = JSONArray(sense.examples)
+                    repeat(examples.length()) { Secondary(examples.getString(it)) }
+                    if (sense != senses.last()) HorizontalDivider()
+                }
             }
         }, confirmButton = { TextButton(onClick = { details = null }) { Text("Close") } })
     }
@@ -309,7 +337,11 @@ private fun Study(app: AppController) = PaddedPage {
     }
     Heading(if (card.rehearsal) "Practice the word" else "Recall the word")
     Secondary("Item ${app.sessionSize - app.queue.size + 1} of ${app.sessionSize} · ${card.item.language}")
+    val completed = app.sessionSize - app.queue.size + if (card.saved) 1 else 0
+    LinearProgressIndicator(progress = { completed.toFloat() / app.sessionSize.coerceAtLeast(1) },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Session progress" })
     Panel {
+        if (card.item.partOfSpeech.isNotBlank()) Secondary(card.item.partOfSpeech)
         Text(card.item.meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         if (card.hintText.isNotEmpty()) {
             Text("Clue · " + card.hintText.replace("＿", "＿\u2009"), style = MaterialTheme.typography.titleLarge,
@@ -339,11 +371,12 @@ private fun Study(app: AppController) = PaddedPage {
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             val examples = feedback.getJSONArray("examples")
             repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
+            if (!correct) GuideNote(guides[2], Expression.Encouraging)
         }
         when {
             card.saved && !card.rehearsal && (!correct || card.hintLevel > 0) -> {
-                Action("Practice once more", !app.busy) { app.retryUnaided() }
-                Alternative("Next item", !app.busy) { app.advance() }
+                Alternative("Practice once more", !app.busy) { app.retryUnaided() }
+                Action("Next item", !app.busy) { app.advance() }
             }
             card.saved -> Action(if (app.queue.size == 1) "Finish session" else "Next item", !app.busy) { app.advance() }
             !correct || card.hintLevel > 0 || card.rehearsal -> Action("Save and continue", !app.busy) { app.rate(if (correct) "good" else "again") }

@@ -1,0 +1,68 @@
+package com.smrutra.app
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+
+internal enum class Expression { Ready, Happy, Encouraging }
+
+internal data class Guide(val id: String, val name: String, val role: String, val voice: String, val asset: Int? = null)
+
+internal val guides = listOf(
+    Guide("recall", "Meera", "Recall guide", "Try the word from memory first."),
+    Guide("context", "Kabir", "Context guide", "Read the example and notice how the word fits."),
+    Guide("review", "Tara", "Review guide", "Try again when the word comes up for review."),
+)
+
+@Composable
+internal fun GuideNote(guide: Guide, expression: Expression = Expression.Ready) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val ink = MaterialTheme.colorScheme.onPrimary
+        val face = MaterialTheme.colorScheme.primary
+        Canvas(Modifier.size(42.dp)) {
+            drawCircle(face)
+            drawCircle(ink, size.width * .045f, Offset(size.width * .36f, size.height * .40f))
+            drawCircle(ink, size.width * .045f, Offset(size.width * .64f, size.height * .40f))
+            when (expression) {
+                Expression.Ready -> drawLine(ink, Offset(size.width * .37f, size.height * .65f),
+                    Offset(size.width * .63f, size.height * .65f), size.width * .035f)
+                Expression.Happy, Expression.Encouraging -> drawArc(ink, 12f, 156f, false,
+                    Offset(size.width * .34f, size.height * .49f),
+                    androidx.compose.ui.geometry.Size(size.width * .32f, size.height * .28f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(size.width * .035f))
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(guide.name, style = MaterialTheme.typography.labelLarge)
+            Text(guide.voice, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+internal fun ProgressContent(library: Library?, day: Long) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Progress", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+        library?.let {
+            val record = it.progression
+            Text("Level ${record.level}", style = MaterialTheme.typography.headlineMedium)
+            Text("${record.xp} XP · Next level at ${record.nextLevelAt} XP")
+            LinearProgressIndicator(progress = { (record.xp % 100) / 100f }, modifier = Modifier.fillMaxWidth())
+            Text("${it.streak(day)}-day streak · ${it.done(day)} of ${it.settings.dailyGoal} senses today")
+            Text("Achievements", style = MaterialTheme.typography.titleLarge)
+            record.achievements.forEach { award ->
+                Column {
+                    Text(award.title, style = MaterialTheme.typography.titleMedium)
+                    Text(if (award.earned) "Earned" else "${award.count} / ${award.target}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

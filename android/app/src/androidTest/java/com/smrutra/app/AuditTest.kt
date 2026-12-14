@@ -65,6 +65,8 @@ class AuditTest {
         val store = Store(SmrutraDb.get(context))
         val demo = context.assets.open("demo.smrpack").use { it.readBytes() }
         store.applyImport(store.previewImport(demo))
+        val expectedItems = store.library().items.size
+        assertTrue(expectedItems >= 27)
         val app = context.applicationContext as android.app.Application
         val state = androidx.lifecycle.SavedStateHandle()
         val first = AppController(app, state)
@@ -82,7 +84,7 @@ class AuditTest {
         try {
             main.runOnMainSync { replacement.saveBackup(android.net.Uri.fromFile(file)) }
             waitFor(replacement)
-            assertEquals(27, store.previewRestore(file.readBytes()).content.getJSONArray("entries")
+            assertEquals(expectedItems, store.previewRestore(file.readBytes()).content.getJSONArray("entries")
                 .objects().sumOf { it.getJSONArray("senses").length() })
             main.runOnMainSync { first.prepareBackup() }
             waitFor(first)

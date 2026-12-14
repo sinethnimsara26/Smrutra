@@ -116,7 +116,8 @@ internal data class Library(
         .sortedBy { memories.getValue(it.id).due }
     fun newItems() = items.filter { it.id !in memories }
     fun done(day: Long) = activity.filter { it.day == day }.map { it.itemId }.distinct().size
-    fun xp() = xpKeys(activity).size * 10
+    val progression by lazy { Progression(activity) }
+    fun xp() = progression.xp
     fun streak(day: Long) = calculateStreak(activity.map { it.day }.toSet(), day)
 }
 
