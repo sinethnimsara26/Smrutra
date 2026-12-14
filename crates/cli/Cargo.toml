@@ -1,0 +1,9 @@
+[package]
+name = "smrutra"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+clap = { version = "=4.6.10", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+serde_json.workspace = true
+smrutra-core = { path = "../core" }

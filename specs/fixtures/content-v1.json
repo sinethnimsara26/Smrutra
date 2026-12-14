@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "entry-bank",
+      "language": "en",
+      "form": "bank",
+      "senses": [
+        {
+          "id": "sense-finance",
+          "revision": 1,
+          "meaning": "An institution that holds deposits and lends money.",
+          "item": {"id": "item-finance", "skill": "meaning_to_form"}
+        },
+        {
+          "id": "sense-river",
+          "revision": 1,
+          "meaning": "The land along the edge of a river.",
+          "item": {"id": "item-river", "skill": "meaning_to_form"}
+        }
+      ]
+    },
+    {
+      "id": "entry-phrase",
+      "language": "en",
+      "form": "pay attention",
+      "senses": [{
+        "id": "sense-focus",
+        "revision": 1,
+        "meaning": "Focus your mind on what is happening.",
+        "item": {"id": "item-focus", "skill": "meaning_to_form"}
+      }]
+    },
+    {
+      "id": "entry-hindi",
+      "language": "hi",
+      "form": "क्षमता",
+      "senses": [{
+        "id": "sense-capacity",
+        "revision": 1,
+        "meaning": "Ability or capacity to do something.",
+        "variants": ["सामर्थ्य"],
+        "item": {"id": "item-capacity", "skill": "meaning_to_form"}
+      }]
+    }
+  ]
+}
