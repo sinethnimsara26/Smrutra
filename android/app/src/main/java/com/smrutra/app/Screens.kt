@@ -480,6 +480,7 @@ private fun Preferences(app: AppController, library: Library?, importPack: () ->
             var license by rememberSaveable { mutableStateOf(0) }
             Alternative("Inter font license") { license = R.raw.inter_ofl }
             Alternative("Rajdhani font license") { license = R.raw.rajdhani_ofl }
+            Alternative("Bricolage Grotesque font license") { license = R.raw.bricolage_ofl }
             if (license != 0) {
                 val notice = remember(license) { context.resources.openRawResource(license).bufferedReader().use { it.readText() } }
                 AlertDialog(onDismissRequest = { license = 0 }, title = { Text("SIL Open Font License") },

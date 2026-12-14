@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontVariation
 
 internal val IdentityAmber = Color(0xFFFCD34D)
 internal val IdentitySuccess = Color(0xFF86EFAC)
@@ -16,6 +17,11 @@ internal val IdentitySky = Color(0xFF93C5FD)
 internal val GlassEdge = Color(0xFF607192)
 
 internal val WordmarkFont = FontFamily(Font(R.font.rajdhani_bold, FontWeight.Bold))
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+internal val MascotDisplayFont = FontFamily(Font(
+    R.font.bricolage_grotesque, FontWeight.ExtraBold,
+    variationSettings = FontVariation.Settings(FontVariation.weight(800)),
+))
 private val BodyFont = FontFamily(Font(R.font.inter))
 internal val IdentityTypography = Typography().let {
     Typography(

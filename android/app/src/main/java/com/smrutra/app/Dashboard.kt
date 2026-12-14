@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 private data class Destination(val page: Page, val title: String, val icon: Int)
 
@@ -96,8 +97,13 @@ internal fun HomeMascot(library: Library?, now: Long) {
                 Modifier.weight(1f).padding(top = 12.dp, bottom = 12.dp, end = 3.dp)
                     .graphicsLayer { rotationZ = if (compact) -2f else -5f },
                 color = Color(0xFFFDF3FF),
-                style = display.copy(shadow = Shadow(Color(0xBCA666E1), Offset(0f, 2f), 12f)),
-                fontWeight = FontWeight.Black,
+                style = display.copy(
+                    lineHeight = if (compact) 24.sp else 29.sp,
+                    letterSpacing = (-.8).sp,
+                    shadow = Shadow(Color(0xAAAB7BEB), Offset(0f, 3f), 11f),
+                ),
+                fontFamily = MascotDisplayFont,
+                fontWeight = FontWeight.ExtraBold,
             )
             Box(Modifier.width(size.dp).height(size.dp - overlap).offset(y = overlap / 2),
                 contentAlignment = Alignment.Center) {
@@ -137,6 +143,11 @@ internal fun DashboardBar(app: AppController) {
             .72f to Color(0xF51B1933),
             1f to Color(0xFF161629),
         )))
+        val lens = RoundedCornerShape(24.dp)
+        Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+            .padding(bottom = 19.dp).fillMaxWidth(.81f).height(47.dp).clip(lens)
+            .background(Brush.verticalGradient(listOf(Color(0xD1504A70), Color(0xB22D2A49), Color(0xBF25223A))))
+            .border(1.dp, Brush.verticalGradient(listOf(Color(0x8FDBD5F6), Color(0x26372E54))), lens))
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp)
             .selectableGroup(), verticalAlignment = Alignment.Bottom) {
             destinations.forEach { destination ->
@@ -154,16 +165,16 @@ internal fun DashboardBar(app: AppController) {
                         .semantics(mergeDescendants = true) { contentDescription = destination.title }
                         .selectable(selected = selected, enabled = !app.busy, role = Role.Tab,
                             onClick = { app.navigate(destination.page) })
-                        .heightIn(min = 56.dp).padding(bottom = 6.dp, top = if (home) 0.dp else 6.dp),
+                        .heightIn(min = 56.dp).padding(bottom = 5.dp, top = if (home) 0.dp else 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Box(
-                        if (home) Modifier.size(60.dp).clip(CircleShape).background(Brush.verticalGradient(
-                            if (selected) listOf(Color(0xFFF2E9FF), Color(0xFFC6ADFF), Color(0xFFAC91EA))
-                            else listOf(Color(0xFFE4DDF4), Color(0xFFBEB0DA), Color(0xFFA397BE)),
+                        if (home) Modifier.size(60.dp).clip(CircleShape).background(Brush.radialGradient(
+                            if (selected) listOf(Color(0xFFFFF7FF), Color(0xFFD6C0FF), Color(0xFF9E86DC))
+                            else listOf(Color(0xFFF2ECFF), Color(0xFFC5B8E1), Color(0xFF9588B4)),
                         )).border(1.dp, Color(0xFFF0DFFF), CircleShape)
-                        else Modifier.size(width = 46.dp, height = 28.dp).clip(CircleShape)
-                            .background(if (selected) Color(0xFF4B5F79) else Color.Transparent),
+                        else Modifier.size(width = 46.dp, height = 29.dp).clip(CircleShape)
+                            .background(if (selected) Color(0xFF5B507C) else Color.Transparent),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(painterResource(destination.icon), null, Modifier.size(if (home) 31.dp else 23.dp),

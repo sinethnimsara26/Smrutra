@@ -47,3 +47,5 @@ No dependency source forks. The lockfile pins the exact Rust release graph. Andr
 - Reused the local 384-by-384 waist-up cast sprites and the existing 2 MiB bitmap LRU. Rachel-only general transitions vary the existing approved-identity poses and never need a video, atlas or network resource. The shipped binary depends on separately staged local art.
 
 For the open dock follow-up, inspected a shallow sparse clone of Android Compose Samples at the same pinned commit. Jetsnack's spring-selected color treatment informed Smrutra's tab tint transition. Smrutra retains its own centered Home action, fade into the device edge, and static colors under reduced motion. No upstream code or artwork was copied.
+
+The Home encouragement now uses Bricolage Grotesque at weight 800. The unchanged variable font is from google/fonts commit 97b86ff6f36da243cc5de16185f9e82eebec2970, ofl/bricolagegrotesque/BricolageGrotesque[opsz,wdth,wght].ttf, under SIL OFL 1.1. Its notice is bundled and accessible in Settings.
