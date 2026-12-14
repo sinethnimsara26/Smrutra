@@ -13,9 +13,9 @@ android {
         applicationId = "com.smrutra.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
+        versionCode = 5
         if (providers.gradleProperty("auditSandbox").isPresent) applicationIdSuffix = ".audit"
-        versionName = "0.2.1-dev"
+        versionName = "0.2.2-cast-dev"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -29,6 +29,7 @@ android {
     sourceSets.named("main") {
         jniLibs.srcDir(layout.buildDirectory.dir("rustJni"))
         assets.srcDir(layout.buildDirectory.dir("rustAssets"))
+        assets.srcDir(layout.buildDirectory.dir("localCastAssets"))
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
