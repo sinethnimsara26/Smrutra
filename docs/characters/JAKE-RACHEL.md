@@ -29,3 +29,4 @@ The user chose Rachel's first round-two candidate, R-C, and Jake's second round-
 | Jake / lead_male | J-D, black side-swept fringe, short beard and charcoal polo | outputs/Smrutra-cast-r2/J-D.png | 0477db7ac26e1d33034a8c2d7932083a164aa1fbf3049c82935368f59188302f |
 
 This records approval of the two model references. Later expression art and runtime integration are separate work.
+2026-12-14 — Default study guides use waist-up or tighter framing that keeps the active gesture readable. Preserve taller source art for later uses.

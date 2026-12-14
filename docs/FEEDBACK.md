@@ -31,3 +31,4 @@ Round 2 delivered J-C swept taper, J-D fringe, R-C long waves, and R-D long tied
 2026-12-14 — User chose R-C, the first Rachel design, and J-D, the second Jake design, from round two.
 
 2026-12-14 — U018: user requests next phase after approved Rachel R-C and Jake J-D references. SM-CAST-02 ready; proposed 12 then 24 expressions per lead and native integration candidate for user review. 100+ target remains; no derived expression approved yet.
+2026-12-14 — During SM-CAST-02 review, user asked to keep the taller expression artwork for later and use above-waist framing as the main presentation.
