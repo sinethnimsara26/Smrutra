@@ -28,3 +28,4 @@ SM-CAST-01 delivered on work/009-cast-pilot b53ecd834c4fac1fee31ac1686841b62b772
 2026-12-14 — Codex claimed SM-CAST-01-R2 and will continue work/009-cast-pilot and PR #6.
 SM-CAST-01-R2 delivered at a3312af74c13c796905b0b6e4d25f94f195f7fdc in existing PR #6. Four original local reference sheets awaiting independent approval.
 2026-12-14 — User approved Rachel R-C and Jake J-D from round 2 as the lead model references.
+2026-12-14 — Codex claimed SM-CAST-02 on work/011-cast-expressions from verified PR #6 a3312af74c13c796905b0b6e4d25f94f195f7fdc.
