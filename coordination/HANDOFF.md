@@ -87,3 +87,12 @@ MainActivity retains queue, feedback and previews across Activity recreation. Af
 Debug warm question medians in microseconds, five calls each on same device comparing full catalog and narrowed path. Synthetic 27 items 4485 to 2886, 1000 items 52520 to 14412, 5000 items 248810 to 49573. Cold in-memory Room apply only 59216/171230/779759 us. Payload read still scales with size. Single force-stop cold launch before/after 1495/1447 ms, total PSS 103287/103017 KiB, janky frames 4/5 and 3/4. First launch immediately after install 2531 ms. Too few frames to infer rendering or startup improvement.
 
 No outstanding critical failure observed. NOT_RUN spoken TalkBack (disabled), native Hindi keyboard typing, exhaustive long multiword and every dialog/font combination, physical rotation, full airplane-mode SAF roundtrip, revision over previously earned XP via picker and timed wall-clock due wait. Recreation, Hindi shaping and subsequent scheduled transitions tested separately. IME suggestions can still appear. Next review stacked PRs and finish manual accessibility matrix before broad accessibility claims. Keep release signing and project license open. No expansion authorized by this audit.
+
+## SM-EXPERIENCE-01 candidate checkpoint
+Implementation 4bdc7523bc8f670cd7503e5c280744de9300da2c in draft PR #4 over audit PR #3. Reused cached Compose, Room, Rust FSRS-7, Gradle/NDK and PS5 device toolkit. No migrations. Two original example additions at demo revision 2. Optional cloze deferred at this checkpoint.
+
+Cached android/build-android.ps1 -DeviceTests -Release passed 4 unit tests, 4 Android 14 connected tests, debug/release packaging and release vital lint. Demo schema v1 fixture validates with 27 items. Visually inspected sandbox bank detail, Progress, keyboard study and the earned achievement. Physical sandbox accepted typed English using IME Done and Good, then displayed 10 XP, one correct unaided review and the first-recall achievement.
+
+Phone upgraded via adb install -r and launched via toolkit. 0.2.0-dev (3), com.smrutra.app, arm64, min 26/target 36, no INTERNET. Debug cert matched 0.1.1. Installed SHA matched local outputs/Smrutra-experience-arm64.apk (12625360 bytes) 6a89bf8d317b042922c471c1807f891b7d2d4a5bdf2e00664f80a5efab53740e. Existing home showed 1 of 5, 27 new and 0 XP after upgrade.
+
+Extended layout, landscape and large-library UI checks are pending. Separate sandbox retained for those checks. Full spoken TalkBack and native Hindi typing remain unverified.
