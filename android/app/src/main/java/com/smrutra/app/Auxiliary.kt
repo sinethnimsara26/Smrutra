@@ -98,4 +98,3 @@ internal fun AuxiliaryScreen(app: AppController) {
         }
     }
 }
-
