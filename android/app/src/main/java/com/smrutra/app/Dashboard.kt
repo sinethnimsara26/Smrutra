@@ -1,14 +1,9 @@
 package com.smrutra.app
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -20,6 +15,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -120,16 +117,28 @@ internal fun HomeMascot(library: Library?, now: Long) {
 @Composable
 internal fun DashboardContent(page: Page, reducedMotion: Boolean, content: @Composable (Page) -> Unit) {
     val state = rememberSaveableStateHolder()
-    if (page.isDashboard && !reducedMotion) {
-        AnimatedContent(page, label = "Dashboard destination", transitionSpec = {
-            val direction = if (destinations.indexOfFirst { it.page == targetState } >
-                destinations.indexOfFirst { it.page == initialState }) 1 else -1
-            (fadeIn(tween(170)) + slideInHorizontally(tween(220)) { direction * it / 8 }) togetherWith
-                (fadeOut(tween(110)) + slideOutHorizontally(tween(170)) { -direction * it / 8 })
-        }) { target ->
-            state.SaveableStateProvider(target.name) { content(target) }
+    val previous = remember { arrayOf(page) }
+    val entrance = remember { Animatable(1f) }
+    val motion = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
+    LaunchedEffect(page, motion) {
+        val from = previous[0]
+        previous[0] = page
+        if (motion && from != page && from.isDashboard && page.isDashboard) {
+            val sign = if (destinations.indexOfFirst { it.page == page } >
+                destinations.indexOfFirst { it.page == from }) 1f else -1f
+            entrance.snapTo(sign * .01f)
+            entrance.animateTo(sign, tween(180))
+        } else entrance.snapTo(1f)
+    }
+    Box(Modifier.fillMaxSize().graphicsLayer {
+        if (motion && page.isDashboard) {
+            val progress = kotlin.math.abs(entrance.value)
+            val direction = if (entrance.value < 0f) -1f else 1f
+            translationX = direction * (1f - progress) * 18.dp.toPx()
+            alpha = .78f + .22f * progress
+            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
         }
-    } else {
+    }) {
         state.SaveableStateProvider(page.name) { content(page) }
     }
 }
