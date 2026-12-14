@@ -7,3 +7,6 @@ User requests portrait-only phone UI, colorful accessible identity, Devanagari b
 5. SM-CONTENT-01: richer AI token authoring/validation, Android capture inbox, vocabulary organization, phrases and Hindi native practice, optional audio.
 6. SM-SYNC-01: two-way file event synchronization, optimizer, backup evolution, migration. Further gamification/progression iterations based on user feedback throughout.
 Order flexible; preserve previous tests and data. Remaining manual accessibility tracked, no separate landscape polish. No final art, exact palette, final cast names, logo or sound design locked without user review; technical IDs unchanged.
+
+## Functional acceleration after cast pilot (2026-12-14)
+SM-CAST-02 delivered 24 waist-up poses per lead in installed 0.2.2-cast-dev (PR #7); art review remains open. User asks faster progress. [SM-LEARNING-02](../prompts/codex/012-learning-content-sprint.md) combines first story/advanced-exercise and content-authoring core, using existing art. Prioritize practical token -> pack -> phone -> study -> backup/catalog loop, primary vs auxiliary scheduling separation, backwards compatibility. 100+ expressions, new outfits/supporting cast, richer story, optional inbox/reconstruction remainder and full two-way sync remain planned; no permanent removals.
