@@ -25,3 +25,4 @@ SM-EXPERIENCE-01 implemented at 6819ec4f8f29e6f2b3aa9026004a4439e489f1da. PR #4 
 SM-IDENTITY-01 delivered on work/008-brand-motion ea6b63f1871a30497590dce5bb175175c408a1af. PR #5 is ready for review and stacked on #4. 0.2.1-dev verified on the phone. Final character art remains in its separate assignment.
 2026-12-14 — Codex claimed SM-CAST-01 on work/009-cast-pilot from ready PR #5 ea6b63f1871a30497590dce5bb175175c408a1af.
 SM-CAST-01 delivered on work/009-cast-pilot b53ecd834c4fac1fee31ac1686841b62b772aa46, PR #6 stacked over #5. Two local candidate sheets ready for separate user approval of each lead.
+2026-12-14 — Codex claimed SM-CAST-01-R2 and will continue work/009-cast-pilot and PR #6.
