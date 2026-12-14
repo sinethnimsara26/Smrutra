@@ -3,44 +3,125 @@
   "title": "Smrutra content v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "entries"],
+  "required": [
+    "schema_version",
+    "entries"
+  ],
   "properties": {
-    "schema_version": {"const": 1},
-    "entries": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/entry"}}
+    "schema_version": {
+      "const": 1
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
   },
   "$defs": {
-    "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
-    "text": {"type": "string", "minLength": 1},
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
     "entry": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "language", "form", "senses"],
+      "required": [
+        "id",
+        "language",
+        "form",
+        "senses"
+      ],
       "properties": {
-        "id": {"$ref": "#/$defs/id"},
-        "language": {"type": "string", "minLength": 1, "description": "BCP 47 tag"},
-        "form": {"$ref": "#/$defs/text"},
-        "senses": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sense"}}
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "language": {
+          "type": "string",
+          "minLength": 1,
+          "description": "BCP 47 tag"
+        },
+        "form": {
+          "$ref": "#/$defs/text"
+        },
+        "senses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/sense"
+          }
+        }
       }
     },
     "sense": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "revision", "meaning", "item"],
+      "required": [
+        "id",
+        "revision",
+        "meaning",
+        "item"
+      ],
       "properties": {
-        "id": {"$ref": "#/$defs/id"},
-        "revision": {"type": "integer", "minimum": 1, "maximum": 4294967295},
-        "meaning": {"$ref": "#/$defs/text"},
-        "variants": {"type": "array", "items": {"$ref": "#/$defs/text"}},
-        "item": {"$ref": "#/$defs/item"}
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "meaning": {
+          "$ref": "#/$defs/text"
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "item": {
+          "$ref": "#/$defs/item"
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        },
+        "part_of_speech": {
+          "$ref": "#/$defs/text"
+        },
+        "character_id": {
+          "$ref": "#/$defs/id"
+        }
       }
     },
     "item": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "skill"],
+      "required": [
+        "id",
+        "skill"
+      ],
       "properties": {
-        "id": {"$ref": "#/$defs/id"},
-        "skill": {"const": "meaning_to_form"}
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "skill": {
+          "const": "meaning_to_form"
+        }
       }
     }
   }
