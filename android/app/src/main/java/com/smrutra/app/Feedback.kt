@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 internal enum class FeedbackEvent(val sound: Int) {
     Correct(R.raw.cue_correct), Assisted(R.raw.cue_assisted), Missed(R.raw.cue_missed),
     Hint(R.raw.cue_hint), Next(R.raw.cue_next), Complete(R.raw.cue_complete),
-    Achievement(R.raw.cue_achievement), LevelUp(R.raw.cue_level_up),
+    Achievement(R.raw.cue_achievement), Preview(R.raw.cue_correct),
 }
 
 internal class FeedbackDispatcher {
@@ -47,7 +47,9 @@ internal class FeedbackPlayer(context: Context) : AutoCloseable {
 
     fun play(event: FeedbackEvent, view: View, volume: Float, haptics: Boolean) {
         if (!view.hasWindowFocus()) return
-        if (haptics) view.performHapticFeedback(haptic(event))
+        if (haptics && event !in setOf(FeedbackEvent.Hint, FeedbackEvent.Next, FeedbackEvent.Preview)) {
+            view.performHapticFeedback(haptic(event))
+        }
         val sound = samples[event] ?: return
         if (shouldPlaySound(volume, audio?.ringerMode, notifications?.currentInterruptionFilter, sound in ready)) {
             if (stream != 0) pool.stop(stream)
@@ -62,11 +64,11 @@ internal class FeedbackPlayer(context: Context) : AutoCloseable {
 
     private fun haptic(event: FeedbackEvent) = when (event) {
         FeedbackEvent.Correct, FeedbackEvent.Assisted, FeedbackEvent.Complete,
-        FeedbackEvent.Achievement, FeedbackEvent.LevelUp -> if (Build.VERSION.SDK_INT >= 30)
+        FeedbackEvent.Achievement -> if (Build.VERSION.SDK_INT >= 30)
             HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY
         FeedbackEvent.Missed -> if (Build.VERSION.SDK_INT >= 30)
             HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS
-        FeedbackEvent.Hint, FeedbackEvent.Next -> HapticFeedbackConstants.CLOCK_TICK
+        FeedbackEvent.Hint, FeedbackEvent.Next, FeedbackEvent.Preview -> HapticFeedbackConstants.CLOCK_TICK
     }
 }
 

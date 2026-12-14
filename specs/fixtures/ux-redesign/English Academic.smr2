@@ -1,0 +1,630 @@
+SMR2
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "id": "learning-entry-0",
+      "language": "en",
+      "form": "impulsive",
+      "senses": [
+        {
+          "id": "learning-sense-0",
+          "revision": 1,
+          "meaning": "Acting without considering the consequences.",
+          "item": {
+            "id": "learning-item-0",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "usage": "Everyday English.",
+            "exercises": [
+              {
+                "type": "cloze",
+                "id": "context",
+                "before": "The sudden purchase was an ",
+                "after": " decision.",
+                "answers": [
+                  "impulsive"
+                ],
+                "explanation": "Acting without considering the consequences."
+              }
+            ],
+            "scene": {
+              "id": "dialogue",
+              "item_id": "learning-item-0",
+              "turns": [
+                {
+                  "character_id": "lead_female",
+                  "expression": "relationship.teasing",
+                  "text": "I bought train tickets for tonight."
+                },
+                {
+                  "character_id": "lead_male",
+                  "expression": "face.surprised",
+                  "text": "Did you check whether I was working?"
+                }
+              ],
+              "explanation": "Acting without considering the consequences."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-1",
+      "language": "en",
+      "form": "meticulous",
+      "senses": [
+        {
+          "id": "learning-sense-1",
+          "revision": 1,
+          "meaning": "Very careful about small details.",
+          "item": {
+            "id": "learning-item-1",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "usage": "Everyday English.",
+            "exercises": [
+              {
+                "type": "cloze",
+                "id": "context",
+                "before": "Jake made a ",
+                "after": " checklist.",
+                "answers": [
+                  "meticulous"
+                ],
+                "explanation": "Very careful about small details."
+              }
+            ],
+            "scene": {
+              "id": "dialogue",
+              "item_id": "learning-item-1",
+              "turns": [
+                {
+                  "character_id": "lead_female",
+                  "expression": "relationship.teasing",
+                  "text": "Did you label every box twice?"
+                },
+                {
+                  "character_id": "lead_male",
+                  "expression": "face.surprised",
+                  "text": "One label is for the room and the other is for the shelf."
+                }
+              ],
+              "explanation": "Very careful about small details."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-2",
+      "language": "en",
+      "form": "exasperated",
+      "senses": [
+        {
+          "id": "learning-sense-2",
+          "revision": 1,
+          "meaning": "Extremely annoyed after repeated difficulty.",
+          "item": {
+            "id": "learning-item-2",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "usage": "Everyday English.",
+            "exercises": [
+              {
+                "type": "cloze",
+                "id": "context",
+                "before": "Rachel felt ",
+                "after": " after the third jam.",
+                "answers": [
+                  "exasperated"
+                ],
+                "explanation": "Extremely annoyed after repeated difficulty."
+              }
+            ],
+            "scene": {
+              "id": "dialogue",
+              "item_id": "learning-item-2",
+              "turns": [
+                {
+                  "character_id": "lead_female",
+                  "expression": "relationship.teasing",
+                  "text": "The printer jammed again. I'm giving up."
+                },
+                {
+                  "character_id": "lead_male",
+                  "expression": "face.surprised",
+                  "text": "Try taking out that scrap near the roller."
+                }
+              ],
+              "explanation": "Extremely annoyed after repeated difficulty."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-3",
+      "language": "en",
+      "form": "apprehensive",
+      "senses": [
+        {
+          "id": "learning-sense-3",
+          "revision": 1,
+          "meaning": "Worried about something that might happen.",
+          "item": {
+            "id": "learning-item-3",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "usage": "Everyday English.",
+            "exercises": [
+              {
+                "type": "cloze",
+                "id": "context",
+                "before": "Rachel felt ",
+                "after": " before the interview.",
+                "answers": [
+                  "apprehensive"
+                ],
+                "explanation": "Worried about something that might happen."
+              }
+            ],
+            "scene": {
+              "id": "dialogue",
+              "item_id": "learning-item-3",
+              "turns": [
+                {
+                  "character_id": "lead_female",
+                  "expression": "relationship.teasing",
+                  "text": "What if I forget every answer?"
+                },
+                {
+                  "character_id": "lead_male",
+                  "expression": "face.surprised",
+                  "text": "You can ask for a moment to think."
+                }
+              ],
+              "explanation": "Worried about something that might happen."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-4",
+      "language": "en",
+      "form": "unsolicited",
+      "senses": [
+        {
+          "id": "learning-sense-4",
+          "revision": 1,
+          "meaning": "Given without being requested.",
+          "item": {
+            "id": "learning-item-4",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "usage": "Everyday English.",
+            "exercises": [
+              {
+                "type": "cloze",
+                "id": "context",
+                "before": "Jake offered ",
+                "after": " advice.",
+                "answers": [
+                  "unsolicited"
+                ],
+                "explanation": "Given without being requested."
+              }
+            ],
+            "scene": {
+              "id": "dialogue",
+              "item_id": "learning-item-4",
+              "turns": [
+                {
+                  "character_id": "lead_female",
+                  "expression": "relationship.teasing",
+                  "text": "I wrote down three ways you could answer."
+                },
+                {
+                  "character_id": "lead_male",
+                  "expression": "face.surprised",
+                  "text": "Thanks, but please wait until I ask."
+                }
+              ],
+              "explanation": "Given without being requested."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-5",
+      "language": "en",
+      "form": "pedantic",
+      "senses": [
+        {
+          "id": "learning-sense-5",
+          "revision": 1,
+          "meaning": "Too concerned with minor rules or technical details.",
+          "item": {
+            "id": "learning-item-5",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "usage": "Everyday English.",
+            "exercises": [
+              {
+                "type": "cloze",
+                "id": "context",
+                "before": "The comma correction sounded ",
+                "after": " in the casual chat.",
+                "answers": [
+                  "pedantic"
+                ],
+                "explanation": "Too concerned with minor rules or technical details."
+              }
+            ],
+            "scene": {
+              "id": "dialogue",
+              "item_id": "learning-item-5",
+              "turns": [
+                {
+                  "character_id": "lead_female",
+                  "expression": "relationship.teasing",
+                  "text": "That should be an em dash."
+                },
+                {
+                  "character_id": "lead_male",
+                  "expression": "face.surprised",
+                  "text": "Jake, I was asking if you wanted pizza."
+                }
+              ],
+              "explanation": "Too concerned with minor rules or technical details."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-6",
+      "language": "en",
+      "form": "reconcile",
+      "senses": [
+        {
+          "id": "learning-sense-6",
+          "revision": 1,
+          "meaning": "Restore a friendly relationship after a disagreement.",
+          "item": {
+            "id": "learning-item-6",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "usage": "Everyday English.",
+            "exercises": [
+              {
+                "type": "cloze",
+                "id": "context",
+                "before": "They decided to ",
+                "after": " after talking.",
+                "answers": [
+                  "reconcile"
+                ],
+                "explanation": "Restore a friendly relationship after a disagreement."
+              }
+            ],
+            "scene": {
+              "id": "dialogue",
+              "item_id": "learning-item-6",
+              "turns": [
+                {
+                  "character_id": "lead_female",
+                  "expression": "relationship.teasing",
+                  "text": "I was unfair about the tickets. I'm sorry."
+                },
+                {
+                  "character_id": "lead_male",
+                  "expression": "face.surprised",
+                  "text": "I could have asked first. We're okay."
+                }
+              ],
+              "explanation": "Restore a friendly relationship after a disagreement."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-7",
+      "language": "en",
+      "form": "reluctant",
+      "senses": [
+        {
+          "id": "learning-sense-7",
+          "revision": 1,
+          "meaning": "Unwilling or hesitant to do something.",
+          "item": {
+            "id": "learning-item-7",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "usage": "Everyday English.",
+            "exercises": [
+              {
+                "type": "cloze",
+                "id": "context",
+                "before": "Jake was ",
+                "after": " to taste the soup.",
+                "answers": [
+                  "reluctant"
+                ],
+                "explanation": "Unwilling or hesitant to do something."
+              }
+            ],
+            "scene": {
+              "id": "dialogue",
+              "item_id": "learning-item-7",
+              "turns": [
+                {
+                  "character_id": "lead_female",
+                  "expression": "relationship.teasing",
+                  "text": "It's soup. Just try one spoonful."
+                },
+                {
+                  "character_id": "lead_male",
+                  "expression": "face.surprised",
+                  "text": "The last batch set off the smoke alarm."
+                }
+              ],
+              "explanation": "Unwilling or hesitant to do something."
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-8",
+      "language": "en",
+      "form": "imply",
+      "senses": [
+        {
+          "id": "learning-sense-8",
+          "revision": 1,
+          "meaning": "Suggest without saying directly.",
+          "item": {
+            "id": "learning-item-8",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "contrasts": [
+              "infer"
+            ],
+            "exercises": [
+              {
+                "type": "contrast",
+                "id": "compare",
+                "prompt": "Suggest without saying directly.",
+                "choices": [
+                  {
+                    "text": "imply",
+                    "explanation": "Suggest without saying directly."
+                  },
+                  {
+                    "text": "infer",
+                    "explanation": "Draw a conclusion from clues."
+                  }
+                ],
+                "correct": 0,
+                "explanation": "Suggest without saying directly."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-9",
+      "language": "en",
+      "form": "infer",
+      "senses": [
+        {
+          "id": "learning-sense-9",
+          "revision": 1,
+          "meaning": "Draw a conclusion from clues.",
+          "item": {
+            "id": "learning-item-9",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "contrasts": [
+              "imply"
+            ],
+            "exercises": [
+              {
+                "type": "contrast",
+                "id": "compare",
+                "prompt": "Draw a conclusion from clues.",
+                "choices": [
+                  {
+                    "text": "infer",
+                    "explanation": "Draw a conclusion from clues."
+                  },
+                  {
+                    "text": "imply",
+                    "explanation": "Suggest without saying directly."
+                  }
+                ],
+                "correct": 0,
+                "explanation": "Draw a conclusion from clues."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-10",
+      "language": "en",
+      "form": "complement",
+      "senses": [
+        {
+          "id": "learning-sense-10",
+          "revision": 1,
+          "meaning": "Go well with something.",
+          "item": {
+            "id": "learning-item-10",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "contrasts": [
+              "compliment"
+            ],
+            "exercises": [
+              {
+                "type": "contrast",
+                "id": "compare",
+                "prompt": "Go well with something.",
+                "choices": [
+                  {
+                    "text": "complement",
+                    "explanation": "Go well with something."
+                  },
+                  {
+                    "text": "compliment",
+                    "explanation": "Express praise."
+                  }
+                ],
+                "correct": 0,
+                "explanation": "Go well with something."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-11",
+      "language": "en",
+      "form": "compliment",
+      "senses": [
+        {
+          "id": "learning-sense-11",
+          "revision": 1,
+          "meaning": "Express praise.",
+          "item": {
+            "id": "learning-item-11",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "contrasts": [
+              "complement"
+            ],
+            "exercises": [
+              {
+                "type": "contrast",
+                "id": "compare",
+                "prompt": "Express praise.",
+                "choices": [
+                  {
+                    "text": "compliment",
+                    "explanation": "Express praise."
+                  },
+                  {
+                    "text": "complement",
+                    "explanation": "Go well with something."
+                  }
+                ],
+                "correct": 0,
+                "explanation": "Express praise."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-12",
+      "language": "en",
+      "form": "discreet",
+      "senses": [
+        {
+          "id": "learning-sense-12",
+          "revision": 1,
+          "meaning": "Careful to keep something private.",
+          "item": {
+            "id": "learning-item-12",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "contrasts": [
+              "discrete"
+            ],
+            "exercises": [
+              {
+                "type": "contrast",
+                "id": "compare",
+                "prompt": "Careful to keep something private.",
+                "choices": [
+                  {
+                    "text": "discreet",
+                    "explanation": "Careful to keep something private."
+                  },
+                  {
+                    "text": "discrete",
+                    "explanation": "Separate and distinct."
+                  }
+                ],
+                "correct": 0,
+                "explanation": "Careful to keep something private."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-13",
+      "language": "en",
+      "form": "discrete",
+      "senses": [
+        {
+          "id": "learning-sense-13",
+          "revision": 1,
+          "meaning": "Separate and distinct.",
+          "item": {
+            "id": "learning-item-13",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "contrasts": [
+              "discreet"
+            ],
+            "exercises": [
+              {
+                "type": "contrast",
+                "id": "compare",
+                "prompt": "Separate and distinct.",
+                "choices": [
+                  {
+                    "text": "discrete",
+                    "explanation": "Separate and distinct."
+                  },
+                  {
+                    "text": "discreet",
+                    "explanation": "Careful to keep something private."
+                  }
+                ],
+                "correct": 0,
+                "explanation": "Separate and distinct."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

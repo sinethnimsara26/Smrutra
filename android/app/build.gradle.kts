@@ -13,9 +13,9 @@ android {
         applicationId = "com.smrutra.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
+        versionCode = 7
         if (providers.gradleProperty("auditSandbox").isPresent) applicationIdSuffix = ".audit"
-        versionName = "0.3.0-dev"
+        versionName = "0.4.0-dev"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -23,9 +23,11 @@ android {
         sourceSets.named("debug") {
             manifest.srcFile("src/audit/AndroidManifest.xml")
             java.srcDir("src/audit/java")
+            assets.srcDir(layout.buildDirectory.dir("fontAudit"))
         }
     }
     buildFeatures { compose = true }
+    sourceSets.named("androidTest") { assets.srcDir("schemas") }
     sourceSets.named("main") {
         jniLibs.srcDir(layout.buildDirectory.dir("rustJni"))
         assets.srcDir(layout.buildDirectory.dir("rustAssets"))

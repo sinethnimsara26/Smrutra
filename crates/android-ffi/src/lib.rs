@@ -94,9 +94,12 @@ fn run(op: jint, bytes: &[u8]) -> Result<Vec<u8>, String> {
                 "usage": question.learning.and_then(|learning| learning.usage.as_deref()),
                 "known_contrast": question.learning.is_some_and(|learning| learning.contrasts.iter().any(|form| form.eq_ignore_ascii_case(answer.trim())))
             }));
-            encode(
-                &json!({"length_hint": request.hint.then(|| question.length_hint()), "question": question, "feedback": feedback}),
-            )
+            encode(&json!({
+                "length_hint": request.hint.then(|| question.length_hint()),
+                "letter_clues": request.hint.then(|| question.letter_clues()).flatten(),
+                "question": question,
+                "feedback": feedback
+            }))
         }
         3 => {
             let request: ReviewRequest = decode(bytes)?;

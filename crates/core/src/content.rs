@@ -352,6 +352,30 @@ impl Content {
 }
 
 impl Question<'_> {
+    pub fn letter_clues(&self) -> Option<(String, Option<String>)> {
+        if !self.form.bytes().all(|byte| matches!(byte, b' '..=b'~')) {
+            return None;
+        }
+        let mut slots: Vec<char> = hint(self.form)
+            .chars()
+            .zip(self.form.chars())
+            .map(|(clue, actual)| {
+                if matches!(actual, ' ' | '-' | '\'') {
+                    actual
+                } else {
+                    clue
+                }
+            })
+            .collect();
+        let first_blank = slots.iter().position(|slot| *slot == '＿')?;
+        let initial = slots.iter().collect();
+        let extended = (slots.iter().filter(|slot| **slot == '＿').count() > 1).then(|| {
+            slots[first_blank] = self.form.as_bytes()[first_blank].into();
+            slots.into_iter().collect()
+        });
+        Some((initial, extended))
+    }
+
     pub fn length_hint(&self) -> String {
         self.form
             .graphemes(true)

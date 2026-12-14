@@ -1,0 +1,280 @@
+SMR2
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "id": "learning-entry-32",
+      "language": "hi",
+      "form": "घर जाना",
+      "senses": [
+        {
+          "id": "learning-sense-32",
+          "revision": 1,
+          "meaning": "To go home.",
+          "item": {
+            "id": "learning-item-32",
+            "skill": "meaning_to_form"
+          },
+          "learning": {
+            "exercises": [
+              {
+                "type": "cloze",
+                "id": "context",
+                "before": "मुझे अब ",
+                "after": " है।",
+                "answers": [
+                  "घर जाना"
+                ],
+                "explanation": "The speaker needs to go home."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "learning-entry-33",
+      "language": "hi",
+      "form": "ध्यान देना",
+      "senses": [
+        {
+          "id": "learning-sense-33",
+          "revision": 1,
+          "meaning": "To pay attention.",
+          "item": {
+            "id": "learning-item-33",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-0",
+      "language": "hi",
+      "form": "जल",
+      "senses": [
+        {
+          "id": "ux-hi-sense-0",
+          "revision": 1,
+          "meaning": "water, especially in formal usage",
+          "examples": [
+            "जल जीवन के लिए आवश्यक है।"
+          ],
+          "item": {
+            "id": "ux-hi-item-0",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-1",
+      "language": "hi",
+      "form": "कल",
+      "senses": [
+        {
+          "id": "ux-hi-sense-1",
+          "revision": 1,
+          "meaning": "yesterday or tomorrow, depending on context",
+          "examples": [
+            "हम कल आएँगे।"
+          ],
+          "item": {
+            "id": "ux-hi-item-1",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-2",
+      "language": "hi",
+      "form": "प्रयास",
+      "senses": [
+        {
+          "id": "ux-hi-sense-2",
+          "revision": 1,
+          "meaning": "an effort or attempt",
+          "examples": [
+            "उसका प्रयास सफल रहा।"
+          ],
+          "item": {
+            "id": "ux-hi-item-2",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-3",
+      "language": "hi",
+      "form": "क्षमता",
+      "senses": [
+        {
+          "id": "ux-hi-sense-3",
+          "revision": 1,
+          "meaning": "the ability or capacity to do something",
+          "examples": [
+            "इस मशीन की क्षमता सीमित है।"
+          ],
+          "item": {
+            "id": "ux-hi-item-3",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-4",
+      "language": "hi",
+      "form": "प्रश्न",
+      "senses": [
+        {
+          "id": "ux-hi-sense-4",
+          "revision": 1,
+          "meaning": "a question",
+          "examples": [
+            "छात्र ने एक प्रश्न पूछा।"
+          ],
+          "item": {
+            "id": "ux-hi-item-4",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-5",
+      "language": "hi",
+      "form": "कृपया",
+      "senses": [
+        {
+          "id": "ux-hi-sense-5",
+          "revision": 1,
+          "meaning": "please",
+          "examples": [
+            "कृपया यहाँ बैठिए।"
+          ],
+          "item": {
+            "id": "ux-hi-item-5",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-6",
+      "language": "hi",
+      "form": "श्रद्धा",
+      "senses": [
+        {
+          "id": "ux-hi-sense-6",
+          "revision": 1,
+          "meaning": "deep respect or devotion",
+          "examples": [
+            "वह अपने गुरु के प्रति श्रद्धा रखती है।"
+          ],
+          "item": {
+            "id": "ux-hi-item-6",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-7",
+      "language": "hi",
+      "form": "दृष्टि",
+      "senses": [
+        {
+          "id": "ux-hi-sense-7",
+          "revision": 1,
+          "meaning": "sight or vision",
+          "examples": [
+            "उसकी दृष्टि तेज़ है।"
+          ],
+          "item": {
+            "id": "ux-hi-item-7",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-8",
+      "language": "hi",
+      "form": "विद्यालय",
+      "senses": [
+        {
+          "id": "ux-hi-sense-8",
+          "revision": 1,
+          "meaning": "a school",
+          "examples": [
+            "बच्चे विद्यालय जा रहे हैं।"
+          ],
+          "item": {
+            "id": "ux-hi-item-8",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-9",
+      "language": "hi",
+      "form": "समय पर",
+      "senses": [
+        {
+          "id": "ux-hi-sense-9",
+          "revision": 1,
+          "meaning": "on time",
+          "examples": [
+            "गाड़ी समय पर पहुँची।"
+          ],
+          "item": {
+            "id": "ux-hi-item-9",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-10",
+      "language": "hi",
+      "form": "साथ देना",
+      "senses": [
+        {
+          "id": "ux-hi-sense-10",
+          "revision": 1,
+          "meaning": "to support or stand by someone",
+          "examples": [
+            "दोस्त ने कठिन समय में उसका साथ दिया।"
+          ],
+          "item": {
+            "id": "ux-hi-item-10",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ux-hi-entry-11",
+      "language": "hi",
+      "form": "बात करना",
+      "senses": [
+        {
+          "id": "ux-hi-sense-11",
+          "revision": 1,
+          "meaning": "to talk or have a conversation",
+          "examples": [
+            "मुझे तुमसे बात करनी है।"
+          ],
+          "item": {
+            "id": "ux-hi-item-11",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    }
+  ]
+}

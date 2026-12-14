@@ -13,6 +13,44 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFlowTest {
+    @Test fun legacyRoomSchemaMigratesDeterministically() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val schema = instrumentation.context.assets.open("com.smrutra.app.SmrutraDb/1.json")
+            .bufferedReader().use { org.json.JSONObject(it.readText()).getJSONObject("database") }
+        val name = "migration-${UUID.randomUUID()}.db"
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            schema.getJSONArray("entities").objects().forEach { entity ->
+                val table = entity.getString("tableName")
+                old.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+                entity.optJSONArray("indices")?.objects().orEmpty().forEach {
+                    old.execSQL(it.getString("createSql").replace("\${TABLE_NAME}", table))
+                }
+            }
+            old.version = 1
+            for ((id, language) in listOf("first" to "en", "second" to "en", "third" to "hi")) {
+                old.execSQL("INSERT INTO Item VALUES (?, ?, 1, ?, ?, 'Meaning', '[]', '')",
+                    arrayOf(id, "sense-$id", language, id))
+            }
+            old.execSQL("INSERT INTO Memory VALUES ('first', 99, '{}')")
+        }
+        val db = Room.databaseBuilder(context, SmrutraDb::class.java, name)
+            .addMigrations(SmrutraDb.DECK_MIGRATION).build()
+        try {
+            val library = Store(db).library()
+            assertEquals(listOf("English", "Hindi"), library.decks.map(Deck::name))
+            assertEquals(library.deckByItem["first"], library.deckByItem["second"])
+            assertNotEquals(library.deckByItem["first"], library.deckByItem["third"])
+            assertEquals(99L, library.memories.getValue("first").due)
+            assertEquals(listOf("first"), library.due(100, library.deckByItem["first"]).map(Item::id))
+        } finally {
+            db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun namedDecksKeepReviewHistoryThroughMoveRenameAndRestore() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()

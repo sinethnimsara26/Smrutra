@@ -51,7 +51,8 @@ internal object Expressions {
         FeedbackEvent.Missed -> "try_again"
         FeedbackEvent.Hint -> "hint"
         FeedbackEvent.Next -> "neutral"
-        FeedbackEvent.Complete, FeedbackEvent.LevelUp, FeedbackEvent.Achievement -> "celebrate"
+        FeedbackEvent.Complete, FeedbackEvent.Achievement -> "celebrate"
+        FeedbackEvent.Preview -> "correct"
     })
 
     fun validateAssets(assets: List<ExpressionAsset>): Boolean {

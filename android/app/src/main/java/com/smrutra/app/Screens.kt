@@ -55,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -76,44 +77,33 @@ internal fun SmrutraScreen(
     importBackup: () -> Unit,
     export: () -> Unit,
 ) {
-    MaterialTheme(colorScheme = IdentityColors) {
+    MaterialTheme(colorScheme = IdentityColors, typography = IdentityTypography) {
         val library = app.library
         Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
+            modifier = Modifier.dashboardBackground(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             snackbarHost = { SnackbarHost(app.snackbar) },
             bottomBar = {
-                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0 && app.page in listOf(Page.Today, Page.Library, Page.Progress, Page.Settings)) {
-                    Column(Modifier.navigationBarsPadding()) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-                        val destinations = listOf(Page.Today to R.drawable.ic_today, Page.Library to R.drawable.ic_book,
-                                Page.Progress to R.drawable.ic_progress, Page.Settings to R.drawable.ic_settings)
-                        destinations.chunked(if (LocalConfiguration.current.screenWidthDp < 480 && LocalDensity.current.fontScale >= 1.4f) 2 else 4).forEach { row ->
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-                                row.forEach { (page, icon) ->
-                                TextButton(contentPadding = androidx.compose.foundation.layout.PaddingValues(2.dp), onClick = { app.navigate(page) }, enabled = !app.busy,
-                                    modifier = Modifier.weight(1f).heightIn(min = 52.dp).semantics { role = Role.Tab; selected = app.page == page }) {
-                                    val color = if (app.page == page) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Icon(painterResource(icon), null, Modifier.size(22.dp), tint = color)
-                                        Text(page.name, fontWeight = if (app.page == page) FontWeight.Bold else FontWeight.Normal, color = color)
-                                    }
-                                }
-                            }
-                            }
-                        }
+                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0 && app.page.isDashboard) {
+                    Column(Modifier.fillMaxWidth()) {
+                        if (app.page == Page.Today) HomeMascot(library, app.now)
+                        DashboardBar(app)
                     }
                 }
             },
         ) { insets ->
             Box(Modifier.fillMaxSize().padding(insets).imePadding()) {
-                when (app.page) {
-                    Page.Today -> Today(app, library, importPack)
-                    Page.Library -> LibraryScreen(app, library, importPack)
-                    Page.Progress -> PaddedPage { ProgressContent(library, localDay(app.now)) }
-                    Page.Settings -> Preferences(app, library, importBackup, export)
-                    Page.Study -> androidx.compose.runtime.key(app.card?.eventId, app.card?.feedback != null) { Study(app) }
-                    Page.Summary -> Summary(app)
-                    Page.Auxiliary -> AuxiliaryScreen(app)
+                DashboardContent(app.page, library?.settings?.reducedMotion == true) { page ->
+                    when (page) {
+                        Page.Today -> Today(app, library, importPack)
+                        Page.Library -> LibraryScreen(app, library, importPack)
+                        Page.Progress -> PaddedPage { ProgressContent(library, app.now) }
+                        Page.Settings -> Preferences(app, library, importPack, importBackup, export)
+                        Page.Study -> androidx.compose.runtime.key(app.card?.eventId, app.card?.feedback != null) { Study(app) }
+                        Page.Summary -> Summary(app)
+                        Page.Auxiliary -> AuxiliaryScreen(app)
+                    }
                 }
             }
         }
@@ -170,14 +160,23 @@ private fun Alternative(label: String, enabled: Boolean = true, onClick: () -> U
 
 @Composable
 private fun Today(app: AppController, library: Library?, importPack: () -> Unit) = PaddedPage {
-    Heading("स्मृत्र")
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("स्मृत्र", Modifier.weight(1f).semantics { heading() }, fontFamily = WordmarkFont,
+            fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineLarge,
+            color = Color(0xFFDDD2FF))
+        androidx.compose.material3.IconButton(onClick = { app.navigate(Page.Settings) }, enabled = !app.busy) {
+            Icon(painterResource(R.drawable.ic_settings), "Settings")
+        }
+        androidx.compose.material3.IconButton(onClick = importPack, enabled = !app.busy) {
+            Icon(painterResource(R.drawable.ic_add), "Import a pack")
+        }
+    }
     if (library == null) {
-        Secondary(if (app.busy) "Opening your library…" else "The library couldn't open.")
-        Alternative("Retry", !app.busy) { app.run { app.reload() } }
+        Secondary(if (app.libraryFailed) "The library couldn't open." else "Opening your library…")
+        if (app.libraryFailed) Alternative("Retry", !app.busy) { app.run { app.openLibrary() } }
     } else if (library.items.isEmpty()) {
         Panel {
             Text("Start your vocabulary library", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            GuideNote(guides[0], reducedMotion = library.settings.reducedMotion)
             Secondary("Import a vocabulary pack or try the included sample.")
             Action("Import a pack", !app.busy, importPack)
             Alternative("Open sample pack", !app.busy) { app.loadDemo() }
@@ -188,17 +187,23 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
         val done = library.done(day)
         val fraction = (done.toFloat() / library.settings.dailyGoal).coerceAtMost(1f)
         Panel {
-            Text("Daily goal", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("$done of ${library.settings.dailyGoal} items practiced", style = MaterialTheme.typography.bodyLarge)
+            Text("Today · $done of ${library.settings.dailyGoal} practiced", style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold)
             val progress = if (library.settings.reducedMotion) fraction else animateFloatAsState(fraction, label = "Daily goal").value
             LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Daily goal progress" })
-            Text("${library.streak(day)}-day streak · Level ${library.progression.level} · ${library.xp()} XP", color = IdentityAmber, style = MaterialTheme.typography.bodyLarge)
+            Text("${library.streak(day)}-day streak", color = IdentityAmber, style = MaterialTheme.typography.bodyLarge)
         }
-        library.decks.forEach { deck ->
+        library.decks.forEachIndexed { index, deck ->
             val plan = library.training(app.now, day, deck.id)
-            Panel {
+            DeckSurface(index) {
                 Text(deck.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("${plan.due.size} due · ${plan.fresh.size} new", style = MaterialTheme.typography.bodyLarge)
+                val languages = library.inDeck(deck.id).map(Item::language).distinct().joinToString(" / ") {
+                    java.util.Locale.forLanguageTag(it).getDisplayLanguage(java.util.Locale.ENGLISH).ifBlank { it }
+                }
+                if (languages.isNotBlank() && !languages.equals(deck.name, ignoreCase = true)) {
+                    Text(languages, style = MaterialTheme.typography.labelLarge)
+                }
+                Text("${plan.due.size} due · ${plan.fresh.size} new", style = MaterialTheme.typography.bodyMedium)
                 when {
                     plan.primary.isNotEmpty() -> Action(if (plan.due.isNotEmpty()) "Review due items" else "Study new items", !app.busy) {
                         app.start(plan.primary, Page.Today)
@@ -209,23 +214,31 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
                 }
             }
         }
-        Alternative("Import a pack", !app.busy, importPack)
     }
 }
 
 @Composable
 private fun LibraryScreen(app: AppController, library: Library?, importPack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var focusSearch by remember { mutableStateOf(false) }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val closeSearch: () -> Unit = { searching = false; focusSearch = false; query = ""; keyboard?.hide() }
+    androidx.activity.compose.BackHandler(searching, onBack = closeSearch)
     var details by rememberSaveable { mutableStateOf<String?>(null) }
     var deck by rememberSaveable { mutableStateOf<String?>(null) }
     var state by rememberSaveable { mutableStateOf("All") }
     var stateMenu by remember { mutableStateOf(false) }
+    var deckMenu by remember { mutableStateOf(false) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
     var querySettled by remember { mutableStateOf(query) }
     androidx.compose.runtime.LaunchedEffect(query) {
         kotlinx.coroutines.delay(150)
         querySettled = query.trim()
     }
     val decks = library?.decks.orEmpty()
+    val deckNames = remember(decks) { decks.associate { it.id to it.name } }
     val words = remember(library?.items, library?.deckByItem) {
         library?.items.orEmpty().groupBy { Triple(library?.deckByItem?.get(it.id), it.language, it.form) }
             .values.associateBy { it.first().id }
@@ -247,25 +260,52 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
                 search.getValue(senses.first().id).contains(querySettled, ignoreCase = true)
         }
     }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val groups = remember(items, library?.deckByItem, deckNames) {
+        items.groupBy { senses -> library?.deckByItem?.get(senses.first().id) to senses.first().language }
+            .entries.sortedWith(compareBy({ deckNames[it.key.first].orEmpty() }, { it.key.second }))
+    }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item {
             Spacer(Modifier.heightIn(min = 12.dp))
-            Heading("Library")
-        }
-        item { Alternative("Import a pack", !app.busy, importPack) }
-        if (deck == null && decks.size > 1) {
-            items(decks, key = Deck::id) { option ->
-                val count = library?.inDeck(option.id).orEmpty().size
-                Alternative("${option.name} ($count)") { deck = option.id }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Heading("Library") }
+                androidx.compose.material3.IconButton(onClick = {
+                    if (searching) closeSearch() else { searching = true; focusSearch = true }
+                }) { Icon(painterResource(if (searching) R.drawable.ic_close else R.drawable.ic_search),
+                    if (searching) "Close search" else "Search") }
             }
-        } else if (deck != null) {
-            item { Alternative("All decks") { deck = null } }
-            val fresh = library?.newItems(deck).orEmpty()
-            if (fresh.isNotEmpty()) item { Action("Study new items in this deck", !app.busy) { app.start(fresh.take(library?.settings?.dailyGoal ?: 5), Page.Library) } }
         }
         item {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-                label = { Text("Search words, meanings, tags or POS") }, singleLine = true)
+            val searchInput: @Composable () -> Unit = {
+                androidx.compose.runtime.LaunchedEffect(focusSearch) {
+                    if (focusSearch) {
+                        kotlinx.coroutines.delay(150)
+                        focus.requestFocus()
+                        keyboard?.show()
+                        focusSearch = false
+                    }
+                }
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().focusRequester(focus),
+                    label = { Text("Search words, meanings, tags or POS") }, singleLine = true)
+            }
+            if (library?.settings?.reducedMotion == true) {
+                if (searching) searchInput()
+            } else androidx.compose.animation.AnimatedVisibility(searching) { searchInput() }
+        }
+        if (decks.isNotEmpty()) item {
+            Box {
+                OutlinedButton(onClick = { deckMenu = true }) { Text(deckNames[deck] ?: "All decks") }
+                DropdownMenu(expanded = deckMenu, onDismissRequest = { deckMenu = false }) {
+                    DropdownMenuItem(text = { Text("All decks") }, onClick = { deck = null; deckMenu = false })
+                    decks.forEach { option ->
+                        DropdownMenuItem(text = { Text(option.name) }, onClick = { deck = option.id; deckMenu = false })
+                    }
+                    if (deck != null) DropdownMenuItem(text = { Text("Rename this deck") },
+                        onClick = { deckMenu = false; renaming = true })
+                }
+            }
+        }
+        item {
             Box {
                 OutlinedButton(onClick = { stateMenu = true }) { Text("Status · $state") }
                 DropdownMenu(expanded = stateMenu, onDismissRequest = { stateMenu = false }) {
@@ -275,20 +315,43 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
                 }
             }
         }
-        if (items.isEmpty()) item { Secondary(if (query.isBlank()) "Your library is empty." else "No matching items.") }
-        items(items, key = { it.first().id }) { senses ->
-            val first = senses.first()
-            val due = senses.count { (library?.memories?.get(it.id)?.due ?: Long.MAX_VALUE) <= app.now }
-            val fresh = senses.count { library?.memories?.containsKey(it.id) != true }
-            Card(Modifier.fillMaxWidth().clickable { details = first.id }.heightIn(min = 56.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(first.form, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Secondary(if (senses.size == 1) first.meaning else "${senses.size} meanings")
-                    Secondary("$fresh new · $due due · ${senses.size - fresh - due} scheduled")
+        if (items.isEmpty()) item {
+            Secondary(if (decks.isEmpty()) "Your library is empty." else "No matching items.")
+            if (decks.isEmpty()) Alternative("Import a pack", !app.busy, importPack)
+        }
+        groups.forEach { (group, rows) ->
+            val language = java.util.Locale.forLanguageTag(group.second).getDisplayLanguage(java.util.Locale.ENGLISH)
+            item(key = group) {
+                Text(listOfNotNull(deckNames[group.first], language).distinct().joinToString(" · "),
+                    Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            }
+            items(rows, key = { it.first().id }) { senses ->
+                val first = senses.first()
+                val statuses = senses.groupingBy(::status).eachCount()
+                Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { details = first.id }
+                    .heightIn(min = 56.dp).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(first.form, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(listOf(first.partOfSpeech, first.meaning).filter(String::isNotBlank).joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium, maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    val size = if (senses.size == 1) "1 sense" else "${senses.size} senses"
+                    Text((listOf(size) + statuses.map { (name, count) -> "$count ${name.lowercase()}" }).joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
             }
         }
         item { Spacer(Modifier.heightIn(min = 12.dp)) }
+    }
+    if (renaming) deck?.let { deckId ->
+        var name by rememberSaveable(deckId) { mutableStateOf(deckNames[deckId].orEmpty()) }
+        AlertDialog(onDismissRequest = { renaming = false }, title = { Text("Rename deck") },
+            text = { OutlinedTextField(name, { name = it }, label = { Text("Deck name") }, singleLine = true) },
+            confirmButton = {
+                TextButton(onClick = { app.renameDeck(deckId, name); renaming = false },
+                    enabled = name.isNotBlank() && !app.busy) { Text("Save") }
+            })
     }
     details?.let(words::get)?.let { senses ->
         AlertDialog(onDismissRequest = { details = null }, title = { Text(senses.first().form) }, text = {
@@ -297,6 +360,21 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
                     Text(sense.meaning, style = MaterialTheme.typography.titleMedium)
                     Secondary(listOf(sense.language, sense.partOfSpeech).filter { it.isNotBlank() }.joinToString(" · "))
                     Secondary(status(sense))
+                    if (decks.size > 1) {
+                        var moving by remember(sense.id) { mutableStateOf(false) }
+                        Box {
+                            TextButton(onClick = { moving = true }) { Text("Move to deck") }
+                            DropdownMenu(moving, { moving = false }) {
+                                decks.filter { it.id != library?.deckByItem?.get(sense.id) }.forEach { target ->
+                                    DropdownMenuItem(text = { Text(target.name) }, onClick = {
+                                        moving = false
+                                        details = null
+                                        app.moveItem(sense.id, target.id)
+                                    })
+                                }
+                            }
+                        }
+                    }
                     Alternative("Practice recall") {
                         details = null
                         app.startAuxiliary(sense, org.json.JSONObject(), org.json.JSONObject().put("type", "recall"))
@@ -323,36 +401,91 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
     }
 }
 
-@Composable
-private fun Preferences(app: AppController, library: Library?, importBackup: () -> Unit, export: () -> Unit) = PaddedPage {
-    Heading("Settings")
-    val settings = library?.settings ?: return@PaddedPage
-    Panel {
-        Text("Daily goal · ${settings.dailyGoal} items", style = MaterialTheme.typography.titleLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { app.preferences(settings.copy(dailyGoal = settings.dailyGoal - 1)) },
-                enabled = !app.busy && settings.dailyGoal > 1, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Fewer") }
-            OutlinedButton(onClick = { app.preferences(settings.copy(dailyGoal = settings.dailyGoal + 1)) },
-                enabled = !app.busy && settings.dailyGoal < 30, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("More") }
-        }
-        PreferenceSwitch("Reduce motion", settings.reducedMotion, !app.busy) { app.preferences(settings.copy(reducedMotion = it)) }
-        PreferenceSwitch("Haptic feedback", settings.haptics, !app.busy) { app.preferences(settings.copy(haptics = it)) }
-        PreferenceSwitch("Sound effects", app.soundEnabled, !app.busy) { app.setSound(it) }
-        if (app.soundEnabled) {
-            Text("Sound volume · ${(app.soundVolume * 100).toInt()}%")
-            androidx.compose.material3.Slider(value = app.soundVolume, onValueChange = app::updateSoundVolume,
-                modifier = Modifier.semantics { contentDescription = "Sound volume" }, steps = 9)
-        }
-    }
-    Panel {
-        Text("स्मृत्र (Smṛtra)", color = IdentitySky, style = MaterialTheme.typography.titleMedium)
-        Alternative("Open learning sample", !app.busy) { app.loadDemo(learning = true) }
-        Text("Library backup", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Alternative("Export backup", !app.busy && library.items.isNotEmpty(), export)
-        Alternative("Restore backup", !app.busy, importBackup)
-    }
+private enum class PreferencesSection(val title: String, val description: String, val icon: Int) {
+    Study("Study", "Daily practice goal", R.drawable.ic_book),
+    Appearance("Appearance & accessibility", "Motion preferences", R.drawable.ic_settings),
+    Feedback("Sound & vibration", "Sound effects, volume and haptics", R.drawable.ic_progress),
+    Data("Data & import/export", "Vocabulary packs and offline backups", R.drawable.ic_add),
+    About("About", "App version and open-source credits", R.drawable.ic_today),
 }
 
+@Composable
+private fun Preferences(app: AppController, library: Library?, importPack: () -> Unit,
+    importBackup: () -> Unit, export: () -> Unit) = PaddedPage {
+    var section by rememberSaveable { mutableStateOf<PreferencesSection?>(null) }
+    androidx.activity.compose.BackHandler(section != null && !app.busy) { section = null }
+    TextButton(onClick = { if (section == null) app.navigate(Page.Today) else section = null },
+        enabled = !app.busy, modifier = Modifier.heightIn(min = 48.dp)) { Text("‹ Back") }
+    Heading(section?.title ?: "Settings")
+    val settings = library?.settings ?: return@PaddedPage
+    when (section) {
+        null -> PreferencesSection.entries.forEach { option ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 70.dp).clickable(enabled = !app.busy,
+                role = Role.Button, onClick = { section = option }).padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Icon(painterResource(option.icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f)) {
+                    Text(option.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(option.description, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text("›", style = MaterialTheme.typography.headlineSmall)
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+        }
+        PreferencesSection.Study -> Panel {
+            Text("Daily goal · ${settings.dailyGoal} items", style = MaterialTheme.typography.titleLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { app.preferences(settings.copy(dailyGoal = settings.dailyGoal - 1)) },
+                    enabled = !app.busy && settings.dailyGoal > 1, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Fewer") }
+                OutlinedButton(onClick = { app.preferences(settings.copy(dailyGoal = settings.dailyGoal + 1)) },
+                    enabled = !app.busy && settings.dailyGoal < 30, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("More") }
+            }
+            PreferenceSwitch("Start recall without clues", app.startWithoutClues, !app.busy, app::updateCluePreference)
+            Secondary("Turn this on to enter full answers before seeing any clues.")
+        }
+        PreferencesSection.Appearance -> Panel {
+            PreferenceSwitch("Reduce motion", settings.reducedMotion, !app.busy) {
+                app.preferences(settings.copy(reducedMotion = it))
+            }
+        }
+        PreferencesSection.Feedback -> Panel {
+            PreferenceSwitch("Haptic feedback", settings.haptics, !app.busy) { app.preferences(settings.copy(haptics = it)) }
+            PreferenceSwitch("Sound effects", app.soundEnabled, !app.busy) { app.setSound(it) }
+            if (app.soundEnabled) {
+                Text("Sound volume · ${(app.soundVolume * 100).toInt()}%")
+                androidx.compose.material3.Slider(value = app.soundVolume, onValueChange = app::updateSoundVolume,
+                    modifier = Modifier.semantics { contentDescription = "Sound volume" }, steps = 9)
+                Alternative("Preview success sound") { app.feedback.send(null, FeedbackEvent.Preview) }
+            }
+        }
+        PreferencesSection.Data -> {
+            Secondary("Author a vocabulary pack with the Smrutra CLI, then import the .smrpack file here.")
+            Alternative("Import a pack", !app.busy, importPack)
+            Alternative("Open learning sample", !app.busy) { app.loadDemo(learning = true) }
+            Alternative("Export backup", !app.busy && library.items.isNotEmpty(), export)
+            Alternative("Restore backup", !app.busy, importBackup)
+        }
+        PreferencesSection.About -> {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val version = remember(context) {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName
+            }
+            Text("स्मृत्र · ${version.orEmpty()}", style = MaterialTheme.typography.titleLarge)
+            Secondary("Offline vocabulary practice. Scheduling uses fsrs-rs (BSD-3-Clause). The interface uses AndroidX Compose and Room (Apache-2.0).")
+            var license by rememberSaveable { mutableStateOf(0) }
+            Alternative("Inter font license") { license = R.raw.inter_ofl }
+            Alternative("Rajdhani font license") { license = R.raw.rajdhani_ofl }
+            if (license != 0) {
+                val notice = remember(license) { context.resources.openRawResource(license).bufferedReader().use { it.readText() } }
+                AlertDialog(onDismissRequest = { license = 0 }, title = { Text("SIL Open Font License") },
+                    text = { Text(notice, Modifier.verticalScroll(rememberScrollState())) },
+                    confirmButton = { TextButton(onClick = { license = 0 }) { Text("Close") } })
+            }
+        }
+    }
+}
 @Composable
 private fun PreferenceSwitch(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
@@ -366,11 +499,13 @@ private fun PreferenceSwitch(label: String, checked: Boolean, enabled: Boolean, 
 @Composable
 private fun Study(app: AppController) = PaddedPage {
     val card = app.card ?: return@PaddedPage
+    androidx.compose.runtime.LaunchedEffect(card.eventId) { app.prepareLetterClue(card) }
+    val mask = card.letterMask?.takeUnless { card.fullAnswer }
     val keyboard = LocalSoftwareKeyboardController.current
     TextButton(onClick = { app.leaveStudy() }, enabled = !app.busy, modifier = Modifier.heightIn(min = 48.dp)) {
         Text("End session")
     }
-    Heading(if (card.rehearsal) "Practice the word" else "Recall the word")
+    Heading(if (card.rehearsal) "Practice the word" else if (mask != null) "Fill the letters" else "Recall the word")
     Secondary("Item ${app.sessionSize - app.queue.size + 1} of ${app.sessionSize} · ${card.item.language}")
     val completed = app.sessionSize - app.queue.size + if (card.saved) 1 else 0
     val fraction = completed.toFloat() / app.sessionSize.coerceAtLeast(1)
@@ -381,27 +516,45 @@ private fun Study(app: AppController) = PaddedPage {
     Panel {
         if (card.item.partOfSpeech.isNotBlank()) Secondary(card.item.partOfSpeech)
         Text(card.item.meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        if (card.hintText.isNotEmpty()) {
+        if (mask != null && card.feedback == null) {
+            Text(letterPreview(mask, card.missingLetters), style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { contentDescription = letterPreview(mask, card.missingLetters)
+                    .replace(LETTER_SLOT.toString(), " blank ") })
+        } else if (card.hintText.isNotEmpty()) {
             Text("Clue · " + card.hintText.replace("＿", "＿\u2009"), style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (card.feedback == null && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
-                GuideNote(guides[1], Expressions.forFeedback(FeedbackEvent.Hint),
+                GuideNote(guides[0], Expressions.forFeedback(FeedbackEvent.Hint),
                     app.library?.settings?.reducedMotion == true, "Use the clue to try the word.")
             }
         }
     }
     val feedback = card.feedback
     if (feedback == null) {
+        if (!card.letterClueReady && !card.rehearsal && !card.fullAnswer) return@PaddedPage
         val submit = {
             keyboard?.hide()
             app.checkAnswer()
         }
-        OutlinedTextField(card.answer, { if (it.length <= 512) app.card = card.copy(answer = it) },
-            Modifier.fillMaxWidth(), label = { Text("Your answer") }, singleLine = true, enabled = !app.busy,
+        val answer = if (mask == null) card.answer else card.missingLetters
+        val valid = if (mask == null) answer.isNotBlank() else completeLetterClue(mask, answer) != null
+        OutlinedTextField(answer, { input ->
+            if (mask == null && input.length <= 512) app.card = card.copy(answer = input)
+            if (mask != null && input.length <= mask.count { it == LETTER_SLOT } && input.all { it in '!'..'~' }) {
+                app.card = card.copy(missingLetters = input)
+            }
+        },
+            Modifier.fillMaxWidth(), label = { Text(if (mask == null) "Full answer" else "Missing letters") },
+            supportingText = if (mask != null) ({ Text("Type the blanks from left to right.") }) else null,
+            singleLine = true, enabled = !app.busy,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
-            keyboardActions = KeyboardActions(onDone = { if (card.answer.isNotBlank() && !app.busy) submit() }))
-        Action("Check answer", card.answer.isNotBlank() && !app.busy, submit)
-        if (card.hintLevel < 2) Alternative(if (card.hintLevel == 0) "Show word length" else "Show letter clues", !app.busy) { app.hint() }
+            keyboardActions = KeyboardActions(onDone = { if (valid && !app.busy) submit() }))
+        Action("Check answer", valid && !app.busy, submit)
+        if (mask != null) {
+            if (card.nextLetterMask != null) Alternative("Show one more letter", !app.busy) { app.revealExtraLetter() }
+            Alternative("Type full answer", !app.busy) { app.useFullAnswer() }
+        }
+        else if (card.hintLevel < 2) Alternative(if (card.hintLevel == 0) "Show word length" else "Show letter clues", !app.busy) { app.hint() }
         Alternative("Reveal answer", !app.busy) { keyboard?.hide(); app.checkAnswer(true) }
     } else {
         val correct = feedback.getBoolean("correct") && !card.revealed
@@ -421,19 +574,16 @@ private fun Study(app: AppController) = PaddedPage {
             if (feedback.optBoolean("known_contrast")) Secondary("That is a related word. This sense asks for the target shown above.")
             val examples = feedback.getJSONArray("examples")
             repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
-            if (WindowInsets.ime.getBottom(LocalDensity.current) == 0 && card.saved) {
+            if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                 val event = when {
                     !correct -> FeedbackEvent.Missed
                     card.hintLevel > 0 || card.rehearsal -> FeedbackEvent.Assisted
                     else -> FeedbackEvent.Correct
                 }
-                GuideNote(if (event == FeedbackEvent.Correct) guides[0] else guides[1],
-                    Expressions.forFeedback(event), app.library?.settings?.reducedMotion == true,
-                    when (event) {
-                        FeedbackEvent.Missed -> "You can try this word again in review."
-                        FeedbackEvent.Assisted -> "You found the word with support."
-                        else -> "You recalled it without a clue."
-                    })
+                val reduced = app.library?.settings?.reducedMotion == true
+                if (correct) RachelCelebration(app, card.eventId, event, reduced)
+                else GuideNote(guides[0], Expressions.forFeedback(event), reduced,
+                    "You can try this word again in review.")
             }
         }
         when {
@@ -462,13 +612,13 @@ private fun Study(app: AppController) = PaddedPage {
 @Composable
 private fun Summary(app: AppController) = PaddedPage {
     Heading("Session complete")
-    GuideNote(guides[0], Expressions.forFeedback(FeedbackEvent.Complete), app.library?.settings?.reducedMotion == true,
-        "Your reviews are saved.")
+    RachelCelebration(app, "session:${app.sessionId}", FeedbackEvent.Complete,
+        app.library?.settings?.reducedMotion == true)
     Panel {
         Text("${app.results.total} reviews", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Secondary("${app.results.correct} correct without clues")
         Secondary("${app.results.assisted} correct with support")
         Secondary("${app.results.missed} missed or rated Again")
     }
-    Action("Back to today") { app.page = Page.Today }
+    Action("Back to Home") { app.page = Page.Today }
 }

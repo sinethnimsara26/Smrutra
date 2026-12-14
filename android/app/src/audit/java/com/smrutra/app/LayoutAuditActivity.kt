@@ -33,9 +33,40 @@ class LayoutAuditActivity : ComponentActivity() {
             override fun getResources() = configured.resources
         }
         val previewExpressions = intent.getBooleanExtra("expressions", false)
+        val previewFonts = intent.getBooleanExtra("fonts", false)
         setContentView(ComposeView(activityContext).apply {
-            setContent { if (previewExpressions) ExpressionPreview() else SmrutraApp() }
+            setContent {
+                when {
+                    previewFonts -> WordmarkPreview()
+                    previewExpressions -> ExpressionPreview()
+                    else -> SmrutraApp()
+                }
+            }
         })
+    }
+}
+
+@Composable
+private fun WordmarkPreview() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val alternate = androidx.compose.runtime.remember(context) {
+        runCatching { android.graphics.Typeface.createFromAsset(context.assets, "teko.ttf") }.getOrNull()
+    }
+    MaterialTheme(colorScheme = IdentityColors, typography = IdentityTypography) {
+        Surface(Modifier.fillMaxSize()) {
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Rajdhani Bold")
+                Text("स्मृत्र", fontFamily = WordmarkFont, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineLarge)
+                Text("Teko Bold")
+                if (alternate != null) {
+                    val bold = android.graphics.Typeface.create(alternate, 700, false)
+                    Text("स्मृत्र", fontFamily = androidx.compose.ui.text.font.FontFamily(bold),
+                        style = MaterialTheme.typography.headlineLarge)
+                } else Text("Local comparison font unavailable")
+            }
+        }
     }
 }
 
