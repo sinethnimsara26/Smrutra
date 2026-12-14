@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
@@ -20,11 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -92,27 +95,52 @@ internal fun RachelCelebration(app: AppController, id: String, outcome: Feedback
     val finalPose = Expressions.forFeedback(outcome)
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val animate = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
-    var pose by remember(id) { mutableStateOf(finalPose) }
+    val assets = LocalContext.current.assets
+    val sample = if (androidx.compose.ui.platform.LocalDensity.current.density <= 2.6f) 2 else 1
+    var frame by remember(id) { mutableStateOf<Bitmap?>(null) }
+    val lift = remember(id) { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(id, animate, lifecycle) {
-        if (animate && app.beginCelebration(id)) {
+        suspend fun load(pose: String) = withContext(Dispatchers.IO) {
+            CastCache.load(assets, castPaths("recall", pose), sample)
+        }
+        val settled = load(finalPose.id)
+        if (!animate) {
+            frame = settled
+            return@LaunchedEffect
+        }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (!app.beginCelebration(id)) {
+                frame = settled
+                return@repeatOnLifecycle
+            }
             try {
-                lifecycle.currentStateFlow.first { it.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }
-                pose = Expressions.resolve("neutral")
-                delay(115)
-                if (lifecycle.currentState != androidx.lifecycle.Lifecycle.State.RESUMED) return@LaunchedEffect
-                pose = Expressions.resolve("celebrate")
-                delay(315)
+                frame = load("neutral") ?: settled
+                val gesture = load(if (finalPose.id == "celebrate") "face.laughter" else "celebrate")
+                delay(100)
+                frame = gesture ?: settled
+                lift.snapTo(1f)
+                lift.animateTo(0f, androidx.compose.animation.core.tween(340))
             } finally {
-                pose = finalPose
+                frame = settled
             }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        CastPortrait(guides.first(), pose, !animate, size = 82)
+        Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+            val bitmap = frame
+            if (bitmap != null) {
+                Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.size(86.dp).graphicsLayer {
+                    val bounce = if (animate) lift.value else 0f
+                    translationY = -6.dp.toPx() * bounce
+                    scaleX = 1f + .06f * bounce
+                    scaleY = scaleX
+                })
+            }
+        }
         Text(when (outcome) {
             FeedbackEvent.Assisted -> "You found the word with support."
             FeedbackEvent.Complete -> "Nice work making time to practice!"
             else -> "You recalled it without a clue."
-        }, style = MaterialTheme.typography.bodyMedium)
+        }, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
     }
 }

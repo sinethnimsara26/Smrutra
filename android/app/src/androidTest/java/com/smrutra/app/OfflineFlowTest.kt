@@ -111,6 +111,13 @@ class OfflineFlowTest {
             assertEquals(27, store.previewImport(demo).unchanged)
             val hindi = store.question("item-capacity-ability", true)
             assertEquals("क्ष＿＿", hindi.getJSONObject("question").getString("hint"))
+            assertTrue(hindi.isNull("letter_clues"))
+            val bankClues = store.question(item, true).getJSONArray("letter_clues")
+            assertEquals("b＿＿k", bankClues.getString(0))
+            assertEquals("ba＿k", bankClues.getString(1))
+            val completed = completeLetterClue(bankClues.getString(0), "an")
+            assertEquals("bank", completed)
+            assertTrue(store.question(item, false, completed).getJSONObject("feedback").getBoolean("correct"))
             assertTrue(store.question(item, false).isNull("feedback"))
 
             val hinted = store.review(item, 1, "evt-assisted", "bank", true, false, "easy", start - 1, 0)
