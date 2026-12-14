@@ -2,8 +2,8 @@
 User requested larger, precise batches to use remaining AG trial allowance before its reported expiry tonight (exact expiry not verified). Preserve gates, not the old one-assignment-per-launch cadence.
 | ID | Owner | Status | Assignment | Work branch |
 |---|---|---|---|---|
-| SM-001 | Codex | IMPLEMENTED; PR #1 open | [Foundation](../prompts/codex/001-foundation.md) | work/001-foundation |
-| SM-002/003/005A (SM-RAPID-01) | Codex | READY; integrate/rebase on reviewed SM-001 first | [Full offline Android vertical slice](../prompts/codex/002-003-005a-rapid.md) | work/002-003-rapid |
+| SM-001 | Codex | INTEGRATED; PR #1 merged | [Foundation](../prompts/codex/001-foundation.md) | work/001-foundation |
+| SM-002/003/005A (SM-RAPID-01) | Codex | IN PROGRESS; draft PR #2, APK verification pending | [Full offline Android vertical slice](../prompts/codex/002-003-005a-rapid.md) | work/002-003-rapid |
 | SM-004/005B (SM-RAPID-02) | AG | READY for preflight now; device/polish gated on APK | [Device and polish sprint](../prompts/antigravity/004-005b-rapid.md) | work/004-005-device |
 | SM-005 remainder | Codex | PLANNED | Character art, expanded exercise/gamification | TBD |
 | SM-006+ | Codex | PLANNED | Rich multilingual exercises, two-way sync, optimization, migration | TBD |
