@@ -38,7 +38,19 @@ class AuditTest {
             } while (SystemClock.uptimeMillis() < deadline)
             throw AssertionError("Missing accessibility action for $label (active window: ${automation.rootInActiveWindow?.packageName})")
         }
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun select(label: String, destination: Page) {
+                val deadline = SystemClock.uptimeMillis() + 5000
+                do {
+                    assertTrue(find(label).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                    instrumentation.waitForIdleSync()
+                    var reached = false
+                    scenario.onActivity { reached = ViewModelProvider(it)[AppController::class.java].page == destination }
+                    if (reached) return
+                    SystemClock.sleep(100)
+                } while (SystemClock.uptimeMillis() < deadline)
+                throw AssertionError("Accessibility action did not open $label")
+            }
             val progress = find("Progress")
             val home = find("Home", requireSelected = true)
             val library = find("Library")
@@ -49,10 +61,10 @@ class AuditTest {
             }
             assertFalse(progress.isSelected)
             assertFalse(library.isSelected)
-            assertTrue(library.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            select("Library", Page.Library)
             assertTrue(find("Library", requireSelected = true).isSelected)
             assertFalse(find("Home").isSelected)
-            assertTrue(find("Home").performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            select("Home", Page.Today)
             assertTrue(find("Home", requireSelected = true).isSelected)
             assertFalse(find("Settings").isSelected)
             assertTrue(find("Settings").performAction(AccessibilityNodeInfo.ACTION_CLICK))
