@@ -1,0 +1,34 @@
+[
+  {
+    "id": "J-C",
+    "file": "J-C.png",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 1508086,
+    "sha256": "ae33a8a839966ddb315ff7e62b4163b1dd5c337f08f94d2fbadffea966d66886"
+  },
+  {
+    "id": "J-D",
+    "file": "J-D.png",
+    "width": 1672,
+    "height": 941,
+    "bytes": 1667071,
+    "sha256": "0477db7ac26e1d33034a8c2d7932083a164aa1fbf3049c82935368f59188302f"
+  },
+  {
+    "id": "R-C",
+    "file": "R-C.png",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 1865467,
+    "sha256": "0f453de510db87bae25f92db31b126af897b83f01122bdda79d29a5c61c36596"
+  },
+  {
+    "id": "R-D",
+    "file": "R-D.png",
+    "width": 1536,
+    "height": 1024,
+    "bytes": 1745220,
+    "sha256": "0c3d7368427c77d57bfc16a5c6f6134a37bdf50a9303be4103a748cf28003f5c"
+  }
+]

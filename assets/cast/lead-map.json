@@ -1,0 +1,5 @@
+{
+  "schema": 1,
+  "lead_male": { "guide": "context", "name": "Jake" },
+  "lead_female": { "guide": "recall", "name": "Rachel" }
+}
