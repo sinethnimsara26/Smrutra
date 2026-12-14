@@ -10,3 +10,7 @@ ADR template: ID/date/status/context/options/evidence/decision/consequences/reve
 ## D006 — 2026-12-14 — adopted for SM-001
 
 Use the released FSRS-RS 7.0.0 default FSRS-7 model with its 34 parameters and desired retention 0.90. The four upstream rating vectors and a subsequent review passed. Wrong or revealed first recall maps to Again. Correct hinted recall and recognition are recorded without changing primary recall state. UTC day boundaries provide deterministic demo scheduling. Revisit this policy before durable Android learning, including local day behavior and subday learning steps. D003 remains provisional until an arm64 native link and parity run.
+
+## D007 — 2026-12-14 — adopted for SM-RAPID-01
+
+Use arm64 JNI byte arrays and Compose/Room with NDK r27c. The bridge runs the same FSRS-7 model and defaults as PC. Store canonical UTC seconds with the local study date and calculate due instants with fractional FSRS intervals plus learning steps. Document these in the implementation Android guide. Rehearsal earns no XP or schedule update. Room commits event and state together. Restore replays validated events before explicit replacement.

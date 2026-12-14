@@ -12,3 +12,5 @@
 Never delete feedback; link actual fixing commit and test when closing. Reopened bugs remain traceable.
 
 SM-001 implementation and test evidence: [da924e4](https://github.com/sinethnimsara26/Smrutra/commit/da924e4afae2913997e2ffd1e4268f3e89ca70de) and [handoff](../coordination/HANDOFF.md).
+
+SM-RAPID-01 implemented the Rust SMR1-to-pack workflow, offline Android study and backup, hints, daily progress and supported Hindi graphemes. Manual accessibility and device transfer checks remain in SM-RAPID-02. See [verified implementation](https://github.com/sinethnimsara26/Smrutra/commit/2a5fd8bd78889e5f40fb19d548baa8832a025778) and [handoff](../coordination/HANDOFF.md).

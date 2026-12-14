@@ -3,8 +3,8 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | ID | Owner | Status | Assignment | Work branch |
 |---|---|---|---|---|
 | SM-001 | Codex | INTEGRATED; PR #1 merged | [Foundation](../prompts/codex/001-foundation.md) | work/001-foundation |
-| SM-002/003/005A (SM-RAPID-01) | Codex | IN PROGRESS; draft PR #2, APK verification pending | [Full offline Android vertical slice](../prompts/codex/002-003-005a-rapid.md) | work/002-003-rapid |
-| SM-004/005B (SM-RAPID-02) | AG | READY for preflight now; device/polish gated on APK | [Device and polish sprint](../prompts/antigravity/004-005b-rapid.md) | work/004-005-device |
+| SM-002/003/005A (SM-RAPID-01) | Codex | IMPLEMENTED; verified debug APK, PR #2 | [Full offline Android vertical slice](../prompts/codex/002-003-005a-rapid.md) | work/002-003-rapid |
+| SM-004/005B (SM-RAPID-02) | AG | PREFLIGHT DONE; verified APK ready for device and polish | [Device and polish sprint](../prompts/antigravity/004-005b-rapid.md) | work/004-005-device |
 | SM-005 remainder | Codex | PLANNED | Character art, expanded exercise/gamification | TBD |
 | SM-006+ | Codex | PLANNED | Rich multilingual exercises, two-way sync, optimization, migration | TBD |
 SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.

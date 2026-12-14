@@ -12,3 +12,5 @@
 2026-12-14 — Codex: reviewed and merged SM-001 PR #1 at 66046590c9821b9de9841621bb2338083ce8b07e after fresh formatting, locked Rust tests, strict Clippy and offline build. GitHub reported no checks. SM-RAPID-01 source milestone ab03b30 is on work/002-003-rapid in draft PR #2. Rust content and backup pipeline passed its host gates. APK pending SDK download and connected tests.
 
 2026-12-14 — Codex: SM-RAPID-01 arm64 debug APK available locally. See handoff for artifact hash, path and install command. Connected tests running.
+
+2026-12-14 — Codex: SM-RAPID-01 verified at 2a5fd8bd78889e5f40fb19d548baa8832a025778. Host, debug/release packaging, arm64 FSRS parity/device instrumentation and UI study smoke passed. Local APK handed off. Device available for SM-RAPID-02.
