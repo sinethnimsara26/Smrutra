@@ -47,10 +47,13 @@ private fun ExpressionPreview() {
                 .verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 Text("Expression preview", style = MaterialTheme.typography.headlineMedium)
-                Expressions.pilot.values.forEach { preset ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${preset.context} · ${preset.gesture.name}")
-                        GuideNote(guides.first(), preset)
+                guides.filter { it.id in setOf("context", "recall") }.forEach { guide ->
+                    Text(guide.id, style = MaterialTheme.typography.titleLarge)
+                    Expressions.pilot.values.forEach { preset ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("${preset.id} · ${preset.context}")
+                            GuideNote(guide, preset, reducedMotion = true)
+                        }
                     }
                 }
             }

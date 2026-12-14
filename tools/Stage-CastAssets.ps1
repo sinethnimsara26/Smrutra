@@ -37,4 +37,3 @@ foreach ($key in $seen.Keys) {
     Copy-Item -LiteralPath (Join-Path $AssetRoot $seen[$key].path) -Destination $path
 }
 "Staged $($seen.Count) reviewed poses to $dest."
-

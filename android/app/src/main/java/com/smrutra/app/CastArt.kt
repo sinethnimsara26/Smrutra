@@ -59,4 +59,3 @@ internal fun CastPortrait(guide: Guide, preset: ExpressionPreset, reducedMotion:
     }
     return if (guide.id == "context") "Jake" else "Rachel"
 }
-
