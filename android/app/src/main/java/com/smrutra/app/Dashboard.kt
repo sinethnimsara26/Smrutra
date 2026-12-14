@@ -82,15 +82,12 @@ internal fun HomeMascot(library: Library?, now: Long) {
         val compact = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
         val size = (maxWidth.value * if (compact) .47f else .61f).toInt()
             .coerceIn(if (compact) 122 else 164, if (compact) 164 else 230)
-        val overlap = if (compact) 13.dp else 23.dp
+        val overlap = if (compact) 13.dp else 25.dp
         val reduced = library?.settings?.reducedMotion == true || !android.animation.ValueAnimator.areAnimatorsEnabled()
         Row(Modifier.fillMaxWidth().padding(start = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Rachel", color = Color(0xFFDFC5FF), style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold)
-                Text(message, color = Color(0xFFF6F2FF), style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold)
-            }
+            Text(message, Modifier.weight(1f).padding(end = 4.dp), color = Color(0xFFF7EEFF),
+                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Black)
             Box(Modifier.width(size.dp).height(size.dp - overlap).offset(y = overlap / 2),
                 contentAlignment = Alignment.Center) {
                 Box(Modifier.requiredSize((size * .86f).dp).clip(CircleShape).background(Brush.radialGradient(
@@ -122,10 +119,17 @@ internal fun DashboardContent(page: Page, reducedMotion: Boolean, content: @Comp
 
 @Composable
 internal fun DashboardBar(app: AppController) {
-    val shape = RoundedCornerShape(topStart = 27.dp, topEnd = 27.dp)
+    val shape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
     Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().padding(top = 19.dp).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF2A2946), Color(0xFF17192D)))))
+        Box(Modifier.matchParentSize().padding(top = 16.dp).clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xF5503D70), Color(0xFF252343), Color(0xFF19192D))))) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(
+                listOf(Color.Transparent, Color(0xFFBEA5F0), Color(0xFF7566A8), Color.Transparent),
+            )))
+            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+                listOf(Color(0x111FD4CF), Color.Transparent, Color(0x265B469A)),
+            )))
+        }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp)
             .selectableGroup(), verticalAlignment = Alignment.Bottom) {
             destinations.forEach { destination ->
@@ -143,9 +147,9 @@ internal fun DashboardBar(app: AppController) {
                 ) {
                     Box(
                         if (home) Modifier.size(60.dp).clip(CircleShape).background(Brush.verticalGradient(
-                            if (selected) listOf(Color(0xFFE5D9FF), Color(0xFFB59AFF))
-                            else listOf(Color(0xFFCCC4E3), Color(0xFFA49ABD)),
-                        ))
+                            if (selected) listOf(Color(0xFFF2E9FF), Color(0xFFC6ADFF), Color(0xFFAC91EA))
+                            else listOf(Color(0xFFE4DDF4), Color(0xFFBEB0DA), Color(0xFFA397BE)),
+                        )).border(1.dp, Color(0xFFF0DFFF), CircleShape)
                         else Modifier.size(width = 46.dp, height = 28.dp).clip(CircleShape)
                             .background(if (selected) Color(0xFF4B5F79) else Color.Transparent),
                         contentAlignment = Alignment.Center,
