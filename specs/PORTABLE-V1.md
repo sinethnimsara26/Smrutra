@@ -1,0 +1,7 @@
+# Portable format v1
+
+The CLI reads a raw UTF-8 JSON object or `SMR1` followed by whitespace and content JSON. Pass `-` for stdin. [Content v1](content-v1.schema.json) accepts optional examples, part of speech, tags and character ID. Existing v1 payloads work without those fields.
+
+A `.smrpack` contains `manifest.json` and `content.json`. A `.smrbackup` contains `manifest.json` and `backup.json`. The common manifest contains a version, package UUID, producer version, exact member path, byte count and SHA-256 digest. The writer uses stored ZIP entries, and the reader accepts stored or deflated data in a two-entry, non-multipart ZIP with an uncommented end-of-directory record. Content is bounded to 1 MiB, backups to 8 MiB, and the manifest to 4 KiB. Unexpected, duplicate, non-file, linked, encrypted and conflicting local-header names are rejected. No archive entries are extracted to disk. Checksums detect corruption but do not authenticate a sender.
+
+Import is additive. Equal current revisions with identical content and older revisions leave existing progress alone. An equal revision with changed content is a conflict. Higher compatible revisions keep the learning item and review history. An entry's form and language and a sense's owner and item identity must stay stable. To replace a meaning with a materially different one, use new IDs. The app previews changes and rejects imports that would collide across entry, sense or item IDs.

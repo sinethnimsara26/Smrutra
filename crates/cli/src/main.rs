@@ -86,20 +86,21 @@ fn load(file: PathBuf) -> Result<Content, String> {
 }
 
 fn save_new(path: &PathBuf, bytes: &[u8]) -> Result<(), String> {
-    // A temporary sibling prevents a failed write from leaving a usable-looking package.
-    let temp = path.with_extension(format!("{}.tmp", Uuid::new_v4()));
-    let result = (|| -> io::Result<()> {
-        use io::Write;
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&temp)?;
-        file.write_all(bytes)?;
-        file.sync_all()?;
-        fs::hard_link(&temp, path)
-    })();
-    let _ = fs::remove_file(&temp);
-    result.map_err(|e| format!("{}: {e}", path.display()))
+    use io::Write;
+    let error = |e| format!("{}: {e}", path.display());
+    // create_new avoids overwrites on both local and removable volumes.
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map_err(error)?;
+    let result = file.write_all(bytes).and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(cause) = result {
+        let _ = fs::remove_file(path);
+        return Err(error(cause));
+    }
+    Ok(())
 }
 
 fn run(command: Command) -> Result<(), String> {

@@ -20,6 +20,7 @@ pub enum Rating {
 pub enum Practice {
     Recall,
     Recognition,
+    Rehearsal,
 }
 
 #[derive(Debug)]
@@ -197,14 +198,7 @@ fn schedule(
         Rating::Good => states.good,
         Rating::Easy => states.easy,
     };
-    let interval_seconds = match (rating, previous) {
-        (Rating::Again, None) => 300,
-        (Rating::Again, Some(_)) => 600,
-        (Rating::Hard, None) => 900,
-        _ => (f64::from(state.interval) * SECONDS_PER_DAY as f64)
-            .ceil()
-            .max(60.0) as i64,
-    };
+    let interval_seconds = interval_seconds(rating, previous.is_some(), state.interval);
     let schedule = Schedule {
         item_id: item_id.into(),
         reviewed_utc_seconds: utc_seconds,
@@ -224,6 +218,17 @@ fn schedule(
     Ok(schedule)
 }
 
+fn interval_seconds(rating: Rating, previously_seen: bool, interval: f32) -> i64 {
+    match (rating, previously_seen) {
+        (Rating::Again, false) => 300,
+        (Rating::Again, true) => 600,
+        (Rating::Hard, false) => 900,
+        _ => (f64::from(interval) * SECONDS_PER_DAY as f64)
+            .ceil()
+            .max(60.0) as i64,
+    }
+}
+
 fn effective_rating(
     practice: Practice,
     correct: bool,
@@ -232,7 +237,7 @@ fn effective_rating(
     requested: Rating,
 ) -> Option<Rating> {
     match practice {
-        Practice::Recognition => None,
+        Practice::Recognition | Practice::Rehearsal => None,
         Practice::Recall if !correct || revealed => Some(Rating::Again),
         Practice::Recall if hint => None,
         Practice::Recall => Some(requested),
@@ -304,9 +309,13 @@ impl SavedEvent {
                 )
             })
             .transpose()?;
-        if let (Some(expected), Some(saved)) = (expected, &self.schedule) {
+        if let (Some(expected), Some(saved), Some(rating)) = (expected, &self.schedule, rating) {
             saved.validate(&self.item_id)?;
-            if saved.matches_replay(&expected) {
+            if saved.matches_replay(&expected)
+                && saved.due_utc_seconds
+                    == self.utc_seconds
+                        + interval_seconds(rating, previous.is_some(), saved.interval_days)
+            {
                 return Ok(());
             }
         } else if rating.is_none() && self.schedule.is_none() {
@@ -326,7 +335,6 @@ impl Schedule {
         let close = |a: f32, b: f32| (a - b).abs() <= a.abs().max(b.abs()).max(1.0) * 1e-5;
         self.reviewed_utc_seconds == expected.reviewed_utc_seconds
             && self.study_day == expected.study_day
-            && self.due_utc_seconds.abs_diff(expected.due_utc_seconds) <= 1
             && close(self.interval_days, expected.interval_days)
             && close(self.stability, expected.stability)
             && close(self.stability_fast, expected.stability_fast)

@@ -23,3 +23,18 @@ Only the FSRS example and vectors were adapted. The rest are unmodified dependen
 Local SDK has platform android-36 and platform-tools. Cached Gradle is 8.13. ADB `shell getprop ro.product.cpu.abilist` confirmed arm64-v8a as the first ABI, corresponding to `aarch64-linux-android`. No NDK was found in the SDK and `cargo ndk --version` reported no such command. After installing only the Rust Android standard library with `rustup target add aarch64-linux-android`, `cargo check --locked -p smrutra-core --target aarch64-linux-android` passed. `cargo ndk -t arm64-v8a build --locked -p smrutra-core` could not start because cargo-ndk is absent. Native linking, binding generation and device execution require a later NDK-equipped run.
 
 [UniFFI](https://github.com/mozilla/uniffi-rs) can expose the existing Rust policy and scheduler through generated Kotlin bindings. It adds native builds and ABI packaging, but preserves the existing model and review vectors. [FSRS-Kotlin](https://github.com/open-spaced-repetition/FSRS-Kotlin) declares MIT in its README and implements FSRS-6; [java-fsrs](https://github.com/open-spaced-repetition/java-fsrs) offers a published JVM library under MIT. Kotlin and Java candidates can avoid the NDK, but neither was verified with the selected FSRS-7 model and golden vectors. A JVM adoption needs a verified FSRS-7 implementation or an explicit decision to select a shared FSRS-6 profile with parity tests. No Android bridge or alternative scheduler was adopted. Voclet and OpenLingo were left for the stages involving native UI because they offer no required core component here.
+
+## SM-RAPID-01 additions
+
+Existing FSRS 7.0.0 and Unicode components continue to run on Android using the pinned Rust code. No JVM scheduler port or whole-app donor was incorporated.
+
+| Component | Version and use | Upstream license and source |
+|---|---|---|
+| zip | 9.9.0. Stored output and optional deflate via flate2/zlib-rs. Other compression and encryption features disabled. | MIT, LICENSE in [zip crate](https://crates.io/crates/zip/9.9.0). |
+| sha2 | 0.11.3. SHA-256 with default features off. | MIT OR Apache-2.0, published license files in [sha2 crate](https://crates.io/crates/sha2/0.11.3). |
+| uuid | 1.29.3. v4 and serde for portable archive identity. | MIT OR Apache-2.0, published license files in [uuid crate](https://crates.io/crates/uuid/1.29.3). |
+| jni | 0.21.1. Safe byte-array transfer methods with no invocation feature. | MIT OR Apache-2.0, published license files in [jni crate](https://crates.io/crates/jni/0.21.1). |
+| AndroidX | Compose BOM 2026.01.01, Material 3 1.4.0, activity-compose 1.11.0, core-ktx 1.17.0, lifecycle 2.9.4 and Room 2.7.2. Native Compose controls, Room SQL and standard Android SAF contracts. | Apache-2.0 in [AndroidX source](https://github.com/androidx/androidx). |
+| Gradle build | Wrapper 8.13, AGP 8.13.2, Kotlin and Compose compiler 2.3.21. | [Gradle source](https://github.com/gradle/gradle) and [Kotlin source](https://github.com/JetBrains/kotlin) use Apache-2.0. AGP is published by Android Tools. |
+
+No dependency source forks. The lockfile pins the exact Rust release graph. Android dependency versions are pinned at the application level. Tests exercise a synthetic 27-item pack, incompatible and repeated import, archive corruption and oversized data, and FSRS-backed backup replay. Android build and device gates are recorded on middle-man.

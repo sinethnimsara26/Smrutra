@@ -36,6 +36,7 @@ struct ReviewRequest {
     hint: bool,
     revealed: bool,
     rating: Rating,
+    practice: Practice,
     previous: Option<Schedule>,
 }
 
@@ -99,7 +100,7 @@ fn run(op: jint, bytes: &[u8]) -> Result<Vec<u8>, String> {
                 Attempt {
                     event_id: &request.event_id,
                     utc_seconds: request.utc_seconds,
-                    practice: Practice::Recall,
+                    practice: request.practice,
                     first_answer: &request.answer,
                     hint_used: request.hint,
                     revealed_before_answer: request.revealed,
