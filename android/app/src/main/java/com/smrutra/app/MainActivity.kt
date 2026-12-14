@@ -182,6 +182,7 @@ internal class AppController(
             sessionId = data.getString("session")
             sessionWithoutClues = data.optBoolean("withoutClues")
             sessionRehearsal = data.optBoolean("sessionRehearsal")
+            finishedSession = data.optBoolean("finishedSession", true)
             studyOrigin = Page.valueOf(data.getString("origin"))
             results = Results(data.getInt("correct"), data.getInt("assisted"), data.getInt("missed"))
             if (activePage == Page.Summary) celebrated.add("session:$sessionId")
@@ -207,6 +208,7 @@ internal class AppController(
             .put("card", active ?: JSONObject.NULL).put("size", sessionSize).put("session", sessionId)
             .put("withoutClues", sessionWithoutClues)
             .put("sessionRehearsal", sessionRehearsal)
+            .put("finishedSession", finishedSession)
             .put("origin", studyOrigin.name).put("correct", results.correct).put("assisted", results.assisted)
             .put("missed", results.missed).toString()
     }
@@ -380,6 +382,8 @@ internal class AppController(
     private var sessionWithoutClues = false
     var sessionRehearsal = false
         private set
+    var finishedSession by mutableStateOf(false)
+        private set
     var sessionId = ""
         private set
     private val celebrated = mutableSetOf<String>()
@@ -432,6 +436,7 @@ internal class AppController(
         queue = items.take(12)
         sessionSize = queue.size
         results = Results()
+        finishedSession = false
         sessionWithoutClues = startWithoutClues
         sessionRehearsal = rehearsal
         card = Card(queue.first(), rehearsal = rehearsal, fullAnswer = sessionWithoutClues)
@@ -516,6 +521,7 @@ internal class AppController(
         queue = queue.drop(1)
         card = queue.firstOrNull()?.let { Card(it, rehearsal = sessionRehearsal, fullAnswer = sessionWithoutClues) }
         if (card == null) {
+            finishedSession = true
             page = Page.Summary
             feedback.send(id, FeedbackEvent.Complete)
         } else feedback.send(id, FeedbackEvent.Next)

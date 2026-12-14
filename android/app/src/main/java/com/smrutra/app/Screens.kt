@@ -614,12 +614,20 @@ private fun Study(app: AppController) = PaddedPage {
 
 @Composable
 private fun Summary(app: AppController) = PaddedPage {
-    Heading("Session complete")
-    RachelCelebration(app, "session:${app.sessionId}", FeedbackEvent.Complete,
-        app.library?.settings?.reducedMotion == true)
+    Heading(if (app.finishedSession) "Session complete" else "Session summary")
+    if (app.finishedSession) {
+        RachelCelebration(app, "session:${app.sessionId}", FeedbackEvent.Complete,
+            app.library?.settings?.reducedMotion == true)
+    }
     Panel {
-        val noun = if (app.sessionRehearsal) "practice attempts" else "reviews"
-        Text("${app.results.total} $noun", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        val total = app.results.total
+        val noun = when {
+            app.sessionRehearsal && total == 1 -> "practice attempt"
+            app.sessionRehearsal -> "practice attempts"
+            total == 1 -> "review"
+            else -> "reviews"
+        }
+        Text("$total $noun", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Secondary("${app.results.correct} correct without clues")
         Secondary("${app.results.assisted} correct with support")
         Secondary("${app.results.missed} missed or rated Again")
