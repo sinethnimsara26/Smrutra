@@ -217,6 +217,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         day,
         activity: "Recall".into(),
         slots: vec![BackupJourneySlot {
+            recognized: None,
             self_rating: None,
             item_id: completion["item_id"].as_str().unwrap().into(),
             item_revision: completion["revision"].as_u64().unwrap() as u32,
@@ -228,6 +229,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     let extra_id = uuid::Uuid::from_u128(2);
     let extra_source = &backup.journey.as_ref().unwrap()[0].slots[0];
     let extra_slot = BackupJourneySlot {
+        recognized: None,
         self_rating: None,
         item_id: extra_source.item_id.clone(),
         item_revision: extra_source.item_revision,
@@ -283,6 +285,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         day,
         activity: format!("ReplayRecall/{ID}/0"),
         slots: vec![BackupJourneySlot {
+            recognized: None,
             self_rating: None,
             item_id: completion["item_id"].as_str().unwrap().into(),
             item_revision: completion["revision"].as_u64().unwrap() as u32,
@@ -305,6 +308,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         day,
         activity: "MeaningRating".into(),
         slots: vec![BackupJourneySlot {
+            recognized: None,
             self_rating: Some("Hard".into()),
             item_id: completion["item_id"].as_str().unwrap().into(),
             item_revision: completion["revision"].as_u64().unwrap() as u32,

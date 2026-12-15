@@ -165,6 +165,16 @@ internal class AppController(
         })
     }
 
+    fun recognizeMeaning(slot: JourneySlot, selected: String) = run {
+        val plan = meaningPlan ?: return@run
+        val day = localDay(Instant.now().epochSecond)
+        val correct = withContext(Dispatchers.IO) { store.recognizeMeaning(plan.plan.id, slot.ordinal, selected, day) }
+        meaningPlan = plan.copy(slots = plan.slots.map {
+            if (it.ordinal == slot.ordinal) it.copy(completionDay = day, recognized = correct) else it
+        })
+        feedback.send("${plan.plan.id}:${slot.ordinal}", if (correct) FeedbackEvent.Correct else FeedbackEvent.Missed)
+    }
+
     fun chooseCourse(selected: JourneyCourse) {
         if (course != selected) recallPath = emptyList()
         course = selected
@@ -178,7 +188,8 @@ internal class AppController(
     }
 
     fun startJourney(plan: PlannedJourney) {
-        if (plan.plan.activity == JourneyActivity.MeaningRating.name) {
+        if (plan.plan.activity == JourneyActivity.MeaningRating.name ||
+            plan.plan.activity == JourneyActivity.Recognition.name) {
             meaningPlan = plan
             navigate(Page.Rating)
             return

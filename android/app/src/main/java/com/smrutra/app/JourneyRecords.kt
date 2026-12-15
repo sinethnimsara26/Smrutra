@@ -31,9 +31,10 @@ internal data class JourneySlot(
     val completionEventId: String? = null,
     val completionDay: Long? = null,
     val selfRating: String? = null,
+    val recognized: Boolean? = null,
 ) {
     val occurrence get() = RecallOccurrence(itemId, generation)
-    val resolved get() = completionEventId != null || selfRating != null
+    val resolved get() = completionEventId != null || selfRating != null || recognized != null
 }
 
 @Entity(foreignKeys = [ForeignKey(entity = JourneyPlan::class, parentColumns = ["id"],
@@ -68,6 +69,7 @@ internal data class PlannedJourney(
                 .put("completion_event_id", it.completionEventId ?: JSONObject.NULL)
                 .put("completion_day", it.completionDay ?: JSONObject.NULL)
                 .put("self_rating", it.selfRating ?: JSONObject.NULL)
+                .put("recognized", it.recognized ?: JSONObject.NULL)
         }))
 }
 
@@ -78,7 +80,8 @@ internal fun journeyFromBackup(json: JSONObject): PlannedJourney {
             if (slot.isNull("generation")) null else slot.getString("generation"),
             if (slot.isNull("completion_event_id")) null else slot.getString("completion_event_id"),
             if (slot.isNull("completion_day")) null else slot.getLong("completion_day"),
-            if (slot.isNull("self_rating")) null else slot.getString("self_rating"))
+            if (slot.isNull("self_rating")) null else slot.getString("self_rating"),
+            if (slot.isNull("recognized")) null else slot.getBoolean("recognized"))
     }
     val checkpoint = json.optJSONObject("checkpoint")?.let {
         JourneyCheckpoint(id, it.getInt("ordinal"), it.getString("event_id"), it.getString("answer"),

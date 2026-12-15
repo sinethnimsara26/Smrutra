@@ -249,6 +249,8 @@ pub struct BackupJourneySlot {
     pub completion_day: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub self_rating: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recognized: Option<bool>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -397,7 +399,8 @@ impl Backup {
                 }
                 let replay = plan.activity.starts_with("ReplayRecall/");
                 let rating = plan.activity == "MeaningRating" && plan.course_id == "en";
-                if plan.activity != "Recall" && !rating {
+                let recognition = plan.activity == "Recognition" && plan.course_id == "en";
+                if plan.activity != "Recall" && !rating && !recognition {
                     let (source, sequence) = plan
                         .activity
                         .strip_prefix(if replay {
@@ -445,6 +448,7 @@ impl Backup {
                 }
                 if let Some(checkpoint) = &plan.checkpoint
                     && (rating
+                        || recognition
                         || checkpoint.event_id.is_nil()
                         || !checkpoint_ids.insert(checkpoint.event_id)
                         || ids.contains(&checkpoint.event_id.to_string())
@@ -484,7 +488,8 @@ impl Backup {
                         return Err("invalid journey occurrence".into());
                     }
                     if rating {
-                        if slot.generation.is_some()
+                        if slot.recognized.is_some()
+                            || slot.generation.is_some()
                             || slot.completion_event_id.is_some()
                             || !match (&slot.self_rating, slot.completion_day) {
                                 (None, None) => true,
@@ -502,7 +507,21 @@ impl Backup {
                         }
                         continue;
                     }
-                    if slot.self_rating.is_some() {
+                    if recognition {
+                        if slot.generation.is_some()
+                            || slot.completion_event_id.is_some()
+                            || slot.self_rating.is_some()
+                            || !match (slot.recognized, slot.completion_day) {
+                                (None, None) => true,
+                                (Some(_), Some(day)) => day >= plan.day,
+                                _ => false,
+                            }
+                        {
+                            return Err("invalid meaning recognition result".into());
+                        }
+                        continue;
+                    }
+                    if slot.self_rating.is_some() || slot.recognized.is_some() {
                         return Err("self-rating on a scheduled recall slot".into());
                     }
                     match (&slot.completion_event_id, slot.completion_day) {

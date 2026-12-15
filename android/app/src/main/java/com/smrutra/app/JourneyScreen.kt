@@ -136,7 +136,12 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
     val resolved = node.resolved
     val finished = resolved == total
     val rating = node.plan.activity == JourneyActivity.MeaningRating.name
-    val title = if (rating) "Rate meaning" else "Recall"
+    val recognition = node.plan.activity == JourneyActivity.Recognition.name
+    val title = when {
+        rating -> "Rate meaning"
+        recognition -> "Recognize meaning"
+        else -> "Recall"
+    }
     Box {
         Column(Modifier.widthIn(max = 144.dp).clip(CircleShape)
             .background(Brush.verticalGradient(listOf(Color(0xFF68459C), Color(0xFF2F2254))))
@@ -157,8 +162,11 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                     color = Color(0xFF362A55), tonalElevation = 3.dp, shadowElevation = 8.dp) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(title, style = MaterialTheme.typography.titleLarge)
-                        Text(if (rating) "Recall the meaning, then rate how easily it came to mind."
-                            else "Recall the word from its meaning.")
+                        Text(when {
+                            rating -> "Recall the meaning, then rate how easily it came to mind."
+                            recognition -> "Choose the meaning that matches the word."
+                            else -> "Recall the word from its meaning."
+                        })
                         Text("$resolved of $total resolved · ${node.completedThatDay} on this day")
                         FilledTonalButton(onClick = if (finished) review ?: dismiss else start) {
                             Text(if (finished) { if (review == null) "Close" else "Review" }
