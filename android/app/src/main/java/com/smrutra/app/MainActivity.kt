@@ -52,7 +52,7 @@ internal fun ComponentActivity.enableSmrutraEdgeToEdge() {
     enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
 }
 
-internal enum class Page { Today, Library, Progress, Settings, Study, Summary, Auxiliary }
+internal enum class Page { Today, Courses, Library, Progress, Settings, Study, Summary, Auxiliary }
 
 internal data class Card(
     val item: Item,
@@ -108,6 +108,38 @@ internal class AppController(
         soundPrefs.edit().putFloat("volume", soundVolume).apply()
     }
     var page by mutableStateOf(Page.Today)
+    private val journeyPrefs = context.getSharedPreferences("journey", Context.MODE_PRIVATE)
+    var course by mutableStateOf(journeyCourses.first { it.id == journeyPrefs.getString("course", "en") })
+        private set
+    var recallPath by mutableStateOf<List<PlannedJourney>>(emptyList())
+        private set
+    private var sessionPlanId: String? = null
+
+    fun chooseCourse(selected: JourneyCourse) {
+        if (course != selected) recallPath = emptyList()
+        course = selected
+        journeyPrefs.edit().putString("course", selected.id).apply()
+        navigate(Page.Today)
+    }
+
+    suspend fun refreshRecallPath(selected: JourneyCourse, timestamp: Long) {
+        val plans = withContext(Dispatchers.IO) { store.recallPath(selected, timestamp) }
+        if (course == selected) recallPath = plans
+    }
+
+    fun startJourney(plan: PlannedJourney) {
+        val snapshot = library ?: return
+        val eligible = snapshot.recallCandidates(course).filter { it.availableAt <= now }
+            .mapTo(mutableSetOf(), RecallCandidate::occurrence)
+        val items = snapshot.items.associateBy(Item::id)
+        val unanswered = plan.slots.filter { it.completionEventId == null && it.occurrence in eligible }
+            .mapNotNull { slot -> items[slot.itemId]?.takeIf { it.revision == slot.itemRevision } }
+        if (unanswered.isEmpty()) {
+            notice("There are no eligible questions left in this activity.")
+            return
+        }
+        start(unanswered, planId = plan.plan.id)
+    }
     var library by mutableStateOf<Library?>(null)
     var libraryFailed by mutableStateOf(false)
         private set
@@ -179,6 +211,7 @@ internal class AppController(
             queue = restoredQueue
             card = restoredCard
             sessionSize = data.getInt("size")
+            sessionPlanId = data.optString("planId").ifBlank { null }
             sessionId = data.getString("session")
             sessionWithoutClues = data.optBoolean("withoutClues")
             sessionRehearsal = data.optBoolean("sessionRehearsal")
@@ -209,6 +242,7 @@ internal class AppController(
             .put("withoutClues", sessionWithoutClues)
             .put("sessionRehearsal", sessionRehearsal)
             .put("finishedSession", finishedSession)
+            .put("planId", sessionPlanId.orEmpty())
             .put("origin", studyOrigin.name).put("correct", results.correct).put("assisted", results.assisted)
             .put("missed", results.missed).toString()
     }
@@ -428,12 +462,13 @@ internal class AppController(
         if (!busy && active.feedback == null) card = active.copy(fullAnswer = true, answer = "")
     }
 
-    fun start(items: List<Item>, origin: Page = Page.Today, rehearsal: Boolean = false) {
+    fun start(items: List<Item>, origin: Page = Page.Today, rehearsal: Boolean = false, planId: String? = null) {
         if (items.isEmpty() || busy) return
         feedback.startSession()
         celebrated.clear()
         studyOrigin = origin
-        queue = items.take(12)
+        sessionPlanId = planId
+        queue = if (planId == null) items.take(12) else items
         sessionSize = queue.size
         results = Results()
         finishedSession = false
@@ -481,7 +516,10 @@ internal class AppController(
         val timestamp = Instant.now().epochSecond
         val event = withContext(Dispatchers.IO) {
             store.review(current.item.id, current.item.revision, current.eventId, current.answer, current.hintLevel > 0,
-                current.revealed, rating, timestamp, localDay(timestamp), current.rehearsal)
+                current.revealed, rating, timestamp, localDay(timestamp), current.rehearsal,
+                sessionPlanId?.takeUnless { current.rehearsal }?.let { plan ->
+                    checkNotNull(store.recallSlot(plan, current.item.id)) { "The study plan is no longer available." }
+                })
         }
         val before = library?.progression
         val outcome = when {

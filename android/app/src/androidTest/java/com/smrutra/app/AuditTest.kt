@@ -16,7 +16,7 @@ import kotlin.system.measureNanoTime
 class AuditTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    @Test fun dashboardExposesAccessibleTabsAndSettings() {
+    @Test fun journeyExposesAccessibleCoursePickerAndDrawer() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val automation = instrumentation.uiAutomation
         automation.serviceInfo = automation.serviceInfo.apply {
@@ -51,19 +51,14 @@ class AuditTest {
                 } while (SystemClock.uptimeMillis() < deadline)
                 throw AssertionError("Accessibility action did not open $label")
             }
-            val progress = find("Progress")
-            val home = find("Home", requireSelected = true)
-            val library = find("Library")
             val minimum = (48 * context.resources.displayMetrics.density).toInt()
-            for (tab in listOf(progress, home, library)) {
-                val bounds = Rect().also(tab::getBoundsInScreen)
-                assertTrue("Tab touch target is at least 48 dp", bounds.height() >= minimum && bounds.width() >= minimum)
-            }
-            assertFalse(progress.isSelected)
-            assertFalse(library.isSelected)
+            val menu = find("Menu")
+            val bounds = Rect().also(menu::getBoundsInScreen)
+            assertTrue("Menu touch target is at least 48 dp", bounds.height() >= minimum && bounds.width() >= minimum)
+            assertTrue(menu.performAction(AccessibilityNodeInfo.ACTION_CLICK))
             select("Library", Page.Library)
-            select("Home", Page.Today)
-            assertFalse(find("Settings").isSelected)
+            scenario.onActivity { ViewModelProvider(it)[AppController::class.java].navigate(Page.Today) }
+            assertTrue(find("Menu").performAction(AccessibilityNodeInfo.ACTION_CLICK))
             select("Settings", Page.Settings)
             assertTrue(find("Study").isClickable)
         }

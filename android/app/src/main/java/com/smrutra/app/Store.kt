@@ -255,6 +255,14 @@ internal class Store(private val db: SmrutraDb) {
         return dao.journeyPlans().map { PlannedJourney(it, slots[it.id].orEmpty()) }
     }
 
+    suspend fun recallPath(course: JourneyCourse, now: Long): List<PlannedJourney> = db.withTransaction {
+        planDailyRecall(course, now)
+        journeySnapshot().filter { it.plan.courseId == course.id && it.plan.activity == JourneyActivity.Recall.name }
+    }
+
+    suspend fun recallSlot(planId: String, itemId: String): JourneySlot? =
+        dao.journeySlots(planId).singleOrNull { it.itemId == itemId }
+
     suspend fun planDailyRecall(course: JourneyCourse, now: Long, day: Long = localDay(now)): PlannedJourney? =
         db.withTransaction {
             val prior = dao.journeyPlan(course.id, day, JourneyActivity.Recall.name)

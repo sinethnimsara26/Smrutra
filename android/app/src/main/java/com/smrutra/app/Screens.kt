@@ -84,19 +84,12 @@ internal fun SmrutraScreen(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             snackbarHost = { SnackbarHost(app.snackbar) },
-            bottomBar = {
-                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0 && app.page.isDashboard) {
-                    Column(Modifier.fillMaxWidth()) {
-                        if (app.page == Page.Today) HomeMascot(library, app.now)
-                        DashboardBar(app)
-                    }
-                }
-            },
         ) { insets ->
             Box(Modifier.fillMaxSize().padding(insets).imePadding()) {
                 DashboardContent(app.page, library?.settings?.reducedMotion == true) { page ->
                     when (page) {
-                        Page.Today -> Today(app, library, importPack)
+                        Page.Today -> JourneyHome(app, importPack)
+                        Page.Courses -> CoursePicker(app)
                         Page.Library -> LibraryScreen(app, library, importPack)
                         Page.Progress -> PaddedPage { ProgressContent(library, app.now) }
                         Page.Settings -> Preferences(app, library, importPack, importBackup, export)
