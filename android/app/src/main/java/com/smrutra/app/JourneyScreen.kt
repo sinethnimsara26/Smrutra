@@ -45,6 +45,11 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+internal val JourneyGlyphBackground = Color(0xFF211932)
+internal val JourneyGlyphForeground = Color(0xFFF8F0FF)
+internal val JourneyCaption = Color(0xFFE2CBFF)
+internal val JourneyPopupBackground = Color(0xFF362A55)
+
 @Composable
 internal fun JourneyHome(app: AppController, importPack: () -> Unit) {
     val courses = rememberSaveableStateHolder()
@@ -112,7 +117,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
             }
         }
         Text(LocalDate.ofEpochDay(visibleDay).format(DateTimeFormatter.ofPattern("MMM d, uuuu")),
-            Modifier.align(Alignment.CenterHorizontally).padding(6.dp), color = Color(0xFFE2CBFF))
+            Modifier.align(Alignment.CenterHorizontally).padding(6.dp), color = JourneyCaption)
         if (plans.isEmpty()) {
             Text(if (app.library == null) "Opening your course…" else "No recall activity available today",
                 Modifier.padding(24.dp))
@@ -190,7 +195,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
 private fun UnrecordedDays(days: Long) {
     Text(if (days == 1L) "1 day without a recorded plan" else "$days days without recorded plans",
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        style = MaterialTheme.typography.labelMedium, color = Color(0xFFE2CBFF),
+        style = MaterialTheme.typography.labelMedium, color = JourneyCaption,
         textAlign = TextAlign.Center)
 }
 
@@ -246,13 +251,17 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                     CircularProgressIndicator(progress = { resolved.toFloat() / total },
                         modifier = Modifier.size(64.dp), color = glow,
                         trackColor = Color(0xFF1C1830).copy(alpha = .55f), strokeWidth = 4.dp)
-                    Text(when {
-                        finished -> "✓"
-                        rating -> "◆"
-                        recognition -> "≋"
-                        else -> "↺"
-                    }, style = MaterialTheme.typography.headlineLarge, color = Color.White,
-                        modifier = Modifier.clearAndSetSemantics {})
+                    Box(Modifier.size(46.dp).background(JourneyGlyphBackground, CircleShape),
+                        contentAlignment = Alignment.Center) {
+                        Text(when {
+                            finished -> "✓"
+                            contextual -> "✦"
+                            rating -> "◆"
+                            recognition -> "≋"
+                            else -> "↺"
+                        }, fontSize = with(LocalDensity.current) { 24.dp.toSp() }, color = JourneyGlyphForeground,
+                            modifier = Modifier.clearAndSetSemantics {})
+                    }
                 }
             }
             Text(title, fontWeight = FontWeight.Bold, color = Color(0xFFF8F0FF),
@@ -263,7 +272,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
             val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
             val position = remember(margin) { JourneyPopupPosition(margin) }
             Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
-                val panel = Color(0xFF362A55)
+                val panel = JourneyPopupBackground
                 Box(Modifier.drawBehind {
                     val anchor = position.pointer ?: return@drawBehind
                     val inset = 24.dp.toPx().coerceAtMost(size.width / 2)
