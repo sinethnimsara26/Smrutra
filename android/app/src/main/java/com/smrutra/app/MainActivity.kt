@@ -165,7 +165,7 @@ internal class AppController(
         withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(plan.plan.id) }
         meaningPlan = plan.copy(checkpoint = null)
         if (plan.slots.all { it.resolved }) {
-            saved.remove<String>("journeyLesson")
+            clearAuxiliaryDraft()
             feedback.send("meaning-complete:${plan.plan.id}", FeedbackEvent.Complete)
         }
         onSaved()
@@ -181,7 +181,7 @@ internal class AppController(
                 withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(checkpoint) }
                 recallPath = recallPath.map { if (it.plan.id == plan.plan.id) plan.copy(checkpoint = checkpoint) else it }
             }
-            saved.remove<String>("journeyLesson")
+            clearAuxiliaryDraft()
             page = if (plan.plan.activity.startsWith("Extra")) Page.Extra else Page.Today
         }
     }
@@ -220,17 +220,26 @@ internal class AppController(
     private var auxiliaryExtraOriginId: String? = null
 
     fun persistAuxiliaryDraft(slot: JourneySlot, answer: String, position: Int, revealed: Boolean) {
-        saved["journeyLesson"] = JSONObject()
+        val draft = JSONObject()
             .put("plan", slot.planId).put("ordinal", slot.ordinal).put("answer", answer)
             .put("position", position).put("revealed", revealed)
             .put("origin", auxiliaryExtraOriginId)
             .toString()
+        if (saved.get<String>("journeyLesson") == draft) return
+        saved["journeyLesson"] = draft
+        journeyPrefs.edit().putString("journeyLesson", draft).apply()
+    }
+
+    private fun clearAuxiliaryDraft() {
+        saved.remove<String>("journeyLesson")
+        journeyPrefs.edit().remove("journeyLesson").apply()
     }
 
     private suspend fun restoreAuxiliaryLesson(): Boolean {
-        val raw = saved.get<String>("journeyLesson") ?: return false
+        val raw = saved.get<String>("journeyLesson") ?: journeyPrefs.getString("journeyLesson", null) ?: return false
         val draft = JSONObject(raw)
         val plan = withContext(Dispatchers.IO) { store.journeySnapshot(draft.getString("plan")) } ?: return false
+        if (plan.plan.courseId != course.id) return false
         val ordinal = draft.optInt("ordinal", -1)
         val checkpoint = plan.slots.getOrNull(ordinal)?.let { slot ->
             JourneyCheckpoint(plan.plan.id, slot.ordinal, java.util.UUID.randomUUID().toString(),
@@ -369,7 +378,7 @@ internal class AppController(
         } catch (_: Exception) {
             notice("The open lesson could not be restored.")
         }
-        saved.remove<String>("journeyLesson")
+        clearAuxiliaryDraft()
         val draft = saved.get<String>("studyDraft") ?: return
         try {
             val data = JSONObject(draft)
@@ -507,6 +516,7 @@ internal class AppController(
 
     fun restore(preview: RestorePreview) = run {
         withContext(Dispatchers.IO) { store.applyRestore(preview) }
+        clearAuxiliaryDraft()
         pendingRestore = null
         reload()
         notice("Backup restored.")
@@ -587,7 +597,7 @@ internal class AppController(
                     session.draft, session.turn.toString(), 0, false, false)
                 withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(draft) }
             } else withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(slot.planId) }
-            saved.remove<String>("journeyLesson")
+            clearAuxiliaryDraft()
             auxiliary = null
             page = if (withContext(Dispatchers.IO) { store.journeyPlan(slot.planId) }
                     ?.activity?.startsWith("Extra") == true) Page.Extra else Page.Today
