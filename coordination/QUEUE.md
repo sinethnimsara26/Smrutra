@@ -13,7 +13,7 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | SM-LEARNING-02 (STORY/CONTENT core) | Codex | IMPLEMENTED — 0.3.0-dev installed; PR #8 | [Functional learning sprint](../prompts/codex/012-learning-content-sprint.md) | work/012-learning-content |
 | SM-REDESIGN-01 | Codex | IN REVIEW — installed redesign candidate, device acceptance in progress | [Detailed redesign assignment](../prompts/codex/013-major-ux-redesign.md) | work/013-ux-redesign |
 | SM-JOURNEY-01 | Codex | INCOMPLETE — PR #10, user rejects visual result; finish under SM-JOURNEY-02 | [Full journey rewrite](../prompts/codex/014-continuous-journey-rewrite.md) | work/014-continuous-journey |
-| SM-JOURNEY-02 | Codex | READY — finish 01 plus reference-driven visual recovery in one goal | [Corrective assignment](../prompts/codex/015-journey-visual-recovery.md) | work/014-continuous-journey |
+| SM-JOURNEY-02 | Codex | DEVELOPMENT BUILD INSTALLED — Library performance, remaining visual coverage and user approval open | [Corrective assignment](../prompts/codex/015-journey-visual-recovery.md) | work/014-continuous-journey |
 | SM-CAST-03 | Codex | PLANNED — 100+ expressions, later wardrobe/supporting cast | [Character plan](../docs/CHARACTER-BIBLE-PLAN.md) | TBD |
 | SM-CONTENT remainder / SM-SYNC-01 | Codex | PLANNED | [Updated roadmap](../docs/ROADMAP-IDENTITY-ADDENDUM.md) | TBD |
 SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.
