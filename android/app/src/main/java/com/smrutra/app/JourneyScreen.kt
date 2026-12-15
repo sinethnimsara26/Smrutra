@@ -202,7 +202,9 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                             highlightRequest++
                         }
                     }) {
-                    JourneyRachel(reduced, portraitSize, mascotReacting)
+                    val todayPlans = plans.filter { it.plan.day == today }
+                    val finishedToday = todayPlans.isNotEmpty() && todayPlans.all { it.resolved == it.plan.plannedTotal }
+                    JourneyRachel(reduced, portraitSize, reacting = mascotReacting != finishedToday)
                 }
             }
         }
