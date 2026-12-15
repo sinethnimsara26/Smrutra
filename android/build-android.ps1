@@ -32,6 +32,11 @@ try {
     cargo run --locked -p smrutra -- pack specs/fixtures/learning-demo-v2.json $learningTemp --package-id 27780041-afc8-42c6-b318-5f7ecbfeb048
     if ($LASTEXITCODE) { throw 'Learning sample build failed' }
     Move-Item -LiteralPath $learningTemp -Destination $learningAsset -Force
+    $recognitionAsset = Join-Path $assets.FullName 'recognition-demo.smrpack'
+    $recognitionTemp = Join-Path $assets.FullName ([guid]::NewGuid().ToString() + '.tmp')
+    cargo run --locked -p smrutra -- pack specs/fixtures/recognition-demo-v2.json $recognitionTemp --package-id a6c644c8-f2a1-4e25-ad6b-a92eaf291cad
+    if ($LASTEXITCODE) { throw 'Recognition sample build failed' }
+    Move-Item -LiteralPath $recognitionTemp -Destination $recognitionAsset -Force
     $tasks = @(':app:testDebugUnitTest', ':app:assembleDebug')
     if ($DeviceTests) {
         # Connected tests may remove the target package. Only target the disposable sandbox.

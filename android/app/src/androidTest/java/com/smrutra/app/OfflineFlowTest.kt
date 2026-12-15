@@ -41,6 +41,41 @@ class OfflineFlowTest {
         }
     }
 
+    @Test fun recognitionKeepsOriginalChoiceOrderThroughRestoreAndReplay() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
+        try {
+            val store = Store(db)
+            val pack = context.assets.open("recognition-demo.smrpack").use { it.readBytes() }
+            store.applyImport(store.previewImport(pack))
+            val course = journeyCourses.first()
+            val now = 86_401L
+            val day = localDay(now)
+            val plan = store.recallPath(course, now).single { it.plan.mode == "Recognition" }
+            val items = store.library().items.associateBy(Item::id)
+            assertEquals(4, plan.slots.size)
+            plan.slots.forEach { slot ->
+                val choices = checkNotNull(slot.recognitionChoices)
+                val meaning = items.getValue(slot.itemId).meaning
+                assertEquals(3, choices.toSet().size)
+                assertTrue(meaning in choices)
+                val selected = if (slot.ordinal == 0) choices.first { it != meaning } else meaning
+                assertEquals(slot.ordinal != 0, store.recognizeMeaning(plan.plan.id, slot.ordinal, selected, day))
+            }
+            store.applyRestore(store.previewRestore(store.export()))
+            val restored = store.recallPath(course, now).single { it.plan.id == plan.plan.id }
+            assertEquals(plan.slots.map { it.recognitionChoices }, restored.slots.map { it.recognitionChoices })
+            assertEquals(listOf(false, true, true, true), restored.slots.map(JourneySlot::recognized))
+            val replay = store.openReplay(plan.plan.id, now)
+            assertEquals(plan.slots.map { it.recognitionChoices }, replay.slots.map { it.recognitionChoices })
+            assertEquals(0, replay.resolved)
+            assertTrue(store.library().activity.isEmpty())
+            assertTrue(store.library().memories.isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun authoredContextCompletesWithoutARecallEvent() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
