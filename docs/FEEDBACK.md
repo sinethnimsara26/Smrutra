@@ -66,3 +66,6 @@ User confirms glassy aesthetic, full-screen course selection, independent Englis
 
 ## U024 — Extra study and Rachel shortcut (2026-12-15)
 User confirms preserve FSRS, unseen imported vocabulary flows to future daily work; optional extra study dynamically changes future plans. Tapping Rachel returns to today's first remaining activity in current course instead of a separate jump button. See DAILY-ACTIVITY-PATH-CONCEPT.md U024. Discussion only.
+
+## U025 — Separate extra-work journey and adaptive daily quantity (2026-12-15)
+User rejects bonus bubble on main path. Completed node popup Review (same material, original result unchanged), then Extra work opens separate same-activity/course bubble path with Rachel, back arrow replacing brand, no course pill or date tab. Extra packs same size as normal activity example 10, repeat as desired with real scheduling impact. Daily workload adaptive to Anki/FSRS, not predetermined. See DAILY-ACTIVITY-PATH-CONCEPT.md U025 for confirmed requirements and open sizing details. Discussion only.
