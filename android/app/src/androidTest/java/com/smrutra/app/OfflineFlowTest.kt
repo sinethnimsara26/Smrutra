@@ -35,10 +35,11 @@ class OfflineFlowTest {
         val earliest = now - 9 * 86_400
         val original = checkNotNull(store.planDailyRecall(english, earliest))
         val items = store.library().items.associateBy(Item::id)
-        val slot = original.slots.first()
-        val item = items.getValue(slot.itemId)
-        store.review(item.id, item.revision, UUID.randomUUID().toString(), item.form, false, false, "good",
-            earliest, localDay(earliest), journeySlot = slot)
+        original.slots.forEach { slot ->
+            val item = items.getValue(slot.itemId)
+            store.review(item.id, item.revision, UUID.randomUUID().toString(), item.form, false, false, "good",
+                earliest, localDay(earliest), journeySlot = slot)
+        }
         for (offset in listOf(7, 4, 1, 0)) {
             val timestamp = now - offset * 86_400
             store.recallPath(english, timestamp)
