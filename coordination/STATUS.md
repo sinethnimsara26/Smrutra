@@ -42,3 +42,5 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 2026-12-15 — Codex claimed SM-JOURNEY-01 on work/014-continuous-journey, stacked on PR #9 at e00b237572b11795ac7da25acb4844f5dc1cece7.
 
 2026-12-15 — SM-JOURNEY-01 development candidate 0.5.0-dev (8) staged locally from 4b08dc8f911910f1c680eef24c071a5ec036ea22. Draft PR #10 and physical acceptance remain open.
+
+2026-12-15 — SM-JOURNEY-01 revised 0.5.0-dev (8) installed and verified on the physical handset from 5e241a4e92f5cf14425daef8d6001f551edc9ce9 following the offline connected suite. Draft PR #10 remains open for final manual and matched benchmark acceptance.

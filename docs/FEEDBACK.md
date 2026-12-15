@@ -75,3 +75,5 @@ User specifies default Duolingo-inspired lesson shell with progress bar, Rachel 
 
 ## U027 — Major journey rewrite authorized (2026-12-15)
 User authorizes full U022–U026 implementation in one substantial assignment with detailed Git prompt, short launch command, reuse-first credit efficiency, preserve FSRS/core/data. SM-JOURNEY-01 queued. All previously discussed path/extra/lesson requirements now implementation scope; provisional policy decisions explicitly documented. Known PR #9 performance regression remains open and must be measured. No user visual approval claimed.
+
+2026-12-15 — U027: The user rejected the early purple path, small concentric buttons, rectangular-looking detail, right-side waist-up mascot, and text Menu. Revised design uses a deep blue-green background, brighter raised buttons, a centered course pill, far-left hamburger, and full-body Rachel vertically centered on the left of both paths. Keep waist-up pop-in art for celebrations and correct answers. The supplied screenshots informed spacing, size and depth. Smrutra uses its own artwork, typography, shapes and colors. User visual approval remains open.
