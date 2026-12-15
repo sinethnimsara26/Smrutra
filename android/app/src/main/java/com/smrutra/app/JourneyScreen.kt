@@ -372,6 +372,15 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
 internal fun ExtraRecallScreen(app: AppController) {
     val origin = app.extraOrigin
     var expanded by rememberSaveable(origin?.id) { mutableStateOf<String?>(null) }
+    var reactionRequest by remember(origin?.id) { mutableIntStateOf(0) }
+    var reacting by remember(origin?.id) { mutableStateOf(false) }
+    LaunchedEffect(reactionRequest) {
+        if (reactionRequest > 0) {
+            reacting = true
+            delay(620)
+            reacting = false
+        }
+    }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val reduced = app.library?.settings?.reducedMotion == true
@@ -402,19 +411,24 @@ internal fun ExtraRecallScreen(app: AppController) {
                 itemsIndexed(packs, key = { _, pack -> pack.plan.id }) { index, pack ->
                     Box(Modifier.fillMaxWidth(),
                         contentAlignment = if (index % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
+                        val targetIndex = if (current >= 0) current else packs.lastIndex
                         RecallNode(pack, expanded == pack.plan.id, open = { expanded = pack.plan.id },
-                            dismiss = { expanded = null }, start = { expanded = null; app.startJourney(pack) })
+                            dismiss = { expanded = null }, start = { expanded = null; app.startJourney(pack) },
+                            highlighted = reacting && index == targetIndex, reducedMotion = reduced)
                     }
                 }
             }
             Box(Modifier.align(Alignment.CenterStart)
                 .width(portraitSize.dp).height(portraitHeight).clickable(enabled = packs.isNotEmpty(),
+                interactionSource = null, indication = null,
                 onClickLabel = "Return to the latest pack", role = Role.Button) {
+                expanded = null
+                reactionRequest++
                 scope.launch {
                     val index = if (current >= 0) current else packs.lastIndex
                     if (reduced) list.scrollToItem(index) else list.animateScrollToItem(index)
                 }
-            }) { JourneyRachel(reduced, portraitSize) }
+            }) { JourneyRachel(reduced, portraitSize, reacting) }
         }
     }
 }
