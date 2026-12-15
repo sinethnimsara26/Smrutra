@@ -52,7 +52,7 @@ internal fun ComponentActivity.enableSmrutraEdgeToEdge() {
     enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
 }
 
-internal enum class Page { Today, Courses, Library, Progress, Settings, Study, Summary, Auxiliary }
+internal enum class Page { Today, Courses, Library, Progress, Settings, Extra, Study, Summary, Auxiliary }
 
 internal data class Card(
     val item: Item,
@@ -113,6 +113,25 @@ internal class AppController(
         private set
     var recallPath by mutableStateOf<List<PlannedJourney>>(emptyList())
         private set
+    var extraOrigin by mutableStateOf<JourneyPlan?>(null)
+        private set
+    var extraPath by mutableStateOf<List<PlannedJourney>>(emptyList())
+        private set
+
+    fun openExtra(origin: PlannedJourney) {
+        if (extraOrigin != origin.plan) extraPath = emptyList()
+        extraOrigin = origin.plan
+        navigate(Page.Extra)
+    }
+
+    suspend fun refreshExtra(origin: JourneyPlan, timestamp: Long) {
+        val plans = withContext(Dispatchers.IO) { store.extraRecallPath(origin, course, timestamp) }
+        if (extraOrigin == origin) extraPath = plans
+    }
+
+    val summaryReturnsToExtra get() = studyOrigin == Page.Extra
+
+    fun leaveSummary() { page = studyOrigin }
     private var sessionPlanId: String? = null
 
     fun chooseCourse(selected: JourneyCourse) {
@@ -138,7 +157,7 @@ internal class AppController(
             notice("There are no eligible questions left in this activity.")
             return
         }
-        start(unanswered, planId = plan.plan.id)
+        start(unanswered, origin = page, planId = plan.plan.id)
     }
     var library by mutableStateOf<Library?>(null)
     var libraryFailed by mutableStateOf(false)
@@ -217,6 +236,11 @@ internal class AppController(
             sessionRehearsal = data.optBoolean("sessionRehearsal")
             finishedSession = data.optBoolean("finishedSession", true)
             studyOrigin = Page.valueOf(data.getString("origin"))
+            if (studyOrigin == Page.Extra) {
+                val originId = data.getString("extraOriginId")
+                extraOrigin = withContext(Dispatchers.IO) { store.journeyPlan(originId) }
+                if (extraOrigin == null) studyOrigin = Page.Today
+            }
             results = Results(data.getInt("correct"), data.getInt("assisted"), data.getInt("missed"))
             if (activePage == Page.Summary) celebrated.add("session:$sessionId")
             page = activePage
@@ -243,6 +267,7 @@ internal class AppController(
             .put("sessionRehearsal", sessionRehearsal)
             .put("finishedSession", finishedSession)
             .put("planId", sessionPlanId.orEmpty())
+            .put("extraOriginId", extraOrigin?.id.orEmpty())
             .put("origin", studyOrigin.name).put("correct", results.correct).put("assisted", results.assisted)
             .put("missed", results.missed).toString()
     }
@@ -630,6 +655,7 @@ internal fun SmrutraApp() {
     BackHandler(controller.page != Page.Today) {
         if (controller.page == Page.Study) controller.leaveStudy()
         else if (controller.page == Page.Auxiliary) controller.stopAuxiliary()
+        else if (controller.page == Page.Summary) controller.leaveSummary()
         else if (!controller.busy) controller.page = Page.Today
     }
     SmrutraScreen(controller,

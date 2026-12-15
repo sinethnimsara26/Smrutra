@@ -93,7 +93,8 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                         Box(Modifier.fillMaxWidth(), contentAlignment = if (index % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
                             RecallNode(node, selectedId == node.plan.id,
                                 open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
-                                start = { selectedId = null; app.startJourney(node) })
+                                start = { selectedId = null; app.startJourney(node) },
+                                extra = { app.openExtra(node) })
                         }
                     }
                 }
@@ -125,7 +126,8 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
 }
 
 @Composable
-private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit, dismiss: () -> Unit, start: () -> Unit) {
+private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit, dismiss: () -> Unit,
+    start: () -> Unit, extra: (() -> Unit)? = null) {
     val total = node.plan.plannedTotal
     val resolved = node.resolved
     val finished = resolved == total
@@ -154,9 +156,53 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                         FilledTonalButton(onClick = if (finished) dismiss else start) {
                             Text(if (finished) "Close" else if (resolved == 0) "Start" else "Continue")
                         }
+                        if (finished && extra != null) {
+                            FilledTonalButton(onClick = extra) { Text("Extra work") }
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun ExtraRecallScreen(app: AppController) {
+    val origin = app.extraOrigin
+    var expanded by rememberSaveable(origin?.id) { mutableStateOf<String?>(null) }
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val reduced = app.library?.settings?.reducedMotion == true
+    val snapshot = app.library
+    val day = localDay(app.now)
+    LaunchedEffect(origin, snapshot, day) {
+        if (origin != null && snapshot != null) app.refreshExtra(origin, app.now)
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        TextButton(onClick = { app.navigate(Page.Today) }) { Text("Back") }
+        Text("Extra recall", style = MaterialTheme.typography.headlineLarge)
+        val packs = app.extraPath
+        val current = packs.indexOfLast { it.resolved < it.plan.plannedTotal }
+        if (current < 0) Text("No more recall questions are ready.", Modifier.padding(vertical = 12.dp))
+        Box(Modifier.weight(1f)) {
+            LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(end = 122.dp, top = 18.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                itemsIndexed(packs, key = { _, pack -> pack.plan.id }) { index, pack ->
+                    Box(Modifier.fillMaxWidth(),
+                        contentAlignment = if (index % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
+                        RecallNode(pack, expanded == pack.plan.id, open = { expanded = pack.plan.id },
+                            dismiss = { expanded = null }, start = { expanded = null; app.startJourney(pack) })
+                    }
+                }
+            }
+            Box(Modifier.align(Alignment.BottomEnd).clickable(enabled = packs.isNotEmpty(),
+                onClickLabel = "Return to the latest pack", role = Role.Button) {
+                scope.launch {
+                    val index = if (current >= 0) current else packs.lastIndex
+                    if (reduced) list.scrollToItem(index) else list.animateScrollToItem(index)
+                }
+            }) { CastPortrait(guides.first(), Expressions.resolve("correct"), reduced, 110) }
         }
     }
 }

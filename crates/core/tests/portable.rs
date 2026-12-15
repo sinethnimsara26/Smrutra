@@ -223,12 +223,30 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
             completion_day: Some(day),
         }],
     }]);
+    let extra_id = uuid::Uuid::from_u128(2);
+    let extra_source = &backup.journey.as_ref().unwrap()[0].slots[0];
+    let extra_slot = BackupJourneySlot {
+        item_id: extra_source.item_id.clone(),
+        item_revision: extra_source.item_revision,
+        generation: extra_source.completion_event_id.clone(),
+        completion_event_id: None,
+        completion_day: None,
+    };
+    backup.journey.as_mut().unwrap().push(BackupJourneyPlan {
+        id: extra_id,
+        course_id: "en".into(),
+        day,
+        activity: format!("ExtraRecall/{ID}/0"),
+        slots: vec![extra_slot],
+    });
     let restored = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
-    assert_eq!(
-        restored.journey.unwrap()[0].slots[0].completion_day,
-        Some(day)
-    );
+    let journey = restored.journey.unwrap();
+    assert_eq!(journey[0].slots[0].completion_day, Some(day));
+    assert_eq!(journey[1].id, extra_id);
     assert_eq!(restored.events, backup.events);
+    backup.journey.as_mut().unwrap()[1].activity = format!("ExtraRecall/{ID}/1");
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.journey.as_mut().unwrap()[1].activity = format!("ExtraRecall/{ID}/0");
     let slot = &mut backup.journey.as_mut().unwrap()[0].slots[0];
     slot.completion_day = Some(day - 1);
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());

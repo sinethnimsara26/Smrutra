@@ -351,19 +351,49 @@ impl Backup {
             }
         }
         if let Some(plans) = &backup.journey {
-            use std::collections::HashSet;
+            use std::collections::{HashMap, HashSet};
             let mut plan_ids = HashSet::new();
             let mut dates = HashSet::new();
+            let normal: HashMap<_, _> = plans
+                .iter()
+                .filter(|plan| plan.activity == "Recall")
+                .map(|plan| (plan.id, plan))
+                .collect();
+            let mut extra_runs: HashMap<Uuid, HashSet<usize>> = HashMap::new();
             for plan in plans {
                 if plan.id.is_nil()
                     || !plan_ids.insert(plan.id)
-                    || !dates.insert((plan.course_id.as_str(), plan.day))
+                    || !dates.insert((plan.course_id.as_str(), plan.day, plan.activity.as_str()))
                     || !matches!(plan.course_id.as_str(), "en" | "hi")
-                    || plan.activity != "Recall"
                     || !(1..=30).contains(&plan.slots.len())
                     || !(-365_243_219_162..=365_241_780_471).contains(&plan.day)
                 {
                     return Err("invalid or duplicate journey plan".into());
+                }
+                if plan.activity != "Recall" {
+                    let (source, sequence) = plan
+                        .activity
+                        .strip_prefix("ExtraRecall/")
+                        .and_then(|name| name.split_once('/'))
+                        .ok_or("unknown journey activity")?;
+                    let source =
+                        Uuid::parse_str(source).map_err(|_| "invalid extra journey origin")?;
+                    let number = sequence
+                        .parse::<usize>()
+                        .map_err(|_| "invalid extra pack ordinal")?;
+                    let origin = normal.get(&source).ok_or("missing extra journey origin")?;
+                    if sequence != number.to_string()
+                        || !extra_runs.entry(source).or_default().insert(number)
+                        || origin.course_id != plan.course_id
+                        || origin.day > plan.day
+                        || origin.slots.len() < plan.slots.len()
+                        || origin
+                            .slots
+                            .iter()
+                            .any(|slot| slot.completion_day.is_none_or(|day| day > plan.day))
+                    {
+                        return Err("invalid extra journey pack".into());
+                    }
                 }
                 let mut items = HashSet::new();
                 for slot in &plan.slots {
@@ -397,6 +427,12 @@ impl Backup {
                         _ => return Err("invalid journey completion".into()),
                     }
                 }
+            }
+            if extra_runs
+                .values()
+                .any(|indices| (0..indices.len()).any(|index| !indices.contains(&index)))
+            {
+                return Err("missing extra journey pack ordinal".into());
             }
         }
         Ok(backup)

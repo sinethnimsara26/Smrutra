@@ -106,6 +106,7 @@ internal data class Settings(
 internal interface SmrutraDao {
     @Query("SELECT * FROM JourneyPlan WHERE courseId = :course AND day = :day AND activity = :activity")
     suspend fun journeyPlan(course: String, day: Long, activity: String): JourneyPlan?
+    @Query("SELECT * FROM JourneyPlan WHERE id = :id") suspend fun journeyPlanById(id: String): JourneyPlan?
     @Query("SELECT * FROM JourneySlot WHERE planId = :planId ORDER BY ordinal")
     suspend fun journeySlots(planId: String): List<JourneySlot>
     @Query("SELECT * FROM JourneyPlan WHERE courseId = :course AND day < :day AND activity = 'Recall' ORDER BY day")
@@ -117,7 +118,7 @@ internal interface SmrutraDao {
     @Query("SELECT * FROM JourneySlot ORDER BY planId, ordinal")
     suspend fun allJourneySlots(): List<JourneySlot>
     @Query("DELETE FROM JourneyPlan") suspend fun clearJourneyPlans()
-    @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE itemId = :item AND itemRevision = :revision AND generation IS :generation AND completionEventId IS NULL AND planId IN (SELECT id FROM JourneyPlan WHERE activity = 'Recall' AND day <= :day)")
+    @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE itemId = :item AND itemRevision = :revision AND generation IS :generation AND completionEventId IS NULL AND planId IN (SELECT id FROM JourneyPlan WHERE day <= :day AND (activity = 'Recall' OR activity LIKE 'ExtraRecall/%'))")
     suspend fun resolveRecallSlots(item: String, revision: Long, generation: String?, event: String, day: Long)
     @Query("SELECT * FROM Catalog WHERE `key` = 0") suspend fun catalog(): Catalog?
     @Query("SELECT * FROM Item ORDER BY language, form, id") suspend fun items(): List<Item>
@@ -262,6 +263,42 @@ internal class Store(private val db: SmrutraDb) {
 
     suspend fun recallSlot(planId: String, itemId: String): JourneySlot? =
         dao.journeySlots(planId).singleOrNull { it.itemId == itemId }
+
+    suspend fun journeyPlan(id: String): JourneyPlan? = dao.journeyPlanById(id)
+
+    suspend fun extraRecallPath(origin: JourneyPlan, course: JourneyCourse, now: Long): List<PlannedJourney> =
+        db.withTransaction {
+            val snapshot = library()
+            val path = journeySnapshot()
+            check(origin.courseId == course.id && origin.activity == JourneyActivity.Recall.name &&
+                path.any { it.plan == origin && it.resolved == origin.plannedTotal })
+            val prefix = "ExtraRecall/${origin.id}/"
+            val packs = path.filter { it.plan.activity.startsWith(prefix) }
+                .sortedBy { it.plan.activity.substringAfterLast('/').toInt() }
+            val day = localDay(now)
+            val source = path.first { it.plan == origin }
+            if (day < origin.day || source.slots.any { (it.completionDay ?: Long.MAX_VALUE) > day }) {
+                return@withTransaction packs
+            }
+            val candidates = snapshot.recallCandidates(course).filter { it.availableAt <= now }
+            val eligible = candidates.mapTo(mutableSetOf(), RecallCandidate::occurrence)
+            val revisions = snapshot.items.associate { it.id to it.revision }
+            if (packs.any { pack -> pack.slots.any { it.completionEventId == null &&
+                        it.occurrence in eligible && revisions[it.itemId] == it.itemRevision } }) {
+                return@withTransaction packs
+            }
+            val selected = planRecall(candidates, emptyList(), now, day, origin.plannedTotal)
+            if (selected.isEmpty()) return@withTransaction packs
+            val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day,
+                "$prefix${packs.size}", selected.size)
+            val slots = selected.mapIndexed { ordinal, candidate ->
+                val occurrence = candidate.occurrence
+                JourneySlot(plan.id, ordinal, occurrence.itemId, revisions.getValue(occurrence.itemId), occurrence.generation)
+            }
+            dao.addJourneyPlan(plan)
+            dao.addJourneySlots(slots)
+            packs + PlannedJourney(plan, slots)
+        }
 
     suspend fun planDailyRecall(course: JourneyCourse, now: Long, day: Long = localDay(now)): PlannedJourney? =
         db.withTransaction {

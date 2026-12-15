@@ -93,6 +93,7 @@ internal fun SmrutraScreen(
                         Page.Library -> LibraryScreen(app, library, importPack)
                         Page.Progress -> PaddedPage { ProgressContent(library, app.now) }
                         Page.Settings -> Preferences(app, library, importPack, importBackup, export)
+                        Page.Extra -> ExtraRecallScreen(app)
                         Page.Study -> androidx.compose.runtime.key(app.card?.eventId, app.card?.feedback != null) { Study(app) }
                         Page.Summary -> Summary(app)
                         Page.Auxiliary -> AuxiliaryScreen(app)
@@ -633,5 +634,5 @@ private fun Summary(app: AppController) = PaddedPage {
         Secondary("${app.results.assisted} correct with support")
         Secondary("${app.results.missed} missed or rated Again")
     }
-    Action("Back to Home") { app.page = Page.Today }
+    Action(if (app.summaryReturnsToExtra) "Back to extra work" else "Back to Home") { app.leaveSummary() }
 }
