@@ -408,26 +408,29 @@ impl Backup {
                     .activity
                     .split_once('/')
                     .unwrap_or((&plan.activity, ""));
-                let replay_mode = kind.strip_prefix("Replay").filter(|mode| {
-                    !suffix.is_empty()
-                        && matches!(
-                            *mode,
-                            "Recall" | "MeaningRating" | "Recognition" | "Context"
-                        )
-                });
-                let replay = replay_mode.is_some();
-                let mode = replay_mode.unwrap_or(&plan.activity);
+                let replay = kind.starts_with("Replay");
+                let derived_mode = kind
+                    .strip_prefix(if replay { "Replay" } else { "Extra" })
+                    .filter(|mode| {
+                        !suffix.is_empty()
+                            && matches!(
+                                *mode,
+                                "Recall" | "MeaningRating" | "Recognition" | "Context"
+                            )
+                    });
+                let mode = derived_mode.unwrap_or(&plan.activity);
                 let rating = mode == "MeaningRating" && plan.course_id == "en";
                 let recognition = mode == "Recognition" && plan.course_id == "en";
                 let contextual = mode == "Context" && plan.course_id == "en";
                 if contextual && plan.slots.len() != 1 {
                     return Err("invalid contextual plan size".into());
                 }
-                if replay || (plan.activity != "Recall" && !rating && !recognition && !contextual) {
-                    let (source, sequence) = replay_mode
+                if derived_mode.is_some()
+                    || (plan.activity != "Recall" && !rating && !recognition && !contextual)
+                {
+                    let (source, sequence) = derived_mode
                         .filter(|mode| *mode == "Recall" || rating || recognition || contextual)
                         .map(|_| suffix)
-                        .or_else(|| plan.activity.strip_prefix("ExtraRecall/"))
                         .and_then(|name| name.split_once('/'))
                         .ok_or("unknown journey activity")?;
                     let source =
@@ -441,7 +444,7 @@ impl Backup {
                             .entry((source, replay))
                             .or_default()
                             .insert(number)
-                        || origin.activity != replay_mode.unwrap_or("Recall")
+                        || origin.activity != mode
                         || origin.course_id != plan.course_id
                         || origin.day > plan.day
                         || origin.slots.len() < plan.slots.len()

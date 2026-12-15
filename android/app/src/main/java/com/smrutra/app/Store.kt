@@ -426,19 +426,22 @@ internal class Store(private val db: SmrutraDb) {
         PlannedJourney(plan, slots)
     }
 
-    suspend fun extraRecallPath(origin: JourneyPlan, course: JourneyCourse, now: Long): List<PlannedJourney> =
+    suspend fun extraJourneyPath(origin: JourneyPlan, course: JourneyCourse, now: Long): List<PlannedJourney> =
         db.withTransaction {
             val snapshot = library()
             val path = journeySnapshot()
-            check(origin.courseId == course.id && origin.activity == JourneyActivity.Recall.name &&
+            check(origin.courseId == course.id && JourneyActivity.entries.any { it.name == origin.activity && it in course.activities } &&
                 path.any { it.plan == origin && it.resolved == origin.plannedTotal })
-            val prefix = "ExtraRecall/${origin.id}/"
+            val prefix = "Extra${origin.mode}/${origin.id}/"
             val packs = path.filter { it.plan.activity.startsWith(prefix) }
                 .sortedBy { it.plan.activity.substringAfterLast('/').toInt() }
             val day = localDay(now)
             val source = path.first { it.plan == origin }
             if (day < origin.day || source.slots.any { (it.completionDay ?: Long.MAX_VALUE) > day }) {
                 return@withTransaction packs
+            }
+            if (origin.mode != JourneyActivity.Recall.name) {
+                return@withTransaction extraAuxiliaryPack(origin, course, day, prefix, packs, path, snapshot)
             }
             val candidates = snapshot.recallCandidates(course).filter { it.availableAt <= now }
             val eligible = candidates.mapTo(mutableSetOf(), RecallCandidate::occurrence)
@@ -459,6 +462,41 @@ internal class Store(private val db: SmrutraDb) {
             dao.addJourneySlots(slots)
             packs + PlannedJourney(plan, slots)
         }
+
+    private suspend fun extraAuxiliaryPack(
+        origin: JourneyPlan, course: JourneyCourse, day: Long, prefix: String,
+        packs: List<PlannedJourney>, path: List<PlannedJourney>, snapshot: Library,
+    ): List<PlannedJourney> {
+        val pool = snapshot.items.filter { course.includes(it.language) }
+        val revisions = pool.associate { it.id to it.revision }
+        if (packs.any { pack -> pack.slots.any { !it.resolved && revisions[it.itemId] == it.itemRevision } }) {
+            return packs
+        }
+        val reserved = path.filter { it.plan.courseId == course.id && it.plan.mode == origin.mode &&
+            (it.plan.day == day || it.plan.id == origin.id || it in packs) &&
+            !it.plan.activity.startsWith("Replay") }
+            .flatMap { it.slots }.map { it.itemId to it.itemRevision }.toSet()
+        val bank = if (origin.mode == JourneyActivity.Recognition.name) RecognitionBank(pool) else null
+        val selected = pool.asSequence().filter { (it.id to it.revision) !in reserved }
+            .mapNotNull { item ->
+                val choices = bank?.choices(item)
+                when {
+                    bank != null && choices == null -> null
+                    origin.mode == JourneyActivity.Context.name && snapshot.contextExercise(item) == null -> null
+                    else -> item to choices
+                }
+            }.take(origin.plannedTotal).toList()
+        if (selected.isEmpty()) return packs
+        val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day,
+            "$prefix${packs.size}", selected.size)
+        val slots = selected.mapIndexed { ordinal, (item, choices) ->
+            JourneySlot(plan.id, ordinal, item.id, item.revision, null,
+                recognitionChoicesJson = choices?.let { JSONArray(it).toString() })
+        }
+        dao.addJourneyPlan(plan)
+        dao.addJourneySlots(slots)
+        return packs + PlannedJourney(plan, slots)
+    }
 
     suspend fun planDailyRecall(course: JourneyCourse, now: Long, day: Long = localDay(now)): PlannedJourney? =
         db.withTransaction {

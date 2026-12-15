@@ -149,7 +149,7 @@ internal class AppController(
     }
 
     suspend fun refreshExtra(origin: JourneyPlan, timestamp: Long) {
-        val plans = withContext(Dispatchers.IO) { store.extraRecallPath(origin, course, timestamp) }
+        val plans = withContext(Dispatchers.IO) { store.extraJourneyPath(origin, course, timestamp) }
         if (extraOrigin == origin) extraPath = plans
     }
 
@@ -177,7 +177,7 @@ internal class AppController(
                 withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(checkpoint) }
                 recallPath = recallPath.map { if (it.plan.id == plan.plan.id) plan.copy(checkpoint = checkpoint) else it }
             }
-            page = Page.Today
+            page = if (plan.plan.activity.startsWith("Extra")) Page.Extra else Page.Today
         }
     }
 
@@ -539,7 +539,8 @@ internal class AppController(
                 withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(draft) }
             } else withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(slot.planId) }
             auxiliary = null
-            page = Page.Today
+            page = if (withContext(Dispatchers.IO) { store.journeyPlan(slot.planId) }
+                    ?.activity?.startsWith("Extra") == true) Page.Extra else Page.Today
         }
     }
 

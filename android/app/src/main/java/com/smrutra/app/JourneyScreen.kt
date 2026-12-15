@@ -100,8 +100,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                                 open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
                                 start = { selectedId = null; app.startJourney(node) },
                                 review = { selectedId = null; app.replayJourney(node) },
-                                extra = if (node.plan.activity == JourneyActivity.Recall.name)
-                                    ({ app.openExtra(node) }) else null)
+                                extra = { app.openExtra(node) })
                         }
                     }
                 }
@@ -138,9 +137,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
     val total = node.plan.plannedTotal
     val resolved = node.resolved
     val finished = resolved == total
-    val rating = node.plan.activity == JourneyActivity.MeaningRating.name
-    val recognition = node.plan.activity == JourneyActivity.Recognition.name
-    val contextual = node.plan.activity == JourneyActivity.Context.name
+    val rating = node.plan.mode == JourneyActivity.MeaningRating.name
+    val recognition = node.plan.mode == JourneyActivity.Recognition.name
+    val contextual = node.plan.mode == JourneyActivity.Context.name
     val title = when {
         contextual -> "Practice in context"
         rating -> "Rate meaning"
@@ -204,7 +203,8 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                             recognition -> "Choose the meaning that matches the word."
                             else -> "Recall the word from its meaning."
                         })
-                        Text("$resolved of $total resolved · ${node.completedThatDay} on this day")
+                        Text(if (node.plan.activity.startsWith("Extra")) "$resolved of $total resolved"
+                            else "$resolved of $total resolved · ${node.completedThatDay} on this day")
                         FilledTonalButton(onClick = if (finished) review ?: dismiss else start) {
                             Text(if (finished) { if (review == null) "Close" else "Review" }
                                 else if (resolved == 0) "Start" else "Continue")
@@ -233,10 +233,15 @@ internal fun ExtraRecallScreen(app: AppController) {
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         TextButton(onClick = { app.navigate(Page.Today) }) { Text("Back") }
-        Text("Extra recall", style = MaterialTheme.typography.headlineLarge)
+        Text(when (origin?.mode) {
+            JourneyActivity.Recognition.name -> "Extra recognition"
+            JourneyActivity.MeaningRating.name -> "Extra meaning ratings"
+            JourneyActivity.Context.name -> "Extra contextual practice"
+            else -> "Extra recall"
+        }, style = MaterialTheme.typography.headlineLarge)
         val packs = app.extraPath
         val current = packs.indexOfLast { it.resolved < it.plan.plannedTotal }
-        if (current < 0) Text("No more recall questions are ready.", Modifier.padding(vertical = 12.dp))
+        if (current < 0) Text("No more questions are ready.", Modifier.padding(vertical = 12.dp))
         Box(Modifier.weight(1f)) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(end = 122.dp, top = 18.dp, bottom = 32.dp),

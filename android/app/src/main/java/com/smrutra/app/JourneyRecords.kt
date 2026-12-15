@@ -15,7 +15,7 @@ internal data class JourneyPlan(
     val activity: String,
     val plannedTotal: Int,
 ) {
-    val mode: String get() = activity.substringBefore('/').removePrefix("Replay")
+    val mode: String get() = activity.substringBefore('/').removePrefix("Replay").removePrefix("Extra")
 }
 
 @Entity(
