@@ -211,6 +211,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     let completion = &backup.events[0];
     let day = completion["study_day"].as_i64().unwrap();
     backup.journey = Some(vec![BackupJourneyPlan {
+        checkpoint: None,
         id: ID,
         course_id: "en".into(),
         day,
@@ -233,6 +234,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         completion_day: None,
     };
     backup.journey.as_mut().unwrap().push(BackupJourneyPlan {
+        checkpoint: None,
         id: extra_id,
         course_id: "en".into(),
         day,
@@ -247,7 +249,33 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     backup.journey.as_mut().unwrap()[1].activity = format!("ExtraRecall/{ID}/1");
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
     backup.journey.as_mut().unwrap()[1].activity = format!("ExtraRecall/{ID}/0");
+    backup.journey.as_mut().unwrap()[1].checkpoint = Some(BackupJourneyCheckpoint {
+        ordinal: 0,
+        event_id: uuid::Uuid::from_u128(11),
+        answer: String::new(),
+        missing: "an".into(),
+        hint_level: 1,
+        full_answer: false,
+        checked: false,
+    });
+    let restored = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
+    assert_eq!(
+        restored.journey.unwrap()[1]
+            .checkpoint
+            .as_ref()
+            .unwrap()
+            .missing,
+        "an"
+    );
+    backup.journey.as_mut().unwrap()[1]
+        .checkpoint
+        .as_mut()
+        .unwrap()
+        .ordinal = 1;
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.journey.as_mut().unwrap()[1].checkpoint = None;
     let replay = BackupJourneyPlan {
+        checkpoint: None,
         id: uuid::Uuid::from_u128(3),
         course_id: "en".into(),
         day,

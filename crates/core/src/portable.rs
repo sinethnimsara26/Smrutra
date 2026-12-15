@@ -223,6 +223,20 @@ pub struct BackupJourneyPlan {
     pub day: i64,
     pub activity: String,
     pub slots: Vec<BackupJourneySlot>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checkpoint: Option<BackupJourneyCheckpoint>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BackupJourneyCheckpoint {
+    pub ordinal: usize,
+    pub event_id: Uuid,
+    pub answer: String,
+    pub missing: String,
+    pub hint_level: u8,
+    pub full_answer: bool,
+    pub checked: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -368,6 +382,7 @@ impl Backup {
                 .collect();
             let mut derived_runs: HashMap<(Uuid, bool), HashSet<usize>> = HashMap::new();
             let mut replay_completions = HashSet::new();
+            let mut checkpoint_ids = HashSet::new();
             for plan in plans {
                 if plan.id.is_nil()
                     || !plan_ids.insert(plan.id)
@@ -424,6 +439,26 @@ impl Backup {
                     {
                         return Err("replay questions differ from their origin".into());
                     }
+                }
+                if let Some(checkpoint) = &plan.checkpoint
+                    && (checkpoint.event_id.is_nil()
+                        || !checkpoint_ids.insert(checkpoint.event_id)
+                        || ids.contains(&checkpoint.event_id.to_string())
+                        || plan
+                            .slots
+                            .get(checkpoint.ordinal)
+                            .is_none_or(|slot| slot.completion_event_id.is_some())
+                        || checkpoint.answer.chars().count() > 512
+                        || checkpoint.answer.chars().any(char::is_control)
+                        || checkpoint.missing.len() > 512
+                        || !checkpoint
+                            .missing
+                            .bytes()
+                            .all(|letter| matches!(letter, b'!'..=b'~'))
+                        || checkpoint.hint_level > 2
+                        || (checkpoint.checked && checkpoint.answer.trim().is_empty()))
+                {
+                    return Err("invalid journey checkpoint".into());
                 }
                 let mut items = HashSet::new();
                 for slot in &plan.slots {

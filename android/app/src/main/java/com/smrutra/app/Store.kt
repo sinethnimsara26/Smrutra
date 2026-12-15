@@ -118,6 +118,13 @@ internal interface SmrutraDao {
     @Query("SELECT * FROM JourneySlot ORDER BY planId, ordinal")
     suspend fun allJourneySlots(): List<JourneySlot>
     @Query("DELETE FROM JourneyPlan") suspend fun clearJourneyPlans()
+    @Query("SELECT * FROM JourneyCheckpoint") suspend fun journeyCheckpoints(): List<JourneyCheckpoint>
+    @Query("SELECT * FROM JourneyCheckpoint WHERE planId = :id") suspend fun journeyCheckpoint(id: String): JourneyCheckpoint?
+    @Upsert suspend fun put(checkpoint: JourneyCheckpoint)
+    @Query("DELETE FROM JourneyCheckpoint WHERE planId = :id AND eventId = :event")
+    suspend fun clearJourneyCheckpoint(id: String, event: String)
+    @Query("DELETE FROM JourneyCheckpoint WHERE EXISTS (SELECT 1 FROM JourneySlot WHERE JourneySlot.planId = JourneyCheckpoint.planId AND JourneySlot.ordinal = JourneyCheckpoint.ordinal AND JourneySlot.completionEventId IS NOT NULL)")
+    suspend fun clearResolvedJourneyCheckpoints()
     @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE itemId = :item AND itemRevision = :revision AND generation IS :generation AND completionEventId IS NULL AND planId IN (SELECT id FROM JourneyPlan WHERE day <= :day AND (activity = 'Recall' OR activity LIKE 'ExtraRecall/%'))")
     suspend fun resolveRecallSlots(item: String, revision: Long, generation: String?, event: String, day: Long)
     @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE planId = :plan AND ordinal = :ordinal AND completionEventId IS NULL")
@@ -149,11 +156,17 @@ internal interface SmrutraDao {
 }
 
 @Database(entities = [Catalog::class, Item::class, Memory::class, Event::class, Settings::class,
-    Deck::class, DeckMembership::class, JourneyPlan::class, JourneySlot::class], version = 3, exportSchema = true)
+    Deck::class, DeckMembership::class, JourneyPlan::class, JourneySlot::class, JourneyCheckpoint::class],
+    version = 4, exportSchema = true)
 internal abstract class SmrutraDb : RoomDatabase() {
     abstract fun dao(): SmrutraDao
 
     companion object {
+        val CHECKPOINT_MIGRATION = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS JourneyCheckpoint (planId TEXT NOT NULL PRIMARY KEY, ordinal INTEGER NOT NULL, eventId TEXT NOT NULL, answer TEXT NOT NULL, missing TEXT NOT NULL, hintLevel INTEGER NOT NULL, fullAnswer INTEGER NOT NULL, checked INTEGER NOT NULL, FOREIGN KEY(planId) REFERENCES JourneyPlan(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+            }
+        }
         val JOURNEY_MIGRATION = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS JourneyPlan (id TEXT NOT NULL PRIMARY KEY, courseId TEXT NOT NULL, day INTEGER NOT NULL, activity TEXT NOT NULL, plannedTotal INTEGER NOT NULL)")
@@ -185,7 +198,7 @@ internal abstract class SmrutraDb : RoomDatabase() {
         @Volatile private var instance: SmrutraDb? = null
         fun get(context: Context): SmrutraDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, SmrutraDb::class.java, "smrutra.db")
-                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION).build().also { instance = it }
+                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION, CHECKPOINT_MIGRATION).build().also { instance = it }
         }
     }
 }
@@ -255,7 +268,15 @@ internal class Store(private val db: SmrutraDb) {
 
     private suspend fun journeySnapshot(): List<PlannedJourney> {
         val slots = dao.allJourneySlots().groupBy(JourneySlot::planId)
-        return dao.journeyPlans().map { PlannedJourney(it, slots[it.id].orEmpty()) }
+        val checkpoints = dao.journeyCheckpoints().associateBy(JourneyCheckpoint::planId)
+        return dao.journeyPlans().map { PlannedJourney(it, slots[it.id].orEmpty(), checkpoints[it.id]) }
+    }
+
+    suspend fun saveJourneyCheckpoint(checkpoint: JourneyCheckpoint) = db.withTransaction {
+        val slot = dao.journeySlots(checkpoint.planId).getOrNull(checkpoint.ordinal)
+        if (slot != null && slot.completionEventId == null && dao.event(checkpoint.eventId) == null) {
+            dao.put(checkpoint)
+        }
     }
 
     suspend fun recallPath(course: JourneyCourse, now: Long): List<PlannedJourney> = db.withTransaction {
@@ -267,6 +288,7 @@ internal class Store(private val db: SmrutraDb) {
         dao.journeySlots(planId).singleOrNull { it.itemId == itemId }
 
     suspend fun journeyPlan(id: String): JourneyPlan? = dao.journeyPlanById(id)
+    suspend fun journeyCheckpoint(id: String): JourneyCheckpoint? = dao.journeyCheckpoint(id)
 
     suspend fun openReplay(originId: String, now: Long): PlannedJourney = db.withTransaction {
         val path = journeySnapshot()
@@ -330,7 +352,7 @@ internal class Store(private val db: SmrutraDb) {
     suspend fun planDailyRecall(course: JourneyCourse, now: Long, day: Long = localDay(now)): PlannedJourney? =
         db.withTransaction {
             val prior = dao.journeyPlan(course.id, day, JourneyActivity.Recall.name)
-            if (prior != null) return@withTransaction PlannedJourney(prior, dao.journeySlots(prior.id))
+            if (prior != null) return@withTransaction PlannedJourney(prior, dao.journeySlots(prior.id), dao.journeyCheckpoint(prior.id))
             val snapshot = library()
             val carry = dao.priorRecallPlans(course.id, day).flatMap { plan ->
                 dao.journeySlots(plan.id).filter { it.completionEventId == null }
@@ -460,10 +482,12 @@ internal class Store(private val db: SmrutraDb) {
             .put("rating", rating).put("practice", if (rehearsal) "rehearsal" else "recall")
             .put("previous", previous ?: JSONObject.NULL))
         writeEvent(event)
+        if (journeySlot != null) dao.clearJourneyCheckpoint(journeySlot.planId, eventId)
         if (replay && journeySlot != null) {
             check(dao.resolveReplaySlot(journeySlot.planId, journeySlot.ordinal, eventId, studyDay) == 1)
         }
         if (!rehearsal) dao.resolveRecallSlots(id, expectedRevision, generation, eventId, studyDay)
+        if (!rehearsal) dao.clearResolvedJourneyCheckpoints()
         event
     }
 
@@ -525,6 +549,7 @@ internal class Store(private val db: SmrutraDb) {
         preview.journey.forEach {
             dao.addJourneyPlan(it.plan)
             dao.addJourneySlots(it.slots)
+            it.checkpoint?.let { checkpoint -> dao.put(checkpoint) }
         }
         dao.put(preview.settings)
     }

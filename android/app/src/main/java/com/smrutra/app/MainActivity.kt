@@ -135,7 +135,7 @@ internal class AppController(
                         "An original question has changed."
                     }
                 }
-                start(remaining, rehearsal = true, planId = replay.plan.id)
+                resumeJourney(replay, remaining, Page.Today, rehearsal = true)
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -177,7 +177,34 @@ internal class AppController(
             notice("There are no eligible questions left in this activity.")
             return
         }
-        start(unanswered, origin = page, planId = plan.plan.id)
+        val origin = page
+        scope.launch {
+            try {
+                resumeJourney(plan, unanswered, origin)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                notice(error.message ?: "Could not resume the activity.")
+            }
+        }
+    }
+
+    private suspend fun resumeJourney(plan: PlannedJourney, items: List<Item>, origin: Page, rehearsal: Boolean = false) {
+        val checkpoint = withContext(Dispatchers.IO) { store.journeyCheckpoint(plan.plan.id) }
+        val slot = checkpoint?.let { plan.slots.getOrNull(it.ordinal) }
+        val item = slot?.let { saved -> items.firstOrNull { it.id == saved.itemId && it.revision == saved.itemRevision } }
+        val feedback = if (checkpoint?.checked == true && item != null) withContext(Dispatchers.IO) {
+            store.question(item.id, false, checkpoint.answer).getJSONObject("feedback")
+        } else null
+        if (page != origin || busy) return
+        val remaining = if (item == null) items else items.dropWhile { it != item }
+        start(remaining, origin, rehearsal, plan.plan.id)
+        if (checkpoint != null && item != null) {
+            card = card?.copy(eventId = checkpoint.eventId, answer = checkpoint.answer,
+                missingLetters = checkpoint.missing, hintLevel = checkpoint.hintLevel,
+                fullAnswer = checkpoint.fullAnswer, feedback = feedback)
+            if (feedback != null) celebrated.add(checkpoint.eventId)
+        }
     }
     var library by mutableStateOf<Library?>(null)
     var libraryFailed by mutableStateOf(false)
@@ -484,8 +511,10 @@ internal class AppController(
         val mask = clues?.optString(0)
         val active = card ?: return
         if (active.eventId == requested.eventId && active.feedback == null && !active.fullAnswer) {
-            card = active.copy(letterMask = mask, hintLevel = if (mask?.any { it.isLetterOrDigit() } == true) 1 else 0,
-                nextLetterMask = clues?.takeUnless { it.isNull(1) }?.optString(1), letterClueReady = true)
+            val next = clues?.takeUnless { it.isNull(1) }?.optString(1)
+            card = active.copy(letterMask = if (active.hintLevel == 2) next ?: mask else mask,
+                hintLevel = maxOf(active.hintLevel, if (mask?.any { it.isLetterOrDigit() } == true) 1 else 0),
+                nextLetterMask = next.takeUnless { active.hintLevel == 2 }, letterClueReady = true)
         }
     }
 
@@ -617,6 +646,25 @@ internal class AppController(
 
     fun leaveStudy() {
         if (busy) return
+        val plan = sessionPlanId
+        val active = card
+        if (plan != null && active != null && !active.saved && (!active.rehearsal || sessionRehearsal)) {
+            run {
+                persistJourneyCard(plan, active)
+                closeStudy()
+            }
+        } else closeStudy()
+    }
+
+    private suspend fun persistJourneyCard(plan: String, active: Card) = withContext(Dispatchers.IO) {
+        val slot = store.recallSlot(plan, active.item.id)
+        if (slot != null && slot.itemRevision == active.item.revision) {
+            store.saveJourneyCheckpoint(JourneyCheckpoint(plan, slot.ordinal, active.eventId, active.answer,
+                active.missingLetters, active.hintLevel, active.fullAnswer, active.feedback != null))
+        }
+    }
+
+    private fun closeStudy() {
         card = null
         queue = emptyList()
         page = if (results.total > 0) Page.Summary else studyOrigin

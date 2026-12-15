@@ -46,6 +46,11 @@ class OfflineFlowTest {
             assertEquals(1, extra.plan.plannedTotal)
             assertNotEquals(slot.itemId, extra.slots.single().itemId)
             assertEquals(listOf(extra), store.extraRecallPath(active.plan, english, 86_401))
+            val draft = JourneyCheckpoint(extra.plan.id, 0, UUID.randomUUID().toString(), "", "a", 1, false, false)
+            store.saveJourneyCheckpoint(draft)
+            val resume = store.previewRestore(store.export())
+            store.applyRestore(resume)
+            assertEquals(draft, store.journeyCheckpoint(extra.plan.id))
             val replay = store.openReplay(active.plan.id, 86_401)
             val repeated = replay.slots.single()
             val beforeReplay = store.library().memories
@@ -59,7 +64,7 @@ class OfflineFlowTest {
             store.applyRestore(snapshot)
             assertEquals(history, store.planDailyRecall(english, 86_401, 0))
             assertEquals(active, store.planDailyRecall(english, 86_401, 1))
-            assertEquals(listOf(extra), store.extraRecallPath(active.plan, english, 86_401))
+            assertEquals(listOf(extra.copy(checkpoint = draft)), store.extraRecallPath(active.plan, english, 86_401))
         } finally {
             db.close()
         }
@@ -89,7 +94,7 @@ class OfflineFlowTest {
             old.execSQL("INSERT INTO Memory VALUES ('first', 99, '{}')")
         }
         val db = Room.databaseBuilder(context, SmrutraDb::class.java, name)
-            .addMigrations(SmrutraDb.DECK_MIGRATION, SmrutraDb.JOURNEY_MIGRATION).build()
+            .addMigrations(SmrutraDb.DECK_MIGRATION, SmrutraDb.JOURNEY_MIGRATION, SmrutraDb.CHECKPOINT_MIGRATION).build()
         try {
             val library = Store(db).library()
             assertEquals(listOf("English", "Hindi"), library.decks.map(Deck::name))

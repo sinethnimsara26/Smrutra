@@ -34,12 +34,32 @@ internal data class JourneySlot(
     val occurrence get() = RecallOccurrence(itemId, generation)
 }
 
-internal data class PlannedJourney(val plan: JourneyPlan, val slots: List<JourneySlot>) {
+@Entity(foreignKeys = [ForeignKey(entity = JourneyPlan::class, parentColumns = ["id"],
+    childColumns = ["planId"], onDelete = ForeignKey.CASCADE)])
+internal data class JourneyCheckpoint(
+    @PrimaryKey val planId: String,
+    val ordinal: Int,
+    val eventId: String,
+    val answer: String,
+    val missing: String,
+    val hintLevel: Int,
+    val fullAnswer: Boolean,
+    val checked: Boolean,
+)
+
+internal data class PlannedJourney(
+    val plan: JourneyPlan, val slots: List<JourneySlot>, val checkpoint: JourneyCheckpoint? = null,
+) {
     val resolved get() = slots.count { it.completionEventId != null }
     val completedThatDay get() = slots.count { it.completionDay == plan.day }
 
     fun toBackupJson(): JSONObject = JSONObject()
         .put("id", plan.id).put("course_id", plan.courseId).put("day", plan.day).put("activity", plan.activity)
+        .put("checkpoint", checkpoint?.let {
+            JSONObject().put("ordinal", it.ordinal).put("event_id", it.eventId)
+                .put("answer", it.answer).put("missing", it.missing).put("hint_level", it.hintLevel)
+                .put("full_answer", it.fullAnswer).put("checked", it.checked)
+        } ?: JSONObject.NULL)
         .put("slots", JSONArray(slots.map {
             JSONObject().put("item_id", it.itemId).put("item_revision", it.itemRevision)
                 .put("generation", it.generation ?: JSONObject.NULL)
@@ -56,6 +76,10 @@ internal fun journeyFromBackup(json: JSONObject): PlannedJourney {
             if (slot.isNull("completion_event_id")) null else slot.getString("completion_event_id"),
             if (slot.isNull("completion_day")) null else slot.getLong("completion_day"))
     }
+    val checkpoint = json.optJSONObject("checkpoint")?.let {
+        JourneyCheckpoint(id, it.getInt("ordinal"), it.getString("event_id"), it.getString("answer"),
+            it.getString("missing"), it.getInt("hint_level"), it.getBoolean("full_answer"), it.getBoolean("checked"))
+    }
     return PlannedJourney(JourneyPlan(id, json.getString("course_id"), json.getLong("day"),
-        json.getString("activity"), slots.size), slots)
+        json.getString("activity"), slots.size), slots, checkpoint)
 }
