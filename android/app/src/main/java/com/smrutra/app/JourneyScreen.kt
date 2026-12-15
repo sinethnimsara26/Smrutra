@@ -21,8 +21,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
@@ -39,14 +46,18 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val today = localDay(app.now)
     val plans = app.recallPath
-    val selected = plans.firstOrNull { it.plan.id == selectedId }
     val target = plans.indexOfLast { it.plan.day == today }.coerceAtLeast(0)
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val reduced = app.library?.settings?.reducedMotion == true
     var initialized by rememberSaveable(app.course.id) { mutableStateOf(false) }
     val visibleDay by remember(plans, list, today) {
-        derivedStateOf { plans.getOrNull(list.firstVisibleItemIndex)?.plan?.day ?: today }
+        derivedStateOf {
+            val layout = list.layoutInfo
+            val anchor = layout.viewportStartOffset + (layout.viewportEndOffset - layout.viewportStartOffset) * 2 / 3
+            val nearest = layout.visibleItemsInfo.minByOrNull { kotlin.math.abs(it.offset + it.size / 2 - anchor) }
+            plans.getOrNull(nearest?.index ?: list.firstVisibleItemIndex)?.plan?.day ?: today
+        }
     }
     LaunchedEffect(app.course, app.library, today) {
         if (app.library != null) app.refreshRecallPath(app.course, app.now)
@@ -79,17 +90,10 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                     contentPadding = PaddingValues(start = 20.dp, end = 122.dp, bottom = 36.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     itemsIndexed(plans, key = { _, node -> node.plan.id }) { index, node ->
-                        val complete = node.resolved == node.plan.plannedTotal
                         Box(Modifier.fillMaxWidth(), contentAlignment = if (index % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
-                            Column(Modifier.widthIn(max = 144.dp).clip(CircleShape)
-                                .background(Brush.verticalGradient(listOf(Color(0xFF68459C), Color(0xFF2F2254))))
-                                .border(2.dp, Color(0xFFBFA7E9), CircleShape)
-                                .clickable(role = Role.Button) { selectedId = node.plan.id }
-                                .padding(horizontal = 22.dp, vertical = 22.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(if (complete) "✓ Recall" else "Recall", fontWeight = FontWeight.Bold)
-                                Text("${node.resolved} / ${node.plan.plannedTotal}")
-                            }
+                            RecallNode(node, selectedId == node.plan.id,
+                                open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
+                                start = { selectedId = null; app.startJourney(node) })
                         }
                     }
                 }
@@ -118,16 +122,55 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
             }
         }
     }
-    if (selected != null) {
-        val finished = selected.resolved == selected.plan.plannedTotal
-        AlertDialog(onDismissRequest = { selectedId = null }, title = { Text("Recall") },
-            text = { Text("${selected.resolved} of ${selected.plan.plannedTotal} resolved · ${selected.completedThatDay} on this day") },
-            confirmButton = {
-                TextButton(onClick = {
-                    selectedId = null
-                    if (!finished) app.startJourney(selected)
-                }) { Text(if (finished) "Close" else if (selected.resolved == 0) "Start" else "Continue") }
-            })
+}
+
+@Composable
+private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit, dismiss: () -> Unit, start: () -> Unit) {
+    val total = node.plan.plannedTotal
+    val resolved = node.resolved
+    val finished = resolved == total
+    Box {
+        Column(Modifier.widthIn(max = 144.dp).clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(Color(0xFF68459C), Color(0xFF2F2254))))
+            .border(2.dp, Color(0xFFBFA7E9), CircleShape)
+            .clickable(role = Role.Button, onClick = open)
+            .padding(horizontal = 22.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(progress = { resolved.toFloat() / total },
+                modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+            Text(if (finished) "✓ Recall" else "Recall", fontWeight = FontWeight.Bold)
+            Text("$resolved / $total")
+        }
+        if (expanded) {
+            val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
+            val position = remember(margin) { JourneyPopupPosition(margin) }
+            Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
+                Surface(Modifier.widthIn(max = 260.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                    color = Color(0xFF362A55), tonalElevation = 3.dp, shadowElevation = 8.dp) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Recall", style = MaterialTheme.typography.titleLarge)
+                        Text("Recall the word from its meaning.")
+                        Text("$resolved of $total resolved · ${node.completedThatDay} on this day")
+                        FilledTonalButton(onClick = if (finished) dismiss else start) {
+                            Text(if (finished) "Close" else if (resolved == 0) "Start" else "Continue")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal class JourneyPopupPosition(private val margin: Int) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize,
+        layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+        val maxX = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
+        val maxY = (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)
+        val centered = anchorBounds.center.x - popupContentSize.width / 2
+        val below = anchorBounds.bottom + margin
+        val above = anchorBounds.top - popupContentSize.height - margin
+        val y = if (below <= maxY || above < margin && anchorBounds.top < windowSize.height - anchorBounds.bottom) below else above
+        return IntOffset(centered.coerceIn(margin, maxX), y.coerceIn(margin, maxY))
     }
 }
 
