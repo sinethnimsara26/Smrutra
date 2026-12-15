@@ -22,3 +22,6 @@ User rejects 0.3.0-dev visual experience. [UX-REDESIGN.md](UX-REDESIGN.md) super
 
 ## 2026-12-15 — newest navigation and lesson direction
 U022–U027 supersede earlier bottom-nav/deck-card Home and fixed daily quota proposals. Continuous scrollable course journeys (English/Hindi), full course selection page, right drawer, contextual date, one large interactive Rachel, anchored node popups, separate undated Extra work path and universal animated lesson shell. See DAILY-ACTIVITY-PATH-CONCEPT.md and [SM-JOURNEY-01](../prompts/codex/014-continuous-journey-rewrite.md). Preserve glass, contrast, original art, accessibility, offline and FSRS. Earlier design specs historical where conflict.
+
+## U028 visual recovery (2026-12-15)
+Latest direct user corrections supersede conflicting earlier positions: hamburger far left, course pill centered, full-body Rachel left vertically centered on path, waist-up lesson feedback; large raised glassy nodes with circumferential progress, wide anchored node popup, no popup when Rachel tapped, real pose changes, better space utilization and background. Reference-led actual capture/compare/repair required. [SM-JOURNEY-02](../prompts/codex/015-journey-visual-recovery.md) continues unfinished 01; not accepted.
