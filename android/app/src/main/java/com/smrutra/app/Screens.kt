@@ -48,6 +48,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,7 +92,12 @@ internal fun SmrutraScreen(
                         Page.Today -> JourneyHome(app, importPack)
                         Page.Courses -> CoursePicker(app)
                         Page.Library -> LibraryScreen(app, library, importPack)
-                        Page.Progress -> PaddedPage { ProgressContent(library, app.now) }
+                        Page.Progress -> PaddedPage {
+                            LaunchedEffect(library, app.course, localDay(app.now)) {
+                                if (library != null) app.refreshRecallPath(app.course, app.now)
+                            }
+                            ProgressContent(library, app.now, app.course, app.recallPath)
+                        }
                         Page.Settings -> Preferences(app, library, importPack, importBackup, export)
                         Page.Extra -> ExtraRecallScreen(app)
                         Page.Rating -> MeaningRatingScreen(app)
@@ -439,12 +445,21 @@ private fun Preferences(app: AppController, library: Library?, importPack: () ->
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         }
         PreferencesSection.Study -> Panel {
-            Text("Daily goal · ${settings.dailyGoal} items", style = MaterialTheme.typography.titleLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { app.preferences(settings.copy(dailyGoal = settings.dailyGoal - 1)) },
-                    enabled = !app.busy && settings.dailyGoal > 1, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Fewer") }
-                OutlinedButton(onClick = { app.preferences(settings.copy(dailyGoal = settings.dailyGoal + 1)) },
-                    enabled = !app.busy && settings.dailyGoal < 30, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("More") }
+            Text("Course workload", style = MaterialTheme.typography.titleLarge)
+            Secondary("Courses start with your previous daily goal. Each setting caps new daily plans; a plan may be smaller when fewer questions are ready.")
+            journeyCourses.forEach { course ->
+                val limit = settings.workload(course)
+                Text("${course.label} · Up to $limit questions per activity")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { app.preferences(settings.withWorkload(course, limit - 1)) },
+                        enabled = !app.busy && limit > 1, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text("Fewer")
+                    }
+                    OutlinedButton(onClick = { app.preferences(settings.withWorkload(course, limit + 1)) },
+                        enabled = !app.busy && limit < 30, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                        Text("More")
+                    }
+                }
             }
             PreferenceSwitch("Start recall without clues", app.startWithoutClues, !app.busy, app::updateCluePreference)
             Secondary("Turn this on to enter full answers before seeing any clues.")

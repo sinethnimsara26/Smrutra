@@ -78,6 +78,7 @@ fn backup_inspect_accepts_a_verified_logical_archive() {
         events: Vec::new(),
         settings: BackupSettings {
             daily_goal: 5,
+            course_workloads: None,
             reduced_motion: false,
             haptics: true,
         },

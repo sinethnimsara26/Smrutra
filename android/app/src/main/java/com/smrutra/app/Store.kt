@@ -82,13 +82,24 @@ internal data class Settings(
     val dailyGoal: Int = 5,
     val reducedMotion: Boolean = false,
     val haptics: Boolean = true,
+    val courseGoalsJson: String? = null,
 ) {
+    fun workload(course: JourneyCourse): Int =
+        courseGoalsJson?.let { JSONObject(it).optInt(course.id, dailyGoal) } ?: dailyGoal
+
+    fun withWorkload(course: JourneyCourse, value: Int): Settings {
+        require(value in 1..30)
+        return copy(courseGoalsJson = JSONObject(courseGoalsJson ?: "{}").put(course.id, value).toString())
+    }
+
     fun toJson() = JSONObject().put("daily_goal", dailyGoal)
         .put("reduced_motion", reducedMotion).put("haptics", haptics)
+        .apply { courseGoalsJson?.let { put("course_workloads", JSONObject(it)) } }
 
     companion object {
         fun fromJson(json: JSONObject): Settings {
-            require(json.keys().asSequence().toSet() == setOf("daily_goal", "reduced_motion", "haptics")) {
+            require(json.keys().asSequence().filterNot { it == "course_workloads" }.toSet() ==
+                setOf("daily_goal", "reduced_motion", "haptics")) {
                 "Unsupported backup settings."
             }
             val goal = json.get("daily_goal")
@@ -97,7 +108,12 @@ internal data class Settings(
             require(goal is Int && goal in 1..30 && motion is Boolean && haptics is Boolean) {
                 "Invalid backup settings."
             }
-            return Settings(dailyGoal = goal, reducedMotion = motion, haptics = haptics)
+            val workloads = if (json.has("course_workloads")) json.getJSONObject("course_workloads") else null
+            require(workloads == null || workloads.keys().asSequence().all { key ->
+                journeyCourses.any { it.id == key } && (workloads.get(key) as? Int) in 1..30
+            }) { "Invalid course workloads." }
+            return Settings(dailyGoal = goal, reducedMotion = motion, haptics = haptics,
+                courseGoalsJson = workloads?.toString())
         }
     }
 }
@@ -161,11 +177,16 @@ internal interface SmrutraDao {
 
 @Database(entities = [Catalog::class, Item::class, Memory::class, Event::class, Settings::class,
     Deck::class, DeckMembership::class, JourneyPlan::class, JourneySlot::class, JourneyCheckpoint::class],
-    version = 7, exportSchema = true)
+    version = 8, exportSchema = true)
 internal abstract class SmrutraDb : RoomDatabase() {
     abstract fun dao(): SmrutraDao
 
     companion object {
+        val WORKLOAD_MIGRATION = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Settings ADD COLUMN courseGoalsJson TEXT")
+            }
+        }
         val RECOGNITION_CHOICES_MIGRATION = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE JourneySlot ADD COLUMN recognitionChoicesJson TEXT")
@@ -217,7 +238,7 @@ internal abstract class SmrutraDb : RoomDatabase() {
         @Volatile private var instance: SmrutraDb? = null
         fun get(context: Context): SmrutraDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, SmrutraDb::class.java, "smrutra.db")
-                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION, CHECKPOINT_MIGRATION, RATING_MIGRATION, RECOGNITION_MIGRATION, RECOGNITION_CHOICES_MIGRATION)
+                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION, CHECKPOINT_MIGRATION, RATING_MIGRATION, RECOGNITION_MIGRATION, RECOGNITION_CHOICES_MIGRATION, WORKLOAD_MIGRATION)
                 .build().also { instance = it }
         }
     }
@@ -357,7 +378,7 @@ internal class Store(private val db: SmrutraDb) {
                 val choices = bank?.choices(item)
                 if (bank == null || choices != null) item to choices else null
             }
-            .take(snapshot.settings.dailyGoal)
+            .take(snapshot.settings.workload(course))
             .toList()
         if (items.isEmpty()) return
         val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, mode, items.size)
@@ -512,7 +533,7 @@ internal class Store(private val db: SmrutraDb) {
                 dao.journeySlots(plan.id).filter { it.completionEventId == null }
                     .map { CarrySlot(it.occurrence, plan.day, it.ordinal) }
             }
-            val planned = planRecall(snapshot.recallCandidates(course), carry, now, day, snapshot.settings.dailyGoal)
+            val planned = planRecall(snapshot.recallCandidates(course), carry, now, day, snapshot.settings.workload(course))
             if (planned.isEmpty()) return@withTransaction null
             val revisions = snapshot.items.associate { it.id to it.revision }
             val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, JourneyActivity.Recall.name, planned.size)

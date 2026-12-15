@@ -306,6 +306,8 @@ impl BackupDecks {
 #[serde(deny_unknown_fields)]
 pub struct BackupSettings {
     pub daily_goal: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub course_workloads: Option<std::collections::BTreeMap<String, u8>>,
     pub reduced_motion: bool,
     pub haptics: bool,
 }
@@ -320,6 +322,16 @@ impl Backup {
             (backup.schema_version, &backup.decks, &backup.journey),
             (1, None, None) | (2, Some(_), None) | (3, Some(_), Some(_))
         ) || !(1..=30).contains(&backup.settings.daily_goal)
+            || backup
+                .settings
+                .course_workloads
+                .as_ref()
+                .is_some_and(|workloads| {
+                    backup.schema_version < 3
+                        || workloads.iter().any(|(course, goal)| {
+                            !matches!(course.as_str(), "en" | "hi") || !(1..=30).contains(goal)
+                        })
+                })
         {
             return Err("unsupported backup schema or invalid settings".into());
         }

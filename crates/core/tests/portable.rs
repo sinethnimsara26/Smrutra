@@ -174,6 +174,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         events: vec![first, second],
         settings: BackupSettings {
             daily_goal: 5,
+            course_workloads: None,
             reduced_motion: false,
             haptics: true,
         },

@@ -88,6 +88,8 @@ class OfflineFlowTest {
             val pack = context.assets.open("demo.smrpack").use { it.readBytes() }
             store.applyImport(store.previewImport(pack))
             val english = journeyCourses.first()
+            val hindi = journeyCourses.single { it.id == "hi" }
+            store.settings(Settings(dailyGoal = 4).withWorkload(english, 2))
             val now = 86_401L
             val plan = store.recallPath(english, now).single { it.plan.activity == "MeaningRating" }
             val revealed = JourneyCheckpoint(plan.plan.id, 0, UUID.randomUUID().toString(),
@@ -102,6 +104,8 @@ class OfflineFlowTest {
                 it.plan.id == plan.plan.id
             }.slots.first().selfRating)
             assertEquals(revealed, store.journeyCheckpoint(plan.plan.id))
+            assertEquals(2, store.library().settings.workload(english))
+            assertEquals(4, store.library().settings.workload(hindi))
             store.clearMeaningCheckpoint(plan.plan.id)
             assertNull(store.journeyCheckpoint(plan.plan.id))
             assertTrue(store.library().activity.isEmpty())
@@ -192,7 +196,7 @@ class OfflineFlowTest {
             old.execSQL("INSERT INTO Memory VALUES ('first', 99, '{}')")
         }
         val db = Room.databaseBuilder(context, SmrutraDb::class.java, name)
-            .addMigrations(SmrutraDb.DECK_MIGRATION, SmrutraDb.JOURNEY_MIGRATION, SmrutraDb.CHECKPOINT_MIGRATION, SmrutraDb.RATING_MIGRATION, SmrutraDb.RECOGNITION_MIGRATION, SmrutraDb.RECOGNITION_CHOICES_MIGRATION).build()
+            .addMigrations(SmrutraDb.DECK_MIGRATION, SmrutraDb.JOURNEY_MIGRATION, SmrutraDb.CHECKPOINT_MIGRATION, SmrutraDb.RATING_MIGRATION, SmrutraDb.RECOGNITION_MIGRATION, SmrutraDb.RECOGNITION_CHOICES_MIGRATION, SmrutraDb.WORKLOAD_MIGRATION).build()
         try {
             val library = Store(db).library()
             assertEquals(listOf("English", "Hindi"), library.decks.map(Deck::name))

@@ -65,14 +65,32 @@ internal fun GuideNote(guide: Guide, preset: ExpressionPreset = Expressions.reso
 }
 
 @Composable
-internal fun ProgressContent(library: Library?, now: Long) {
+internal fun ProgressContent(library: Library?, now: Long, course: JourneyCourse, plans: List<PlannedJourney>) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Progress", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
         library?.let {
             val day = localDay(now)
             val completed = it.done(day)
+            val candidates = androidx.compose.runtime.remember(it, course) { it.recallCandidates(course) }
             DeckSurface(1) {
-                Text("Daily practice", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(course.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("${candidates.count { it.availableAt <= now && it.demand == JourneyDemand.Due }} due · " +
+                    "${candidates.count { it.demand == JourneyDemand.New }} new · " +
+                    "${candidates.count { it.availableAt <= now && it.demand == JourneyDemand.Retry }} to retry")
+                Text("Daily workload · Up to ${it.settings.workload(course)} questions per activity")
+                val today = plans.filter { plan -> plan.plan.courseId == course.id && plan.plan.day == day }
+                if (today.isNotEmpty()) {
+                    Text("Today · ${today.sumOf { plan -> plan.resolved }} of ${today.sumOf { plan -> plan.plan.plannedTotal }} questions completed")
+                }
+                val courseDays = androidx.compose.runtime.remember(it, course) {
+                    val ids = it.items.filter { item -> course.includes(item.language) }.mapTo(mutableSetOf(), Item::id)
+                    it.activity.filter { event -> org.json.JSONObject(event.payload).optString("item_id") in ids }
+                        .mapTo(mutableSetOf()) { event -> event.day }
+                }
+                Text("${calculateStreak(courseDays, day)}-day review streak")
+            }
+            DeckSurface(1) {
+                Text("Daily practice across all courses", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("$completed of ${it.settings.dailyGoal} senses · ${it.streak(day)}-day streak")
                 LinearProgressIndicator(progress = { (completed.toFloat() / it.settings.dailyGoal).coerceAtMost(1f) },
                     modifier = Modifier.fillMaxWidth())
