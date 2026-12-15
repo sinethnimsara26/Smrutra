@@ -3,6 +3,9 @@ package com.smrutra.app
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -235,14 +238,22 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
 
 @Composable
 private fun LibraryWordRow(row: LibraryRow, openDetails: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { openDetails(row.id) }
-        .heightIn(min = 56.dp).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(row.word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(row.definition, style = MaterialTheme.typography.bodyMedium, maxLines = 2,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        Text(row.summary, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        .drawBehind {
+            val thickness = 1.dp.toPx()
+            val y = size.height - thickness / 2
+            drawLine(colors.surfaceVariant, Offset(0f, y), Offset(size.width, y), thickness)
+        }
+        .heightIn(min = 57.dp).padding(top = 10.dp, bottom = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BasicText(row.word, style = typography.titleMedium.copy(
+            color = colors.onSurface, fontWeight = FontWeight.Bold))
+        BasicText(row.definition, style = typography.bodyMedium.copy(color = colors.onSurface),
+            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        BasicText(row.summary, style = typography.labelMedium.copy(color = colors.onSurfaceVariant))
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
 }
 
 @Composable
