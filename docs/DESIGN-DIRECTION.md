@@ -19,3 +19,6 @@ One centralized event-driven feedback coordinator, independent from scheduler. V
 
 ## 2026-12-14 — superseding UI direction
 User rejects 0.3.0-dev visual experience. [UX-REDESIGN.md](UX-REDESIGN.md) supersedes older navigation, general guide switching, displayed level progression and monochrome/glass styling choices. Rachel sole general mascot; Jake/others only in dialogues. Preserve backend and character art, introduce actual named decks and missing-letter recall UI, richer progress, grouped settings, smooth original animation/audio/haptics. See SM-REDESIGN-01. No final approval of candidate palette/font or derived art.
+
+## 2026-12-15 — newest navigation and lesson direction
+U022–U027 supersede earlier bottom-nav/deck-card Home and fixed daily quota proposals. Continuous scrollable course journeys (English/Hindi), full course selection page, right drawer, contextual date, one large interactive Rachel, anchored node popups, separate undated Extra work path and universal animated lesson shell. See DAILY-ACTIVITY-PATH-CONCEPT.md and [SM-JOURNEY-01](../prompts/codex/014-continuous-journey-rewrite.md). Preserve glass, contrast, original art, accessibility, offline and FSRS. Earlier design specs historical where conflict.

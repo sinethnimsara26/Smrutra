@@ -13,3 +13,6 @@ SM-CAST-02 delivered 24 waist-up poses per lead in installed 0.2.2-cast-dev (PR 
 
 ## User-directed product redesign after 0.3.0-dev
 SM-REDESIGN-01 takes priority before more features. [UX-REDESIGN.md](UX-REDESIGN.md) records new navigation, real named decks, Rachel as primary mascot, animated missing-letter recall, Library/Progress/Settings overhaul, visual acceptance and actual device gates. Preserve existing SMR2, legacy compatibility, FSRS, art and progress. Remaining 100+ poses, supporting cast, sync, capture inbox and reconstruction deferred, not cancelled.
+
+## 2026-12-15 — continuous journey product rewrite
+[SM-JOURNEY-01](../prompts/codex/014-continuous-journey-rewrite.md) takes priority after verified PR #9; U022–U027 continuous path, course history, adaptive scheduling presentation, extra/replay separation and unified animated lessons. One large sprint with internal checkpoints, no core rewrite. Remaining 100+ poses, additional cast, capture inbox, full sync and voice remain planned, not removed. Reverse-direction independent FSRS only after explicit opt-in and validated model; default self-rating practice separate from existing primary memory.

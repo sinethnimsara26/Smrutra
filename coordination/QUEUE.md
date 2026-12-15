@@ -12,6 +12,7 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | SM-CAST-02 | Codex | DELIVERED — 24 waist-up expressions per lead and installed development APK | [Expression production and runtime pilot](../prompts/codex/011-cast-expression-production.md) | work/011-cast-expressions |
 | SM-LEARNING-02 (STORY/CONTENT core) | Codex | IMPLEMENTED — 0.3.0-dev installed; PR #8 | [Functional learning sprint](../prompts/codex/012-learning-content-sprint.md) | work/012-learning-content |
 | SM-REDESIGN-01 | Codex | IN REVIEW — installed redesign candidate, device acceptance in progress | [Detailed redesign assignment](../prompts/codex/013-major-ux-redesign.md) | work/013-ux-redesign |
+| SM-JOURNEY-01 | Codex | READY — continuous course paths, adaptive planner, extra work and universal animated lessons | [Full journey rewrite](../prompts/codex/014-continuous-journey-rewrite.md) | work/014-continuous-journey |
 | SM-CAST-03 | Codex | PLANNED — 100+ expressions, later wardrobe/supporting cast | [Character plan](../docs/CHARACTER-BIBLE-PLAN.md) | TBD |
 | SM-CONTENT remainder / SM-SYNC-01 | Codex | PLANNED | [Updated roadmap](../docs/ROADMAP-IDENTITY-ADDENDUM.md) | TBD |
 SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.
@@ -33,3 +34,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-14: User requests faster progress and precise next assignment after SM-CAST-02. Prioritize functional learning and daily AI-to-phone workflow over further art generation. Existing 48 poses sufficient for this batch; individual art review remains pending. SM-LEARNING-02 ready, exact base and acceptance gates in prompt.
 
 2026-12-14: SM-LEARNING-02 complete (19 Rust, 8 Android unit, 6 connected reported); user rejects visual direction and requests major redesign. Execute SM-REDESIGN-01 next; preserve learning functionality, no mass art. Latest user navigation and mascot requirements supersede previous ones. See UX-REDESIGN.md.
+
+2026-12-15: User authorizes implementation of U022–U026 in one major sprint SM-JOURNEY-01, superseding prior dashboard navigation. Base observed PR #9 e00b237; refresh and preserve verified work. No separate tiny prompts; checkpoint internally. FSRS unchanged, actual backup and device gates mandatory.

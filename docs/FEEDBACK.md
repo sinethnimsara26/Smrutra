@@ -72,3 +72,6 @@ User rejects bonus bubble on main path. Completed node popup Review (same materi
 
 ## U026 — Unified lesson UI and responsive Rachel (2026-12-15)
 User specifies default Duolingo-inspired lesson shell with progress bar, Rachel reacting to right/wrong and four Anki ratings, small button/success animations and distinct sounds, glowing correct-answer bubbles, coherent matched motion instead of abrupt static picture changes. Preserve glassy identity, original artwork and FSRS. See DAILY-ACTIVITY-PATH-CONCEPT.md U026 for proposed common shell, grade semantics, animation/feedback details and open scheduling ownership. Discussion only.
+
+## U027 — Major journey rewrite authorized (2026-12-15)
+User authorizes full U022–U026 implementation in one substantial assignment with detailed Git prompt, short launch command, reuse-first credit efficiency, preserve FSRS/core/data. SM-JOURNEY-01 queued. All previously discussed path/extra/lesson requirements now implementation scope; provisional policy decisions explicitly documented. Known PR #9 performance regression remains open and must be measured. No user visual approval claimed.
