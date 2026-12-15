@@ -15,6 +15,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
 
+internal fun Library.contextExercise(item: Item): Pair<JSONObject, JSONObject>? {
+    val lesson = senseMetadata[item.id]?.optJSONObject("learning") ?: return null
+    val exercise = lesson.optJSONArray("exercises")?.objects()?.firstOrNull {
+        it.optString("type") in setOf("cloze", "contrast")
+    } ?: return null
+    return lesson to exercise
+}
+
 internal data class AuxiliarySession(
     val item: Item,
     val lesson: JSONObject,
@@ -22,6 +30,7 @@ internal data class AuxiliarySession(
     val turn: Int = 0,
     val draft: String = "",
     val correct: Boolean? = null,
+    val journeySlot: JourneySlot? = null,
 ) {
     val scene = lesson.optJSONObject("scene")
     val turns = scene?.getJSONArray("turns")
@@ -39,7 +48,7 @@ internal fun AuxiliaryScreen(app: AppController) {
     val turn = turns?.optJSONObject(session.turn)
     val submit: () -> Unit = { keyboard?.hide(); app.checkAuxiliary() }
     LessonShell(if (session.correct == null) 0 else 1, 1, app.library?.settings?.reducedMotion == true,
-        !app.busy, "Back to library", app::stopAuxiliary) {
+        !app.busy, if (session.journeySlot == null) "Back to library" else "Close lesson", app::stopAuxiliary) {
         Text(if (recall) "Practice recall" else if (cloze) "Fill the blank" else "Compare words", style = MaterialTheme.typography.headlineMedium)
         Text("Extra practice · Your review schedule and XP stay the same.")
         if (turn != null && session.correct == null && turns != null) {
@@ -91,6 +100,10 @@ internal fun AuxiliaryScreen(app: AppController) {
                     choice.getString("text") + " · " + choice.getString("explanation"))
             }
             if (!recall) Text(exercise.getString("explanation"))
+            if (session.journeySlot != null) {
+                Button(onClick = app::stopAuxiliary, enabled = !app.busy,
+                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Continue") }
+            }
             session.scene?.optString("explanation")?.takeIf { it.isNotBlank() && (recall || it != exercise.getString("explanation")) }?.let { Text(it) }
         }
     }

@@ -13,6 +13,32 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFlowTest {
+    @Test fun authoredContextCompletesWithoutARecallEvent() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
+        try {
+            val store = Store(db)
+            val pack = context.assets.open("learning-demo.smrpack").use { it.readBytes() }
+            store.applyImport(store.previewImport(pack))
+            val now = 86_401L
+            val english = journeyCourses.first()
+            val plan = store.recallPath(english, now).single { it.plan.activity == "Context" }
+            val slot = plan.slots.single()
+            val snapshot = store.library()
+            val item = snapshot.items.single { it.id == slot.itemId }
+            val exercise = checkNotNull(snapshot.contextExercise(item)).second
+            val answer = if (exercise.getString("type") == "cloze") exercise.getJSONArray("answers").getString(0)
+                else exercise.getJSONArray("choices").getJSONObject(exercise.getInt("correct")).getString("text")
+            assertTrue(store.completeContext(slot, exercise.getString("id"), answer, localDay(now)))
+            store.applyRestore(store.previewRestore(store.export()))
+            assertEquals(1, store.recallPath(english, now).single { it.plan.id == plan.plan.id }.resolved)
+            assertTrue(store.library().activity.isEmpty())
+            assertTrue(store.library().memories.isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun meaningRatingSurvivesBackupWithoutPrimaryReview() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()

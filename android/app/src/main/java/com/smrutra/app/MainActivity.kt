@@ -209,6 +209,23 @@ internal class AppController(
     }
 
     fun startJourney(plan: PlannedJourney) {
+        if (plan.plan.activity == JourneyActivity.Context.name) {
+            val slot = plan.slots.singleOrNull()?.takeUnless(JourneySlot::resolved) ?: return
+            val snapshot = library ?: return
+            val item = snapshot.items.firstOrNull { it.id == slot.itemId && it.revision == slot.itemRevision }
+            val content = item?.let(snapshot::contextExercise)
+            if (item == null || content == null) {
+                notice("The planned exercise has changed.")
+                return
+            }
+            if (busy) return
+            val checkpoint = plan.checkpoint
+            auxiliary = AuxiliarySession(item, content.first, content.second,
+                turn = checkpoint?.missing?.toIntOrNull() ?: 0,
+                draft = checkpoint?.answer.orEmpty(), journeySlot = slot)
+            page = Page.Auxiliary
+            return
+        }
         if (plan.plan.activity == JourneyActivity.MeaningRating.name ||
             plan.plan.activity == JourneyActivity.Recognition.name) {
             meaningPlan = plan
@@ -504,8 +521,22 @@ internal class AppController(
 
     fun stopAuxiliary() {
         if (busy) return
-        auxiliary = null
-        page = Page.Library
+        val session = auxiliary ?: return
+        val slot = session.journeySlot
+        if (slot == null) {
+            auxiliary = null
+            page = Page.Library
+            return
+        }
+        run {
+            if (session.correct == null) {
+                val draft = JourneyCheckpoint(slot.planId, slot.ordinal, java.util.UUID.randomUUID().toString(),
+                    session.draft, session.turn.toString(), 0, false, false)
+                withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(draft) }
+            } else withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(slot.planId) }
+            auxiliary = null
+            page = Page.Today
+        }
     }
 
     fun nextAuxiliaryTurn(skip: Boolean) {
@@ -523,7 +554,10 @@ internal class AppController(
         val current = auxiliary ?: return@run
         if (current.draft.isBlank() || current.correct != null) return@run
         val correct = withContext(Dispatchers.IO) {
-            if (current.exercise.getString("type") == "recall")
+            val slot = current.journeySlot
+            if (slot != null)
+                store.completeContext(slot, current.exercise.getString("id"), current.draft, localDay(now))
+            else if (current.exercise.getString("type") == "recall")
                 store.question(current.item.id, false, current.draft).getJSONObject("feedback").getBoolean("correct")
             else store.checkAuxiliary(current.item.id, current.exercise.getString("id"), current.draft)
         }

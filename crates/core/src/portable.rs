@@ -402,7 +402,11 @@ impl Backup {
                 let replay = plan.activity.starts_with("ReplayRecall/");
                 let rating = plan.activity == "MeaningRating" && plan.course_id == "en";
                 let recognition = plan.activity == "Recognition" && plan.course_id == "en";
-                if plan.activity != "Recall" && !rating && !recognition {
+                let contextual = plan.activity == "Context" && plan.course_id == "en";
+                if contextual && plan.slots.len() != 1 {
+                    return Err("invalid contextual plan size".into());
+                }
+                if plan.activity != "Recall" && !rating && !recognition && !contextual {
                     let (source, sequence) = plan
                         .activity
                         .strip_prefix(if replay {
@@ -516,7 +520,7 @@ impl Backup {
                         }
                         continue;
                     }
-                    if recognition {
+                    if recognition || contextual {
                         if slot.recognition_choices.as_ref().is_some_and(|choices| {
                             choices.len() != 3
                                 || choices.iter().any(|choice| choice.trim().is_empty())

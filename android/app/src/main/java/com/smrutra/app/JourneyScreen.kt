@@ -141,7 +141,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
     val finished = resolved == total
     val rating = node.plan.activity == JourneyActivity.MeaningRating.name
     val recognition = node.plan.activity == JourneyActivity.Recognition.name
+    val contextual = node.plan.activity == JourneyActivity.Context.name
     val title = when {
+        contextual -> "Practice in context"
         rating -> "Rate meaning"
         recognition -> "Recognize meaning"
         else -> "Recall"
@@ -149,6 +151,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
     Box {
         val face = when {
             finished -> Color(0xFF296B66)
+            contextual -> Color(0xFF37684B)
             rating -> Color(0xFF75433A)
             recognition -> Color(0xFF385683)
             else -> Color(0xFF574180)
@@ -197,6 +200,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(title, style = MaterialTheme.typography.titleLarge)
                         Text(when {
+                            contextual -> "Use the word in an authored example or dialogue."
                             rating -> "Recall the meaning, then rate how easily it came to mind."
                             recognition -> "Choose the meaning that matches the word."
                             else -> "Recall the word from its meaning."

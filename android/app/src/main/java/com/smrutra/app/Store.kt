@@ -308,9 +308,38 @@ internal class Store(private val db: SmrutraDb) {
         planDailyRecall(course, now)
         if (JourneyActivity.Recognition in course.activities) planMeaningActivity(course, now, JourneyActivity.Recognition)
         if (JourneyActivity.MeaningRating in course.activities) planMeaningActivity(course, now, JourneyActivity.MeaningRating)
+        if (JourneyActivity.Context in course.activities) planContext(course, now)
         journeySnapshot().filter { it.plan.courseId == course.id &&
-            it.plan.activity in setOf(JourneyActivity.Recall.name, JourneyActivity.MeaningRating.name, JourneyActivity.Recognition.name) }
+            it.plan.activity in setOf(JourneyActivity.Recall.name, JourneyActivity.MeaningRating.name, JourneyActivity.Recognition.name, JourneyActivity.Context.name) }
     }
+
+    private suspend fun planContext(course: JourneyCourse, now: Long) {
+        val day = localDay(now)
+        val activity = JourneyActivity.Context.name
+        if (dao.journeyPlan(course.id, day, activity) != null) return
+        val snapshot = library()
+        val completed = journeySnapshot().filter { it.plan.courseId == course.id && it.plan.activity == activity }
+            .flatMap { it.slots }.filter { it.resolved }.map { it.itemId to it.itemRevision }.toSet()
+        val item = snapshot.items.firstOrNull {
+            course.includes(it.language) && (it.id to it.revision) !in completed && snapshot.contextExercise(it) != null
+        } ?: return
+        val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, activity, 1)
+        dao.addJourneyPlan(plan)
+        dao.addJourneySlots(listOf(JourneySlot(plan.id, 0, item.id, item.revision, null)))
+    }
+
+    suspend fun completeContext(slot: JourneySlot, exerciseId: String, answer: String, day: Long): Boolean =
+        db.withTransaction {
+            val plan = checkNotNull(dao.journeyPlanById(slot.planId))
+            check(plan.activity == JourneyActivity.Context.name && plan.day <= day)
+            check(dao.journeySlots(plan.id).single() == slot)
+            val snapshot = library()
+            val target = snapshot.items.single { it.id == slot.itemId && it.revision == slot.itemRevision }
+            check(snapshot.contextExercise(target)?.second?.getString("id") == exerciseId)
+            val correct = checkAuxiliary(slot.itemId, exerciseId, answer)
+            check(dao.recognizeSlot(plan.id, slot.ordinal, correct, day) == 1)
+            correct
+        }
 
     private suspend fun planMeaningActivity(course: JourneyCourse, now: Long, activity: JourneyActivity) {
         val day = localDay(now)
