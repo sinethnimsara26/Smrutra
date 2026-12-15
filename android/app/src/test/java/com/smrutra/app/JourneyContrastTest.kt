@@ -13,8 +13,13 @@ class JourneyContrastTest {
     }
 
     @Test fun opaqueGlyphAndPathTextMeetContrastTargets() {
-        assertTrue(ratio(JourneyGlyphForeground, JourneyGlyphBackground) >= 3f)
-        DashboardBackgroundStops.forEach { background ->
+        (JourneyActivityColors.values + JourneyCompleteColor).forEach { face ->
+            assertTrue(ratio(JourneyGlyphBackground, journeyFaceShade(face)) >= 3f)
+            JourneyBackgroundStops.forEach { background ->
+                assertTrue(ratio(face, background) >= 4.5f)
+            }
+        }
+        JourneyBackgroundStops.forEach { background ->
             assertTrue(ratio(JourneyCaption, background) >= 4.5f)
             assertTrue(ratio(JourneyGlyphForeground, background) >= 4.5f)
         }

@@ -2,6 +2,7 @@ package com.smrutra.app
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -81,7 +82,10 @@ internal fun SmrutraScreen(
     MaterialTheme(colorScheme = IdentityColors, typography = IdentityTypography) {
         val library = app.library
         Scaffold(
-            modifier = Modifier.dashboardBackground(),
+            modifier = if (app.page in setOf(Page.Today, Page.Courses, Page.Extra, Page.Study,
+                Page.Rating, Page.Auxiliary, Page.Summary)) {
+                Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(JourneyBackgroundStops))
+            } else Modifier.dashboardBackground(),
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             snackbarHost = { SnackbarHost(app.snackbar) },

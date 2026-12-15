@@ -16,6 +16,33 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFlowTest {
+    @Test fun seedJourneyVisualFixture() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        if (InstrumentationRegistry.getArguments().getString("seedJourneyVisualFixture") != "true") return@runBlocking
+        check(context.packageName == "com.smrutra.app.audit")
+        val store = Store(SmrutraDb.get(context))
+        listOf("demo.smrpack", "learning-demo.smrpack", "recognition-demo.smrpack").forEach { name ->
+            val data = context.assets.open(name).use { it.readBytes() }
+            store.applyImport(store.previewImport(data))
+        }
+        val now = java.time.Instant.now().epochSecond
+        val english = journeyCourses.first()
+        val hindi = journeyCourses.single { it.id == "hi" }
+        store.settings(Settings(dailyGoal = 3).withWorkload(hindi, 2))
+        val earliest = now - 9 * 86_400
+        val original = checkNotNull(store.planDailyRecall(english, earliest))
+        val items = store.library().items.associateBy(Item::id)
+        val slot = original.slots.first()
+        val item = items.getValue(slot.itemId)
+        store.review(item.id, item.revision, UUID.randomUUID().toString(), item.form, false, false, "good",
+            earliest, localDay(earliest), journeySlot = slot)
+        for (offset in listOf(7, 4, 1, 0)) {
+            val timestamp = now - offset * 86_400
+            store.recallPath(english, timestamp)
+            store.recallPath(hindi, timestamp)
+        }
+    }
+
     @Test fun auxiliaryLessonRestoresIntoFreshController() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val application = context.applicationContext as android.app.Application

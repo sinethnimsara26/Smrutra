@@ -30,6 +30,7 @@ internal fun LessonShell(
     closeEnabled: Boolean,
     closeLabel: String,
     onClose: () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val target = (completed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -50,6 +51,9 @@ internal fun LessonShell(
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(top = 10.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content)
+        if (footer != null) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp, top = 6.dp)) {
+            footer()
+        }
     }
 }
 

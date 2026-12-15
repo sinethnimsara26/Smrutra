@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)] [string] $Sdk,
     [string] $Gradle = "$PSScriptRoot/gradlew.bat",
     [switch] $DeviceTests,
-    [switch] $Release
+    [switch] $Release,
+    [string] $JourneyPortrait
 )
 
 $ErrorActionPreference = 'Stop'
@@ -37,6 +38,14 @@ try {
     cargo run --locked -p smrutra -- pack specs/fixtures/recognition-demo-v2.json $recognitionTemp --package-id a6c644c8-f2a1-4e25-ad6b-a92eaf291cad
     if ($LASTEXITCODE) { throw 'Recognition sample build failed' }
     Move-Item -LiteralPath $recognitionTemp -Destination $recognitionAsset -Force
+    if ($JourneyPortrait) {
+        $portrait = Get-Item -LiteralPath $JourneyPortrait
+        if ($portrait.Extension -ne '.webp' -or $portrait.Length -gt 512KB) {
+            throw 'Journey portrait must be a WebP no larger than 512 KiB.'
+        }
+        $cast = New-Item -ItemType Directory -Force "$PSScriptRoot/app/build/localCastAssets/cast/recall"
+        Copy-Item -LiteralPath $portrait.FullName -Destination (Join-Path $cast.FullName 'journey.full.webp')
+    }
     $tasks = @(':app:testDebugUnitTest', ':app:assembleDebug')
     if ($DeviceTests) {
         # Connected tests may remove the target package. Only target the disposable sandbox.

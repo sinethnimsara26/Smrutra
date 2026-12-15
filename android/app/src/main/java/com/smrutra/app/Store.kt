@@ -332,6 +332,8 @@ internal class Store(private val db: SmrutraDb) {
         if (JourneyActivity.Context in course.activities) planContext(course, now)
         journeySnapshot().filter { it.plan.courseId == course.id &&
             it.plan.activity in setOf(JourneyActivity.Recall.name, JourneyActivity.MeaningRating.name, JourneyActivity.Recognition.name, JourneyActivity.Context.name) }
+            .sortedWith(compareBy<PlannedJourney> { it.plan.day }
+                .thenBy { JourneyActivity.valueOf(it.plan.activity).ordinal })
     }
 
     private suspend fun planContext(course: JourneyCourse, now: Long) {

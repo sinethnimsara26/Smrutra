@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -88,6 +91,23 @@ private fun CastPortraitForGuide(
         Image(frame, null, modifier)
     }
     return if (guide.id == "context") "Jake" else "Rachel"
+}
+
+@Composable
+internal fun JourneyRachel(reducedMotion: Boolean, fallbackSize: Int) {
+    val assets = LocalContext.current.assets
+    val art by produceState<Bitmap?>(null, assets) {
+        value = withContext(Dispatchers.IO) {
+            CastCache.load(assets, listOf("cast/recall/journey.full.webp"), 1)
+        }
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val bitmap = art
+        if (bitmap == null) CastPortrait(guides.first(), Expressions.authored("relationship.teasing"),
+            reducedMotion, fallbackSize)
+        else Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.fillMaxSize().clipToBounds(),
+            contentScale = ContentScale.FillHeight)
+    }
 }
 
 @Composable

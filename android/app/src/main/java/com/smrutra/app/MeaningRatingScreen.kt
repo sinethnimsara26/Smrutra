@@ -55,8 +55,39 @@ internal fun MeaningRatingScreen(app: AppController) {
         else -> "neutral"
         }
     }
+    val library = app.library
+    val choices = remember(library, slot, item) {
+        if (!recognition || item == null) null
+        else slot.recognitionChoices ?: RecognitionBank(library?.items.orEmpty()
+            .filter { app.course.includes(it.language) }).choices(item)
+    }
+    val selectedChoice = choices?.firstOrNull { choiceKey(it) == selection }
+    val footerLabel = when {
+        item == null -> null
+        slot.resolved -> "Continue"
+        recognition && choices != null -> "Check answer"
+        !recognition && !revealed -> "Show answer"
+        else -> null
+    }
     LessonShell(plan.resolved, plan.plan.plannedTotal, reduced, !app.busy, "Close lesson",
-        onClose = close) {
+        onClose = close,
+        footer = footerLabel?.let { label ->
+            {
+                Button(onClick = {
+                    when (label) {
+                        "Continue" -> continueLesson()
+                        "Check answer" -> if (slot != null && selectedChoice != null)
+                            app.recognizeMeaning(slot, selectedChoice)
+                        "Show answer" -> revealed = true
+                    }
+                }, enabled = !app.busy && (label != "Check answer" || selectedChoice != null),
+                    colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFFB6EFDA),
+                        contentColor = androidx.compose.ui.graphics.Color(0xFF142E29)),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text(label, fontWeight = FontWeight.Bold)
+                }
+            }
+        }) {
         if (slot == null) {
             Text(if (plan.plan.activity.startsWith("Replay")) "Review complete" else "Activity complete", style = MaterialTheme.typography.headlineLarge)
             if (plan.resolved == plan.plan.plannedTotal) {
@@ -77,12 +108,7 @@ internal fun MeaningRatingScreen(app: AppController) {
             Text(item.form, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
         }
         if (recognition) {
-            val library = app.library
-            val choices = remember(library, item) {
-                slot.recognitionChoices ?: RecognitionBank(library?.items.orEmpty().filter { app.course.includes(it.language) }).choices(item)
-            }
             if (choices != null) {
-                val selectedChoice = choices.firstOrNull { choiceKey(it) == selection }
                 val result = slot.recognized
                 choices.forEach { choice ->
                     val correctChoice = result != null && choice == item.meaning
@@ -111,28 +137,17 @@ internal fun MeaningRatingScreen(app: AppController) {
                         }
                     }
                 }
-                if (result == null) {
-                    Button(onClick = { selectedChoice?.let { app.recognizeMeaning(slot, it) } },
-                        enabled = selectedChoice != null && !app.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Check answer")
-                    }
-                } else {
+                if (result != null) {
                     LessonAnswerFeedback(result, reduced) {
                         if (result) RachelCelebration(app, "meaning:${plan.plan.id}:${slot.ordinal}",
                             FeedbackEvent.Correct, reduced, "You matched the word to its meaning.")
-                        else Text("${item.form} means ${item.meaning}.")
+                        else Text("Meaning · ${item.meaning}")
                     }
-                    Button(onClick = continueLesson, enabled = !app.busy,
-                        modifier = Modifier.heightIn(min = 48.dp)) { Text("Continue") }
                 }
             } else if (slot.recognized != null) {
                 LessonAnswerFeedback(slot.recognized, reduced) { Text(item.meaning) }
-                Button(onClick = continueLesson, enabled = !app.busy,
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Continue") }
             } else Text("This question no longer has enough distinct answer choices.")
-        } else if (!revealed && slot.selfRating == null) {
-            Button(onClick = { revealed = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Show answer") }
-        } else {
+        } else if (revealed || slot.selfRating != null) {
             DeckSurface(2) {
                 Text(item.meaning, style = MaterialTheme.typography.titleLarge)
                 val examples = org.json.JSONArray(item.examples)
@@ -150,8 +165,6 @@ internal fun MeaningRatingScreen(app: AppController) {
                 }
             } else {
                 Text("You rated this ${slot.selfRating}.")
-                Button(onClick = continueLesson, enabled = !app.busy,
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Continue") }
             }
         }
     }
