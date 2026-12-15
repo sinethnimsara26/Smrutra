@@ -40,3 +40,5 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 2026-12-14 — SM-REDESIGN-01 implementation and signed candidate at 82769fe44011449faf68b96fe9ac664bc3efe29d, draft PR #9 over PR #8. Device acceptance is in progress.
 
 2026-12-15 — Codex claimed SM-JOURNEY-01 on work/014-continuous-journey, stacked on PR #9 at e00b237572b11795ac7da25acb4844f5dc1cece7.
+
+2026-12-15 — SM-JOURNEY-01 development candidate 0.5.0-dev (8) staged locally from 4b08dc8f911910f1c680eef24c071a5ec036ea22. Draft PR #10 and physical acceptance remain open.
