@@ -23,12 +23,20 @@ class OfflineFlowTest {
             val english = journeyCourses.first()
             val now = 86_401L
             val plan = store.recallPath(english, now).single { it.plan.activity == "MeaningRating" }
+            val revealed = JourneyCheckpoint(plan.plan.id, 0, UUID.randomUUID().toString(),
+                "", "", 0, true, false)
+            store.saveJourneyCheckpoint(revealed)
+            store.applyRestore(store.previewRestore(store.export()))
+            assertEquals(revealed, store.journeyCheckpoint(plan.plan.id))
             store.rateMeaning(plan.plan.id, 0, "Hard", localDay(now))
             val backup = store.previewRestore(store.export())
             store.applyRestore(backup)
             assertEquals("Hard", store.recallPath(english, now).single {
                 it.plan.id == plan.plan.id
             }.slots.first().selfRating)
+            assertEquals(revealed, store.journeyCheckpoint(plan.plan.id))
+            store.clearMeaningCheckpoint(plan.plan.id)
+            assertNull(store.journeyCheckpoint(plan.plan.id))
             assertTrue(store.library().activity.isEmpty())
             assertTrue(store.library().memories.isEmpty())
         } finally {

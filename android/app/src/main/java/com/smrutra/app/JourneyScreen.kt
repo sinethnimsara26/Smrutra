@@ -75,9 +75,11 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically) {
             Text("स्मृत्र", Modifier.weight(1f), fontFamily = WordmarkFont,
                 style = MaterialTheme.typography.headlineMedium)
-            FilledTonalButton(onClick = { app.navigate(Page.Courses) }) { Text(app.course.label) }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                TextButton(onClick = { menu = true }) { Text("Menu") }
+            FilledTonalButton(onClick = { app.navigate(Page.Courses) }, modifier = Modifier.weight(1f, fill = false)) {
+                Text(app.course.label)
+            }
+            TextButton(onClick = { menu = true }, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
+                Text("Menu")
             }
         }
         Text(LocalDate.ofEpochDay(visibleDay).format(DateTimeFormatter.ofPattern("MMM d, uuuu")),

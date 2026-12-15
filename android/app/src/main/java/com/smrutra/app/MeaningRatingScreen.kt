@@ -1,5 +1,6 @@
 package com.smrutra.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -8,6 +9,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.util.UUID
+
+private fun choiceKey(choice: String): String = UUID.nameUUIDFromBytes(choice.toByteArray()).toString()
 
 private val grades = listOf("Again", "Hard", "Good", "Easy")
 
@@ -15,10 +19,21 @@ private val grades = listOf("Again", "Hard", "Good", "Easy")
 internal fun MeaningRatingScreen(app: AppController) {
     val plan = app.meaningPlan ?: return
     val recognition = plan.plan.activity == JourneyActivity.Recognition.name
-    var ordinal by rememberSaveable(plan.plan.id) { mutableIntStateOf(plan.slots.indexOfFirst { !it.resolved }) }
-    var revealed by rememberSaveable(plan.plan.id, ordinal) { mutableStateOf(false) }
-    var selection by rememberSaveable(plan.plan.id, ordinal) { mutableStateOf<String?>(null) }
+    val checkpoint = plan.checkpoint
+    var ordinal by rememberSaveable(plan.plan.id) {
+        mutableIntStateOf(checkpoint?.ordinal ?: plan.slots.indexOfFirst { !it.resolved })
+    }
+    val draft = checkpoint?.takeIf { it.ordinal == ordinal }
+    var revealed by rememberSaveable(plan.plan.id, ordinal) { mutableStateOf(draft?.fullAnswer == true) }
+    var selection by rememberSaveable(plan.plan.id, ordinal) {
+        mutableStateOf(draft?.answer?.takeIf(String::isNotEmpty))
+    }
     val slot = plan.slots.getOrNull(ordinal)
+    val close = { app.closeMeaning(slot, revealed, selection) }
+    BackHandler { close() }
+    val continueLesson = {
+        app.advanceMeaning { ordinal = plan.slots.indexOfFirst { !it.resolved } }
+    }
     val item = slot?.let { saved ->
         app.library?.items?.firstOrNull { it.id == saved.itemId && it.revision == saved.itemRevision }
     }
@@ -35,7 +50,7 @@ internal fun MeaningRatingScreen(app: AppController) {
         }
     }
     LessonShell(plan.resolved, plan.plan.plannedTotal, reduced, !app.busy, "Close lesson",
-        onClose = { app.navigate(Page.Today) }) {
+        onClose = close) {
         if (slot == null) {
             Text("Activity complete", style = MaterialTheme.typography.headlineLarge)
             if (recognition) Text("${plan.slots.count { it.recognized == true }} correct of ${plan.resolved}")
@@ -62,16 +77,17 @@ internal fun MeaningRatingScreen(app: AppController) {
                     Text(if (slot.recognized) "Correct" else "Not quite")
                     Text(item.meaning, style = MaterialTheme.typography.titleLarge)
                 }
-                Button(onClick = { ordinal = plan.slots.indexOfFirst { !it.resolved } }) { Text("Continue") }
+                Button(onClick = continueLesson, enabled = !app.busy) { Text("Continue") }
             } else if (choices != null) {
+                val selectedChoice = choices.firstOrNull { choiceKey(it) == selection }
                 choices.forEach { choice ->
-                    OutlinedButton(onClick = { selection = choice }, enabled = !app.busy,
+                    OutlinedButton(onClick = { selection = choiceKey(choice) }, enabled = !app.busy,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(if (choice == selection) "Selected · $choice" else choice)
+                        Text(if (choice == selectedChoice) "Selected · $choice" else choice)
                     }
                 }
-                Button(onClick = { selection?.let { app.recognizeMeaning(slot, it) } },
-                    enabled = selection != null && !app.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Button(onClick = { selectedChoice?.let { app.recognizeMeaning(slot, it) } },
+                    enabled = selectedChoice != null && !app.busy, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text("Check answer")
                 }
             } else Text("This question no longer has enough distinct answer choices.")
@@ -95,7 +111,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                 }
             } else {
                 Text("You rated this ${slot.selfRating}.")
-                Button(onClick = { ordinal = plan.slots.indexOfFirst { !it.resolved } },
+                Button(onClick = continueLesson, enabled = !app.busy,
                     modifier = Modifier.heightIn(min = 48.dp)) { Text("Continue") }
             }
         }

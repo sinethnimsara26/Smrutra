@@ -294,6 +294,11 @@ internal class Store(private val db: SmrutraDb) {
         }
     }
 
+    suspend fun clearMeaningCheckpoint(planId: String) = db.withTransaction {
+        val checkpoint = dao.journeyCheckpoint(planId) ?: return@withTransaction
+        dao.clearJourneyCheckpoint(planId, checkpoint.eventId)
+    }
+
     suspend fun recallPath(course: JourneyCourse, now: Long): List<PlannedJourney> = db.withTransaction {
         planDailyRecall(course, now)
         if (JourneyActivity.Recognition in course.activities) planMeaningActivity(course, now, JourneyActivity.Recognition)

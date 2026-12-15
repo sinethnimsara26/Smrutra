@@ -447,8 +447,12 @@ impl Backup {
                     }
                 }
                 if let Some(checkpoint) = &plan.checkpoint
-                    && (rating
-                        || recognition
+                    && (((rating || recognition)
+                        && (!checkpoint.missing.is_empty()
+                            || checkpoint.hint_level != 0
+                            || checkpoint.checked
+                            || (rating && !checkpoint.answer.is_empty())
+                            || (recognition && checkpoint.full_answer)))
                         || checkpoint.event_id.is_nil()
                         || !checkpoint_ids.insert(checkpoint.event_id)
                         || ids.contains(&checkpoint.event_id.to_string())

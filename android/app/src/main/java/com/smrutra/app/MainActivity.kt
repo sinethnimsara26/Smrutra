@@ -156,6 +156,27 @@ internal class AppController(
     var meaningPlan by mutableStateOf<PlannedJourney?>(null)
         private set
 
+    fun advanceMeaning(onSaved: () -> Unit) = run {
+        val plan = meaningPlan ?: return@run
+        withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(plan.plan.id) }
+        meaningPlan = plan.copy(checkpoint = null)
+        onSaved()
+    }
+
+    fun closeMeaning(slot: JourneySlot?, revealed: Boolean, selected: String?) {
+        if (busy) return
+        val plan = meaningPlan ?: return
+        run {
+            if (slot != null) {
+                val checkpoint = JourneyCheckpoint(plan.plan.id, slot.ordinal,
+                    java.util.UUID.randomUUID().toString(), selected.orEmpty(), "", 0, revealed, false)
+                withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(checkpoint) }
+                recallPath = recallPath.map { if (it.plan.id == plan.plan.id) plan.copy(checkpoint = checkpoint) else it }
+            }
+            page = Page.Today
+        }
+    }
+
     fun rateMeaning(slot: JourneySlot, rating: String) = run {
         val plan = meaningPlan ?: return@run
         val day = localDay(Instant.now().epochSecond)
