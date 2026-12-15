@@ -167,6 +167,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     let second = serde_json::to_value(review).unwrap();
     assert_eq!(second["schedule"]["due_utc_seconds"], 87_001);
     let mut backup = Backup {
+        journey: None,
         decks: None,
         schema_version: 1,
         content,
@@ -206,6 +207,32 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     });
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
     backup.decks.as_mut().unwrap().memberships.pop();
+    backup.schema_version = 3;
+    let completion = &backup.events[0];
+    let day = completion["study_day"].as_i64().unwrap();
+    backup.journey = Some(vec![BackupJourneyPlan {
+        id: ID,
+        course_id: "en".into(),
+        day,
+        activity: "Recall".into(),
+        slots: vec![BackupJourneySlot {
+            item_id: completion["item_id"].as_str().unwrap().into(),
+            item_revision: completion["revision"].as_u64().unwrap() as u32,
+            generation: None,
+            completion_event_id: Some(completion["event_id"].as_str().unwrap().into()),
+            completion_day: Some(day),
+        }],
+    }]);
+    let restored = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
+    assert_eq!(
+        restored.journey.unwrap()[0].slots[0].completion_day,
+        Some(day)
+    );
+    assert_eq!(restored.events, backup.events);
+    let slot = &mut backup.journey.as_mut().unwrap()[0].slots[0];
+    slot.completion_day = Some(day - 1);
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.journey.as_mut().unwrap()[0].slots[0].completion_day = Some(day);
     backup.events[1]["schedule"]["difficulty"] = 99.into();
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
     backup.events[1] = backup.events[0].clone();

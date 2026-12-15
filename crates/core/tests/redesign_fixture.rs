@@ -71,6 +71,7 @@ fn synthetic_deck_history_can_be_replayed() {
         );
     }
     let backup = Backup {
+        journey: None,
         schema_version: 2,
         content,
         events,

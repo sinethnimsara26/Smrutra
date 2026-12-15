@@ -112,8 +112,13 @@ internal interface SmrutraDao {
     suspend fun priorRecallPlans(course: String, day: Long): List<JourneyPlan>
     @Insert suspend fun addJourneyPlan(plan: JourneyPlan)
     @Insert suspend fun addJourneySlots(slots: List<JourneySlot>)
-    @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE itemId = :item AND generation IS :generation AND completionEventId IS NULL AND planId IN (SELECT id FROM JourneyPlan WHERE activity = 'Recall')")
-    suspend fun resolveRecallSlots(item: String, generation: String?, event: String, day: Long)
+    @Query("SELECT * FROM JourneyPlan ORDER BY day, courseId, activity, id")
+    suspend fun journeyPlans(): List<JourneyPlan>
+    @Query("SELECT * FROM JourneySlot ORDER BY planId, ordinal")
+    suspend fun allJourneySlots(): List<JourneySlot>
+    @Query("DELETE FROM JourneyPlan") suspend fun clearJourneyPlans()
+    @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE itemId = :item AND itemRevision = :revision AND generation IS :generation AND completionEventId IS NULL AND planId IN (SELECT id FROM JourneyPlan WHERE activity = 'Recall' AND day <= :day)")
+    suspend fun resolveRecallSlots(item: String, revision: Long, generation: String?, event: String, day: Long)
     @Query("SELECT * FROM Catalog WHERE `key` = 0") suspend fun catalog(): Catalog?
     @Query("SELECT * FROM Item ORDER BY language, form, id") suspend fun items(): List<Item>
     @Query("SELECT * FROM Deck ORDER BY name COLLATE NOCASE, id") suspend fun decks(): List<Deck>
@@ -238,10 +243,17 @@ internal data class RestorePreview(
     val expectedMemberships: List<DeckMembership>,
     val decks: List<Deck>,
     val memberships: List<DeckMembership>,
+    val expectedJourney: List<PlannedJourney>,
+    val journey: List<PlannedJourney>,
 )
 
 internal class Store(private val db: SmrutraDb) {
     private val dao = db.dao()
+
+    private suspend fun journeySnapshot(): List<PlannedJourney> {
+        val slots = dao.allJourneySlots().groupBy(JourneySlot::planId)
+        return dao.journeyPlans().map { PlannedJourney(it, slots[it.id].orEmpty()) }
+    }
 
     suspend fun planDailyRecall(course: JourneyCourse, now: Long, day: Long = localDay(now)): PlannedJourney? =
         db.withTransaction {
@@ -373,7 +385,7 @@ internal class Store(private val db: SmrutraDb) {
             .put("rating", rating).put("practice", if (rehearsal) "rehearsal" else "recall")
             .put("previous", previous ?: JSONObject.NULL))
         writeEvent(event)
-        if (!rehearsal) dao.resolveRecallSlots(id, generation, eventId, studyDay)
+        if (!rehearsal) dao.resolveRecallSlots(id, expectedRevision, generation, eventId, studyDay)
         event
     }
 
@@ -388,9 +400,10 @@ internal class Store(private val db: SmrutraDb) {
             dao.memberships().forEach {
                 memberships.put(JSONObject().put("item_id", it.itemId).put("deck_id", it.deckId))
             }
-            JSONObject().put("schema_version", 2).put("content", JSONObject(catalog.payload))
+            JSONObject().put("schema_version", 3).put("content", JSONObject(catalog.payload))
                 .put("decks", JSONObject().put("definitions", definitions).put("memberships", memberships))
                 .put("events", events).put("settings", (dao.settings() ?: Settings()).toJson())
+                .put("journey", JSONArray(journeySnapshot().map(PlannedJourney::toBackupJson)))
         }
         return Native.export(payload)
     }
@@ -405,10 +418,11 @@ internal class Store(private val db: SmrutraDb) {
             .map { Deck(it.getString("id"), it.getString("name")) }
         val memberships = deckData?.getJSONArray("memberships")?.objects().orEmpty()
             .map { DeckMembership(it.getString("item_id"), it.getString("deck_id")) }
+        val journey = data.optJSONArray("journey")?.objects().orEmpty().map(::journeyFromBackup)
         return db.withTransaction {
             RestorePreview(dao.catalog()?.payload, dao.events().lastOrNull()?.eventId,
                 dao.settings() ?: Settings(), content, events, settings,
-                dao.decks(), dao.memberships(), decks, memberships)
+                dao.decks(), dao.memberships(), decks, memberships, journeySnapshot(), journey)
         }
     }
 
@@ -416,9 +430,11 @@ internal class Store(private val db: SmrutraDb) {
         check(dao.catalog()?.payload == preview.expectedCatalog
             && dao.events().lastOrNull()?.eventId == preview.expectedLastEvent
             && (dao.settings() ?: Settings()) == preview.expectedSettings
-            && dao.decks() == preview.expectedDecks && dao.memberships() == preview.expectedMemberships) {
+            && dao.decks() == preview.expectedDecks && dao.memberships() == preview.expectedMemberships
+            && journeySnapshot() == preview.expectedJourney) {
             "The library changed. Preview the backup again."
         }
+        dao.clearJourneyPlans()
         dao.clearEvents()
         dao.clearMemory()
         dao.clearMemberships()
@@ -428,6 +444,10 @@ internal class Store(private val db: SmrutraDb) {
         preview.memberships.forEach { dao.put(it) }
         assignUnowned(null)
         preview.events.forEach { writeEvent(it) }
+        preview.journey.forEach {
+            dao.addJourneyPlan(it.plan)
+            dao.addJourneySlots(it.slots)
+        }
         dao.put(preview.settings)
     }
 

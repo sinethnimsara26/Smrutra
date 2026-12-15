@@ -42,6 +42,11 @@ class OfflineFlowTest {
             assertEquals(0, history.completedThatDay)
             assertEquals(1, active.completedThatDay)
             assertEquals(1, store.library().activity.size)
+            val snapshot = store.previewRestore(store.export())
+            assertEquals(3, snapshot.journey.size)
+            store.applyRestore(snapshot)
+            assertEquals(history, store.planDailyRecall(english, 86_401, 0))
+            assertEquals(active, store.planDailyRecall(english, 86_401, 1))
         } finally {
             db.close()
         }

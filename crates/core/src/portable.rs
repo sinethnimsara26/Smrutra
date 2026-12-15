@@ -211,6 +211,28 @@ pub struct Backup {
     pub settings: BackupSettings,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decks: Option<BackupDecks>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub journey: Option<Vec<BackupJourneyPlan>>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BackupJourneyPlan {
+    pub id: Uuid,
+    pub course_id: String,
+    pub day: i64,
+    pub activity: String,
+    pub slots: Vec<BackupJourneySlot>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BackupJourneySlot {
+    pub item_id: String,
+    pub item_revision: u32,
+    pub generation: Option<String>,
+    pub completion_event_id: Option<String>,
+    pub completion_day: Option<i64>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -275,8 +297,8 @@ impl Backup {
         }
         let backup: Self = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
         if !matches!(
-            (backup.schema_version, &backup.decks),
-            (1, None) | (2, Some(_))
+            (backup.schema_version, &backup.decks, &backup.journey),
+            (1, None, None) | (2, Some(_), None) | (3, Some(_), Some(_))
         ) || !(1..=30).contains(&backup.settings.daily_goal)
         {
             return Err("unsupported backup schema or invalid settings".into());
@@ -296,6 +318,8 @@ impl Backup {
         let mut ids = std::collections::HashSet::new();
         let mut schedules = std::collections::HashMap::new();
         let mut timestamps = std::collections::HashMap::new();
+        let mut recall = std::collections::HashMap::new();
+        let mut last_recall = std::collections::HashMap::new();
         for raw in &backup.events {
             let mut event: crate::review::SavedEvent = serde_json::from_value(raw.clone())
                 .map_err(|e| format!("invalid backup event: {e}"))?;
@@ -310,8 +334,69 @@ impl Backup {
                 return Err("duplicate or out-of-order backup event".into());
             }
             event.verify(question, schedules.get(&event.item_id))?;
+            if event.practice == crate::review::Practice::Recall && backup.journey.is_some() {
+                let previous = last_recall.insert(event.item_id.clone(), event.event_id.clone());
+                recall.insert(
+                    event.event_id.clone(),
+                    (
+                        event.item_id.clone(),
+                        event.revision,
+                        event.study_day,
+                        previous,
+                    ),
+                );
+            }
             if let Some(state) = event.schedule.take() {
                 schedules.insert(event.item_id, state);
+            }
+        }
+        if let Some(plans) = &backup.journey {
+            use std::collections::HashSet;
+            let mut plan_ids = HashSet::new();
+            let mut dates = HashSet::new();
+            for plan in plans {
+                if plan.id.is_nil()
+                    || !plan_ids.insert(plan.id)
+                    || !dates.insert((plan.course_id.as_str(), plan.day))
+                    || !matches!(plan.course_id.as_str(), "en" | "hi")
+                    || plan.activity != "Recall"
+                    || !(1..=30).contains(&plan.slots.len())
+                    || !(-365_243_219_162..=365_241_780_471).contains(&plan.day)
+                {
+                    return Err("invalid or duplicate journey plan".into());
+                }
+                let mut items = HashSet::new();
+                for slot in &plan.slots {
+                    let item = questions
+                        .get(slot.item_id.as_str())
+                        .ok_or("unknown journey item")?;
+                    if !items.insert(&slot.item_id)
+                        || slot.item_revision == 0
+                        || slot.item_revision > item.revision
+                        || !item
+                            .language
+                            .split('-')
+                            .next()
+                            .is_some_and(|tag| tag.eq_ignore_ascii_case(&plan.course_id))
+                        || slot.generation.as_ref().is_some_and(|id| {
+                            recall.get(id).is_none_or(|source| source.0 != slot.item_id)
+                        })
+                    {
+                        return Err("invalid journey occurrence".into());
+                    }
+                    match (&slot.completion_event_id, slot.completion_day) {
+                        (None, None) => {}
+                        (Some(id), Some(day))
+                            if day >= plan.day
+                                && recall.get(id).is_some_and(|result| {
+                                    result.0 == slot.item_id
+                                        && result.1 == slot.item_revision
+                                        && result.2 == day
+                                        && result.3 == slot.generation
+                                }) => {}
+                        _ => return Err("invalid journey completion".into()),
+                    }
+                }
             }
         }
         Ok(backup)
