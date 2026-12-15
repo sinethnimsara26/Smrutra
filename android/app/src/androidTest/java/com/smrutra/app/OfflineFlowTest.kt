@@ -13,6 +13,40 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFlowTest {
+    @Test fun journeyRecallResolvesCarriedAliasesExactlyOnce() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
+        try {
+            val store = Store(db)
+            val pack = context.assets.open("demo.smrpack").use { it.readBytes() }
+            store.applyImport(store.previewImport(pack))
+            val english = journeyCourses.first { it.id == "en" }
+            val hindi = journeyCourses.first { it.id == "hi" }
+            val original = checkNotNull(store.planDailyRecall(english, 86_399, 0))
+            assertEquals(original, store.planDailyRecall(english, 86_399, 0))
+            store.settings(Settings(dailyGoal = 1))
+            val today = checkNotNull(store.planDailyRecall(english, 86_401, 1))
+            val slot = today.slots.single()
+            assertEquals(original.slots.first().occurrence, slot.occurrence)
+            val item = store.library().items.single { it.id == slot.itemId }
+            assertTrue(english.includes(item.language))
+            assertNotEquals(slot.itemId, store.planDailyRecall(hindi, 86_401, 1)?.slots?.single()?.itemId)
+            repeat(2) {
+                store.review(item.id, item.revision, "journey-one", item.form, false, false, "good",
+                    86_401, 1, journeySlot = slot)
+            }
+            val history = checkNotNull(store.planDailyRecall(english, 86_401, 0))
+            val active = checkNotNull(store.planDailyRecall(english, 86_401, 1))
+            assertEquals(original.plan.plannedTotal, history.plan.plannedTotal)
+            assertEquals(1, history.resolved)
+            assertEquals(0, history.completedThatDay)
+            assertEquals(1, active.completedThatDay)
+            assertEquals(1, store.library().activity.size)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun legacyRoomSchemaMigratesDeterministically() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
@@ -37,7 +71,7 @@ class OfflineFlowTest {
             old.execSQL("INSERT INTO Memory VALUES ('first', 99, '{}')")
         }
         val db = Room.databaseBuilder(context, SmrutraDb::class.java, name)
-            .addMigrations(SmrutraDb.DECK_MIGRATION).build()
+            .addMigrations(SmrutraDb.DECK_MIGRATION, SmrutraDb.JOURNEY_MIGRATION).build()
         try {
             val library = Store(db).library()
             assertEquals(listOf("English", "Hindi"), library.decks.map(Deck::name))

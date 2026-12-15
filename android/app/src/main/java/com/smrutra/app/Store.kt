@@ -104,6 +104,16 @@ internal data class Settings(
 
 @Dao
 internal interface SmrutraDao {
+    @Query("SELECT * FROM JourneyPlan WHERE courseId = :course AND day = :day AND activity = :activity")
+    suspend fun journeyPlan(course: String, day: Long, activity: String): JourneyPlan?
+    @Query("SELECT * FROM JourneySlot WHERE planId = :planId ORDER BY ordinal")
+    suspend fun journeySlots(planId: String): List<JourneySlot>
+    @Query("SELECT * FROM JourneyPlan WHERE courseId = :course AND day < :day AND activity = 'Recall' ORDER BY day")
+    suspend fun priorRecallPlans(course: String, day: Long): List<JourneyPlan>
+    @Insert suspend fun addJourneyPlan(plan: JourneyPlan)
+    @Insert suspend fun addJourneySlots(slots: List<JourneySlot>)
+    @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE itemId = :item AND generation IS :generation AND completionEventId IS NULL AND planId IN (SELECT id FROM JourneyPlan WHERE activity = 'Recall')")
+    suspend fun resolveRecallSlots(item: String, generation: String?, event: String, day: Long)
     @Query("SELECT * FROM Catalog WHERE `key` = 0") suspend fun catalog(): Catalog?
     @Query("SELECT * FROM Item ORDER BY language, form, id") suspend fun items(): List<Item>
     @Query("SELECT * FROM Deck ORDER BY name COLLATE NOCASE, id") suspend fun decks(): List<Deck>
@@ -118,6 +128,7 @@ internal interface SmrutraDao {
     @Query("SELECT * FROM Event ORDER BY ordinal") suspend fun events(): List<Event>
     @Query("SELECT * FROM Event WHERE eventId = :id") suspend fun event(id: String): Event?
     @Query("SELECT MAX(utc) FROM Event WHERE itemId = :id") suspend fun latest(id: String): Long?
+    @Query("SELECT * FROM Event WHERE itemId = :id ORDER BY ordinal DESC") suspend fun recentItemEvents(id: String): List<Event>
     @Query("SELECT * FROM Settings WHERE `key` = 0") suspend fun settings(): Settings?
     @Upsert suspend fun put(catalog: Catalog)
     @Upsert suspend fun put(settings: Settings)
@@ -130,11 +141,19 @@ internal interface SmrutraDao {
 }
 
 @Database(entities = [Catalog::class, Item::class, Memory::class, Event::class, Settings::class,
-    Deck::class, DeckMembership::class], version = 2, exportSchema = true)
+    Deck::class, DeckMembership::class, JourneyPlan::class, JourneySlot::class], version = 3, exportSchema = true)
 internal abstract class SmrutraDb : RoomDatabase() {
     abstract fun dao(): SmrutraDao
 
     companion object {
+        val JOURNEY_MIGRATION = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS JourneyPlan (id TEXT NOT NULL PRIMARY KEY, courseId TEXT NOT NULL, day INTEGER NOT NULL, activity TEXT NOT NULL, plannedTotal INTEGER NOT NULL)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_JourneyPlan_courseId_day_activity ON JourneyPlan(courseId, day, activity)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS JourneySlot (planId TEXT NOT NULL, ordinal INTEGER NOT NULL, itemId TEXT NOT NULL, itemRevision INTEGER NOT NULL, generation TEXT, completionEventId TEXT, completionDay INTEGER, PRIMARY KEY(planId, ordinal), FOREIGN KEY(planId) REFERENCES JourneyPlan(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_JourneySlot_itemId_generation ON JourneySlot(itemId, generation)")
+            }
+        }
         val DECK_MIGRATION = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS Deck (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL)")
@@ -158,7 +177,7 @@ internal abstract class SmrutraDb : RoomDatabase() {
         @Volatile private var instance: SmrutraDb? = null
         fun get(context: Context): SmrutraDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, SmrutraDb::class.java, "smrutra.db")
-                .addMigrations(DECK_MIGRATION).build().also { instance = it }
+                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION).build().also { instance = it }
         }
     }
 }
@@ -223,6 +242,28 @@ internal data class RestorePreview(
 
 internal class Store(private val db: SmrutraDb) {
     private val dao = db.dao()
+
+    suspend fun planDailyRecall(course: JourneyCourse, now: Long, day: Long = localDay(now)): PlannedJourney? =
+        db.withTransaction {
+            val prior = dao.journeyPlan(course.id, day, JourneyActivity.Recall.name)
+            if (prior != null) return@withTransaction PlannedJourney(prior, dao.journeySlots(prior.id))
+            val snapshot = library()
+            val carry = dao.priorRecallPlans(course.id, day).flatMap { plan ->
+                dao.journeySlots(plan.id).filter { it.completionEventId == null }
+                    .map { CarrySlot(it.occurrence, plan.day, it.ordinal) }
+            }
+            val planned = planRecall(snapshot.recallCandidates(course), carry, now, day, snapshot.settings.dailyGoal)
+            if (planned.isEmpty()) return@withTransaction null
+            val revisions = snapshot.items.associate { it.id to it.revision }
+            val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, JourneyActivity.Recall.name, planned.size)
+            val slots = planned.mapIndexed { ordinal, candidate ->
+                val occurrence = candidate.occurrence
+                JourneySlot(plan.id, ordinal, occurrence.itemId, revisions.getValue(occurrence.itemId), occurrence.generation)
+            }
+            dao.addJourneyPlan(plan)
+            dao.addJourneySlots(slots)
+            PlannedJourney(plan, slots)
+        }
 
     suspend fun library() = db.withTransaction {
         val events = dao.events()
@@ -302,7 +343,7 @@ internal class Store(private val db: SmrutraDb) {
 
     suspend fun review(
         id: String, expectedRevision: Long, eventId: String, answer: String, hint: Boolean, revealed: Boolean,
-        rating: String, now: Long, studyDay: Long, rehearsal: Boolean = false,
+        rating: String, now: Long, studyDay: Long, rehearsal: Boolean = false, journeySlot: JourneySlot? = null,
     ): JSONObject = db.withTransaction {
         dao.event(eventId)?.let {
             require(it.itemId == id) { "Review ID was already used for another item." }
@@ -315,12 +356,24 @@ internal class Store(private val db: SmrutraDb) {
         val last = dao.latest(id)
         require(last == null || now >= last) { "Device time is earlier than this item's last review." }
         val previous = dao.memory(id)?.let { JSONObject(it.payload) }
+        val generation = if (!rehearsal) dao.recentItemEvents(id).firstOrNull {
+            it.earned || JSONObject(it.payload).optString("practice") != "rehearsal"
+        }?.eventId else null
+        if (journeySlot != null) {
+            check(!rehearsal && journeySlot.itemId == id && journeySlot.itemRevision == expectedRevision &&
+                dao.journeySlots(journeySlot.planId).getOrNull(journeySlot.ordinal) == journeySlot &&
+                journeySlot.completionEventId == null && generation == journeySlot.generation &&
+                (previous?.getLong("due_utc_seconds") ?: Long.MIN_VALUE) <= now) {
+                "This review is no longer available in the journey."
+            }
+        }
         val event = Native.review(JSONObject().put("content", catalog).put("item_id", id)
             .put("event_id", eventId).put("utc_seconds", now).put("study_day", studyDay)
             .put("answer", answer).put("hint", hint).put("revealed", revealed)
             .put("rating", rating).put("practice", if (rehearsal) "rehearsal" else "recall")
             .put("previous", previous ?: JSONObject.NULL))
         writeEvent(event)
+        if (!rehearsal) dao.resolveRecallSlots(id, generation, eventId, studyDay)
         event
     }
 
