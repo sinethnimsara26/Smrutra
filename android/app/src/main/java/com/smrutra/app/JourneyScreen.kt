@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -23,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -260,34 +263,51 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
             val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
             val position = remember(margin) { JourneyPopupPosition(margin) }
             Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
-                Surface(Modifier.widthIn(max = 260.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-                    color = Color(0xFF362A55), tonalElevation = 3.dp, shadowElevation = 8.dp) {
-                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleLarge)
-                        Text(when {
-                            contextual -> "Use the word in an authored example or dialogue."
-                            rating -> "Recall the meaning, then rate how easily it came to mind."
-                            recognition -> "Choose the meaning that matches the word."
-                            else -> "Recall the word from its meaning."
-                        })
-                        Text(if (node.plan.activity.startsWith("Extra")) "$resolved of $total resolved"
-                            else "$resolved of $total resolved · ${node.completedThatDay} on this day")
-                        if (!dateAvailable) Text("This activity is dated after today.")
-                        if (node.completedThatDay < resolved && !node.plan.activity.startsWith("Extra")) {
-                            Text("${resolved - node.completedThatDay} completed on a later day")
-                        }
-                        if (finished && (recognition || contextual)) {
-                            Text("${node.slots.count { it.recognized == true }} correct")
-                        }
-                        FilledTonalButton(onClick = if (finished) review ?: dismiss else start,
-                            enabled = dateAvailable || finished && review == null,
-                            modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text(if (finished) { if (review == null) "Close" else "Review" }
-                                else if (resolved == 0) "Start" else "Continue")
-                        }
-                        if (finished && extra != null) {
-                            FilledTonalButton(onClick = extra, enabled = dateAvailable,
-                                modifier = Modifier.heightIn(min = 48.dp)) { Text("Extra work") }
+                val panel = Color(0xFF362A55)
+                Box(Modifier.drawBehind {
+                    val anchor = position.pointer ?: return@drawBehind
+                    val inset = 24.dp.toPx().coerceAtMost(size.width / 2)
+                    val x = anchor.x.toFloat().coerceIn(inset, size.width - inset)
+                    val base = 10.dp.toPx()
+                    val tipY = if (anchor.pointsUp) 0f else size.height
+                    val baseY = if (anchor.pointsUp) base + 1f else size.height - base - 1f
+                    drawPath(Path().apply {
+                        moveTo(x, tipY)
+                        lineTo(x - base, baseY)
+                        lineTo(x + base, baseY)
+                        close()
+                    }, panel)
+                }.padding(vertical = 10.dp)) {
+                    Surface(Modifier.widthIn(max = 260.dp),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                        color = panel, shadowElevation = 8.dp) {
+                        Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(title, style = MaterialTheme.typography.titleLarge)
+                            Text(when {
+                                contextual -> "Use the word in an authored example or dialogue."
+                                rating -> "Recall the meaning, then rate how easily it came to mind."
+                                recognition -> "Choose the meaning that matches the word."
+                                else -> "Recall the word from its meaning."
+                            })
+                            Text(if (node.plan.activity.startsWith("Extra")) "$resolved of $total resolved"
+                                else "$resolved of $total resolved · ${node.completedThatDay} on this day")
+                            if (!dateAvailable) Text("This activity is dated after today.")
+                            if (node.completedThatDay < resolved && !node.plan.activity.startsWith("Extra")) {
+                                Text("${resolved - node.completedThatDay} completed on a later day")
+                            }
+                            if (finished && (recognition || contextual)) {
+                                Text("${node.slots.count { it.recognized == true }} correct")
+                            }
+                            FilledTonalButton(onClick = if (finished) review ?: dismiss else start,
+                                enabled = dateAvailable || finished && review == null,
+                                modifier = Modifier.heightIn(min = 48.dp)) {
+                                Text(if (finished) { if (review == null) "Close" else "Review" }
+                                    else if (resolved == 0) "Start" else "Continue")
+                            }
+                            if (finished && extra != null) {
+                                FilledTonalButton(onClick = extra, enabled = dateAvailable,
+                                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Extra work") }
+                            }
                         }
                     }
                 }
@@ -347,7 +367,12 @@ internal fun ExtraRecallScreen(app: AppController) {
     }
 }
 
+internal data class JourneyPopupPointer(val x: Int, val pointsUp: Boolean)
+
 internal class JourneyPopupPosition(private val margin: Int) : PopupPositionProvider {
+    var pointer by mutableStateOf<JourneyPopupPointer?>(null)
+        private set
+
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize,
         layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val maxX = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
@@ -355,8 +380,11 @@ internal class JourneyPopupPosition(private val margin: Int) : PopupPositionProv
         val centered = anchorBounds.center.x - popupContentSize.width / 2
         val below = anchorBounds.bottom + margin
         val above = anchorBounds.top - popupContentSize.height - margin
-        val y = if (below <= maxY || above < margin && anchorBounds.top < windowSize.height - anchorBounds.bottom) below else above
-        return IntOffset(centered.coerceIn(margin, maxX), y.coerceIn(margin, maxY))
+        val placeBelow = below <= maxY || above < margin && anchorBounds.top < windowSize.height - anchorBounds.bottom
+        val x = centered.coerceIn(margin, maxX)
+        val y = (if (placeBelow) below else above).coerceIn(margin, maxY)
+        pointer = JourneyPopupPointer(anchorBounds.center.x - x, pointsUp = placeBelow)
+        return IntOffset(x, y)
     }
 }
 

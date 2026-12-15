@@ -16,11 +16,13 @@ class JourneyPopupPositionTest {
         assertEquals(IntOffset(16, 164), placement.calculatePosition(
             IntRect(18, 56, 110, 148), window, LayoutDirection.Ltr, popup,
         ))
+        assertEquals(JourneyPopupPointer(48, pointsUp = true), placement.pointer)
     }
 
     @Test fun placesAboveLowerNodeAndKeepsRightEdgeOnScreen() {
         assertEquals(IntOffset(84, 362), placement.calculatePosition(
             IntRect(240, 568, 332, 660), window, LayoutDirection.Ltr, popup,
         ))
+        assertEquals(JourneyPopupPointer(202, pointsUp = false), placement.pointer)
     }
 }
