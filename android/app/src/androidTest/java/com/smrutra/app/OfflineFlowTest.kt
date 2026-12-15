@@ -185,7 +185,7 @@ class OfflineFlowTest {
             store.applyImport(store.previewImport(pack))
             val english = journeyCourses.first()
             val hindi = journeyCourses.single { it.id == "hi" }
-            store.settings(Settings(dailyGoal = 4).withWorkload(english, 2))
+            store.settings(Settings(dailyGoal = 5).withWorkload(english, 4))
             val now = 86_401L
             val plan = store.recallPath(english, now).single { it.plan.activity == "MeaningRating" }
             val revealed = JourneyCheckpoint(plan.plan.id, 0, UUID.randomUUID().toString(),
@@ -193,15 +193,19 @@ class OfflineFlowTest {
             store.saveJourneyCheckpoint(revealed)
             store.applyRestore(store.previewRestore(store.export()))
             assertEquals(revealed, store.journeyCheckpoint(plan.plan.id))
-            store.rateMeaning(plan.plan.id, 0, "Hard", localDay(now))
+            val ratings = listOf("Again", "Hard", "Good", "Easy")
+            assertEquals(ratings.size, plan.slots.size)
+            ratings.forEachIndexed { ordinal, rating ->
+                store.rateMeaning(plan.plan.id, ordinal, rating, localDay(now))
+            }
             val backup = store.previewRestore(store.export())
             store.applyRestore(backup)
-            assertEquals("Hard", store.recallPath(english, now).single {
-                it.plan.id == plan.plan.id
-            }.slots.first().selfRating)
+            val restoredPlan = store.recallPath(english, now).single { it.plan.id == plan.plan.id }
+            assertEquals(ratings, restoredPlan.slots.map(JourneySlot::selfRating))
+            assertEquals(ratings.size, restoredPlan.completedThatDay)
             assertEquals(revealed, store.journeyCheckpoint(plan.plan.id))
-            assertEquals(2, store.library().settings.workload(english))
-            assertEquals(4, store.library().settings.workload(hindi))
+            assertEquals(4, store.library().settings.workload(english))
+            assertEquals(5, store.library().settings.workload(hindi))
             store.clearMeaningCheckpoint(plan.plan.id)
             assertNull(store.journeyCheckpoint(plan.plan.id))
             assertTrue(store.library().activity.isEmpty())
