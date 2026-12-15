@@ -179,6 +179,7 @@ internal data class Library(
     fun due(now: Long, deckId: String? = null) = inDeck(deckId).filter { memories[it.id]?.due?.let { due -> due <= now } == true }
         .sortedBy { memories.getValue(it.id).due }
     private val recallActivity by lazy { activity.filterNot { it.eventId in rehearsalEvents } }
+    val primaryReviewActivity: List<Event> get() = recallActivity
     val reviewedItems by lazy { recallActivity.mapTo(mutableSetOf(), Event::itemId) }
     fun newItems(deckId: String? = null) = inDeck(deckId).filter { it.id !in memories && it.id !in reviewedItems }
     fun unscheduledItems(deckId: String? = null) = inDeck(deckId).filter { it.id !in memories && it.id in reviewedItems }
