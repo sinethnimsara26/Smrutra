@@ -63,3 +63,6 @@ User proposes entirely new Duolingo-inspired Home from numbered sketch: brand le
 
 ## U023 — Continuous daily path and rolling workload (2026-12-15)
 User confirms glassy aesthetic, full-screen course selection, independent English/Hindi daily progress, Hindi one activity initially. Continuous path across dates, header date follows node adjacent to Rachel, previous days revisitable. Missed tasks replace new tasks within same quota (0% done => all carried; 25% done => 75% carry + 25% fresh), not cumulative workload. FSRS underlying. See DAILY-ACTIVITY-PATH-CONCEPT.md U023 for requirements and proposed technical interpretation. Discussion only.
+
+## U024 — Extra study and Rachel shortcut (2026-12-15)
+User confirms preserve FSRS, unseen imported vocabulary flows to future daily work; optional extra study dynamically changes future plans. Tapping Rachel returns to today's first remaining activity in current course instead of a separate jump button. See DAILY-ACTIVITY-PATH-CONCEPT.md U024. Discussion only.
