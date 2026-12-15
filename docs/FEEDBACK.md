@@ -69,3 +69,6 @@ User confirms preserve FSRS, unseen imported vocabulary flows to future daily wo
 
 ## U025 — Separate extra-work journey and adaptive daily quantity (2026-12-15)
 User rejects bonus bubble on main path. Completed node popup Review (same material, original result unchanged), then Extra work opens separate same-activity/course bubble path with Rachel, back arrow replacing brand, no course pill or date tab. Extra packs same size as normal activity example 10, repeat as desired with real scheduling impact. Daily workload adaptive to Anki/FSRS, not predetermined. See DAILY-ACTIVITY-PATH-CONCEPT.md U025 for confirmed requirements and open sizing details. Discussion only.
+
+## U026 — Unified lesson UI and responsive Rachel (2026-12-15)
+User specifies default Duolingo-inspired lesson shell with progress bar, Rachel reacting to right/wrong and four Anki ratings, small button/success animations and distinct sounds, glowing correct-answer bubbles, coherent matched motion instead of abrupt static picture changes. Preserve glassy identity, original artwork and FSRS. See DAILY-ACTIVITY-PATH-CONCEPT.md U026 for proposed common shell, grade semantics, animation/feedback details and open scheduling ownership. Discussion only.
