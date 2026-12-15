@@ -124,6 +124,26 @@ internal class AppController(
         navigate(Page.Extra)
     }
 
+    fun replayJourney(origin: PlannedJourney) {
+        if (busy) return
+        scope.launch {
+            try {
+                val replay = withContext(Dispatchers.IO) { store.openReplay(origin.plan.id, now) }
+                val items = library?.items.orEmpty().associateBy(Item::id)
+                val remaining = replay.slots.filter { it.completionEventId == null }.map { slot ->
+                    checkNotNull(items[slot.itemId]?.takeIf { it.revision == slot.itemRevision }) {
+                        "An original question has changed."
+                    }
+                }
+                start(remaining, rehearsal = true, planId = replay.plan.id)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                notice(error.message ?: "Exact review is unavailable.")
+            }
+        }
+    }
+
     suspend fun refreshExtra(origin: JourneyPlan, timestamp: Long) {
         val plans = withContext(Dispatchers.IO) { store.extraRecallPath(origin, course, timestamp) }
         if (extraOrigin == origin) extraPath = plans
@@ -542,14 +562,14 @@ internal class AppController(
         val event = withContext(Dispatchers.IO) {
             store.review(current.item.id, current.item.revision, current.eventId, current.answer, current.hintLevel > 0,
                 current.revealed, rating, timestamp, localDay(timestamp), current.rehearsal,
-                sessionPlanId?.takeUnless { current.rehearsal }?.let { plan ->
+                sessionPlanId?.takeUnless { current.rehearsal && !sessionRehearsal }?.let { plan ->
                     checkNotNull(store.recallSlot(plan, current.item.id)) { "The study plan is no longer available." }
                 })
         }
         val before = library?.progression
         val outcome = when {
             !event.getBoolean("first_answer_correct") || current.revealed || event.optString("rating") == "again" -> FeedbackEvent.Missed
-            event.getBoolean("hint_used") || current.rehearsal -> FeedbackEvent.Assisted
+            event.getBoolean("hint_used") || current.rehearsal && !sessionRehearsal -> FeedbackEvent.Assisted
             else -> FeedbackEvent.Correct
         }
         results = when (outcome) {

@@ -320,6 +320,7 @@ impl Backup {
         let mut timestamps = std::collections::HashMap::new();
         let mut recall = std::collections::HashMap::new();
         let mut last_recall = std::collections::HashMap::new();
+        let mut rehearsal = std::collections::HashMap::new();
         for raw in &backup.events {
             let mut event: crate::review::SavedEvent = serde_json::from_value(raw.clone())
                 .map_err(|e| format!("invalid backup event: {e}"))?;
@@ -346,6 +347,12 @@ impl Backup {
                     ),
                 );
             }
+            if event.practice == crate::review::Practice::Rehearsal && backup.journey.is_some() {
+                rehearsal.insert(
+                    event.event_id.clone(),
+                    (event.item_id.clone(), event.revision, event.study_day),
+                );
+            }
             if let Some(state) = event.schedule.take() {
                 schedules.insert(event.item_id, state);
             }
@@ -359,7 +366,8 @@ impl Backup {
                 .filter(|plan| plan.activity == "Recall")
                 .map(|plan| (plan.id, plan))
                 .collect();
-            let mut extra_runs: HashMap<Uuid, HashSet<usize>> = HashMap::new();
+            let mut derived_runs: HashMap<(Uuid, bool), HashSet<usize>> = HashMap::new();
+            let mut replay_completions = HashSet::new();
             for plan in plans {
                 if plan.id.is_nil()
                     || !plan_ids.insert(plan.id)
@@ -370,10 +378,15 @@ impl Backup {
                 {
                     return Err("invalid or duplicate journey plan".into());
                 }
+                let replay = plan.activity.starts_with("ReplayRecall/");
                 if plan.activity != "Recall" {
                     let (source, sequence) = plan
                         .activity
-                        .strip_prefix("ExtraRecall/")
+                        .strip_prefix(if replay {
+                            "ReplayRecall/"
+                        } else {
+                            "ExtraRecall/"
+                        })
                         .and_then(|name| name.split_once('/'))
                         .ok_or("unknown journey activity")?;
                     let source =
@@ -383,7 +396,10 @@ impl Backup {
                         .map_err(|_| "invalid extra pack ordinal")?;
                     let origin = normal.get(&source).ok_or("missing extra journey origin")?;
                     if sequence != number.to_string()
-                        || !extra_runs.entry(source).or_default().insert(number)
+                        || !derived_runs
+                            .entry((source, replay))
+                            .or_default()
+                            .insert(number)
                         || origin.course_id != plan.course_id
                         || origin.day > plan.day
                         || origin.slots.len() < plan.slots.len()
@@ -393,6 +409,20 @@ impl Backup {
                             .any(|slot| slot.completion_day.is_none_or(|day| day > plan.day))
                     {
                         return Err("invalid extra journey pack".into());
+                    }
+                    if replay
+                        && (origin.slots.len() != plan.slots.len()
+                            || origin
+                                .slots
+                                .iter()
+                                .zip(&plan.slots)
+                                .any(|(saved, repeated)| {
+                                    saved.item_id != repeated.item_id
+                                        || saved.item_revision != repeated.item_revision
+                                        || repeated.generation.is_some()
+                                }))
+                    {
+                        return Err("replay questions differ from their origin".into());
                     }
                 }
                 let mut items = HashSet::new();
@@ -417,7 +447,17 @@ impl Backup {
                     match (&slot.completion_event_id, slot.completion_day) {
                         (None, None) => {}
                         (Some(id), Some(day))
-                            if day >= plan.day
+                            if replay
+                                && day >= plan.day
+                                && rehearsal.get(id).is_some_and(|result| {
+                                    result.0 == slot.item_id
+                                        && result.1 == slot.item_revision
+                                        && result.2 == day
+                                })
+                                && replay_completions.insert(id) => {}
+                        (Some(id), Some(day))
+                            if !replay
+                                && day >= plan.day
                                 && recall.get(id).is_some_and(|result| {
                                     result.0 == slot.item_id
                                         && result.1 == slot.item_revision
@@ -428,11 +468,11 @@ impl Backup {
                     }
                 }
             }
-            if extra_runs
+            if derived_runs
                 .values()
                 .any(|indices| (0..indices.len()).any(|index| !indices.contains(&index)))
             {
-                return Err("missing extra journey pack ordinal".into());
+                return Err("missing derived journey ordinal".into());
             }
         }
         Ok(backup)

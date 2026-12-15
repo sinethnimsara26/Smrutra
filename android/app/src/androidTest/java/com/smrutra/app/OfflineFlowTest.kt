@@ -46,8 +46,16 @@ class OfflineFlowTest {
             assertEquals(1, extra.plan.plannedTotal)
             assertNotEquals(slot.itemId, extra.slots.single().itemId)
             assertEquals(listOf(extra), store.extraRecallPath(active.plan, english, 86_401))
+            val replay = store.openReplay(active.plan.id, 86_401)
+            val repeated = replay.slots.single()
+            val beforeReplay = store.library().memories
+            store.review(item.id, item.revision, "journey-replay", item.form, false, false, "good",
+                86_401, 1, rehearsal = true, journeySlot = repeated)
+            assertEquals(beforeReplay, store.library().memories)
+            assertEquals(active, store.planDailyRecall(english, 86_401, 1))
             val snapshot = store.previewRestore(store.export())
-            assertEquals(4, snapshot.journey.size)
+            assertEquals(5, snapshot.journey.size)
+            assertEquals(1, snapshot.journey.single { it.plan.id == replay.plan.id }.resolved)
             store.applyRestore(snapshot)
             assertEquals(history, store.planDailyRecall(english, 86_401, 0))
             assertEquals(active, store.planDailyRecall(english, 86_401, 1))

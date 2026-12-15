@@ -120,6 +120,8 @@ internal interface SmrutraDao {
     @Query("DELETE FROM JourneyPlan") suspend fun clearJourneyPlans()
     @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE itemId = :item AND itemRevision = :revision AND generation IS :generation AND completionEventId IS NULL AND planId IN (SELECT id FROM JourneyPlan WHERE day <= :day AND (activity = 'Recall' OR activity LIKE 'ExtraRecall/%'))")
     suspend fun resolveRecallSlots(item: String, revision: Long, generation: String?, event: String, day: Long)
+    @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE planId = :plan AND ordinal = :ordinal AND completionEventId IS NULL")
+    suspend fun resolveReplaySlot(plan: String, ordinal: Int, event: String, day: Long): Int
     @Query("SELECT * FROM Catalog WHERE `key` = 0") suspend fun catalog(): Catalog?
     @Query("SELECT * FROM Item ORDER BY language, form, id") suspend fun items(): List<Item>
     @Query("SELECT * FROM Deck ORDER BY name COLLATE NOCASE, id") suspend fun decks(): List<Deck>
@@ -265,6 +267,31 @@ internal class Store(private val db: SmrutraDb) {
         dao.journeySlots(planId).singleOrNull { it.itemId == itemId }
 
     suspend fun journeyPlan(id: String): JourneyPlan? = dao.journeyPlanById(id)
+
+    suspend fun openReplay(originId: String, now: Long): PlannedJourney = db.withTransaction {
+        val path = journeySnapshot()
+        val original = path.single { it.plan.id == originId && it.plan.activity == JourneyActivity.Recall.name }
+        check(original.resolved == original.plan.plannedTotal)
+        val revisions = dao.items().associate { it.id to it.revision }
+        check(original.slots.all { revisions[it.itemId] == it.itemRevision }) {
+            "An original question is missing or has changed. Exact review is unavailable."
+        }
+        val prefix = "ReplayRecall/$originId/"
+        val attempts = path.filter { it.plan.activity.startsWith(prefix) }
+        attempts.singleOrNull { it.resolved < it.plan.plannedTotal }?.let { return@withTransaction it }
+        val day = localDay(now)
+        check(original.slots.all { (it.completionDay ?: Long.MAX_VALUE) <= day }) {
+            "The device date is earlier than the original activity."
+        }
+        val plan = original.plan.copy(id = UUID.randomUUID().toString(), day = day,
+            activity = "$prefix${attempts.size}")
+        val slots = original.slots.map {
+            it.copy(planId = plan.id, generation = null, completionEventId = null, completionDay = null)
+        }
+        dao.addJourneyPlan(plan)
+        dao.addJourneySlots(slots)
+        PlannedJourney(plan, slots)
+    }
 
     suspend fun extraRecallPath(origin: JourneyPlan, course: JourneyCourse, now: Long): List<PlannedJourney> =
         db.withTransaction {
@@ -416,11 +443,14 @@ internal class Store(private val db: SmrutraDb) {
         val generation = if (!rehearsal) dao.recentItemEvents(id).firstOrNull {
             it.earned || JSONObject(it.payload).optString("practice") != "rehearsal"
         }?.eventId else null
+        val replay = journeySlot != null && rehearsal
         if (journeySlot != null) {
-            check(!rehearsal && journeySlot.itemId == id && journeySlot.itemRevision == expectedRevision &&
+            val plan = checkNotNull(dao.journeyPlanById(journeySlot.planId))
+            check(plan.day <= studyDay && journeySlot.itemId == id && journeySlot.itemRevision == expectedRevision &&
                 dao.journeySlots(journeySlot.planId).getOrNull(journeySlot.ordinal) == journeySlot &&
-                journeySlot.completionEventId == null && generation == journeySlot.generation &&
-                (previous?.getLong("due_utc_seconds") ?: Long.MIN_VALUE) <= now) {
+                journeySlot.completionEventId == null && if (replay) plan.activity.startsWith("ReplayRecall/")
+                else !plan.activity.startsWith("ReplayRecall/") && generation == journeySlot.generation &&
+                    (previous?.getLong("due_utc_seconds") ?: Long.MIN_VALUE) <= now) {
                 "This review is no longer available in the journey."
             }
         }
@@ -430,6 +460,9 @@ internal class Store(private val db: SmrutraDb) {
             .put("rating", rating).put("practice", if (rehearsal) "rehearsal" else "recall")
             .put("previous", previous ?: JSONObject.NULL))
         writeEvent(event)
+        if (replay && journeySlot != null) {
+            check(dao.resolveReplaySlot(journeySlot.planId, journeySlot.ordinal, eventId, studyDay) == 1)
+        }
         if (!rehearsal) dao.resolveRecallSlots(id, expectedRevision, generation, eventId, studyDay)
         event
     }

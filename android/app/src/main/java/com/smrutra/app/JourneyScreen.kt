@@ -94,6 +94,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                             RecallNode(node, selectedId == node.plan.id,
                                 open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
                                 start = { selectedId = null; app.startJourney(node) },
+                                review = { selectedId = null; app.replayJourney(node) },
                                 extra = { app.openExtra(node) })
                         }
                     }
@@ -127,7 +128,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
 
 @Composable
 private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit, dismiss: () -> Unit,
-    start: () -> Unit, extra: (() -> Unit)? = null) {
+    start: () -> Unit, review: (() -> Unit)? = null, extra: (() -> Unit)? = null) {
     val total = node.plan.plannedTotal
     val resolved = node.resolved
     val finished = resolved == total
@@ -153,8 +154,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                         Text("Recall", style = MaterialTheme.typography.titleLarge)
                         Text("Recall the word from its meaning.")
                         Text("$resolved of $total resolved · ${node.completedThatDay} on this day")
-                        FilledTonalButton(onClick = if (finished) dismiss else start) {
-                            Text(if (finished) "Close" else if (resolved == 0) "Start" else "Continue")
+                        FilledTonalButton(onClick = if (finished) review ?: dismiss else start) {
+                            Text(if (finished) { if (review == null) "Close" else "Review" }
+                                else if (resolved == 0) "Start" else "Continue")
                         }
                         if (finished && extra != null) {
                             FilledTonalButton(onClick = extra) { Text("Extra work") }
