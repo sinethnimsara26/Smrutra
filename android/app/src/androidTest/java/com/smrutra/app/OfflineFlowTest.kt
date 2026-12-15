@@ -274,6 +274,25 @@ class OfflineFlowTest {
             assertEquals(history, store.planDailyRecall(english, 86_401, 0))
             assertEquals(active, store.planDailyRecall(english, 86_401, 1))
             assertEquals(listOf(extra.copy(checkpoint = draft)), store.extraJourneyPath(active.plan, english, 86_401))
+            val extraSlot = extra.slots.single()
+            val extraItem = store.library().items.single { it.id == extraSlot.itemId }
+            store.review(extraItem.id, extraItem.revision, "journey-extra", extraItem.form, false, false, "good",
+                86_402, 1, journeySlot = extraSlot)
+            val extraMemory = checkNotNull(store.library().memories[extraItem.id])
+            assertTrue(extraMemory.due > 86_402)
+            store.applyRestore(store.previewRestore(store.export()))
+            val restoredMemory = checkNotNull(store.library().memories[extraItem.id])
+            assertEquals(extraMemory.due, restoredMemory.due)
+            val savedSchedule = org.json.JSONObject(extraMemory.payload)
+            val restoredSchedule = org.json.JSONObject(restoredMemory.payload)
+            assertEquals(savedSchedule.keys().asSequence().toSet(), restoredSchedule.keys().asSequence().toSet())
+            savedSchedule.keys().forEach { field ->
+                assertEquals(field, savedSchedule.get(field).toString(), restoredSchedule.get(field).toString())
+            }
+            val restoredExtra = checkNotNull(store.journeySnapshot(extra.plan.id))
+            assertEquals("journey-extra", restoredExtra.slots.single().completionEventId)
+            assertNull(restoredExtra.checkpoint)
+            assertEquals(active, store.planDailyRecall(english, 86_402, 1))
             val later = 86_400L * 9 + 1
             val afterGap = store.recallPath(english, later).filter { it.plan.activity == "Recall" }
             assertEquals(listOf(0L, 1L, 9L), afterGap.map { it.plan.day })
