@@ -7,6 +7,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.*
@@ -218,10 +221,21 @@ class OfflineFlowTest {
             val item = store.library().items.single { it.id == slot.itemId }
             assertTrue(english.includes(item.language))
             assertNotEquals(slot.itemId, store.planDailyRecall(hindi, 86_401, 1)?.slots?.single()?.itemId)
-            repeat(2) {
-                store.review(item.id, item.revision, "journey-one", item.form, false, false, "good",
-                    86_401, 1, journeySlot = slot)
+            val submitted = coroutineScope {
+                List(2) {
+                    async(Dispatchers.Default) {
+                        store.review(item.id, item.revision, "journey-one", item.form, false, false, "good",
+                            86_401, 1, journeySlot = slot)
+                    }
+                }.awaitAll()
             }
+            assertEquals(submitted[0].toString(), submitted[1].toString())
+            val staleAlias = original.slots.first()
+            val duplicate = runCatching {
+                store.review(item.id, item.revision, "journey-other-id", item.form, false, false, "good",
+                    86_401, 1, journeySlot = staleAlias)
+            }
+            assertTrue(duplicate.exceptionOrNull() is IllegalStateException)
             val history = checkNotNull(store.planDailyRecall(english, 86_401, 0))
             val active = checkNotNull(store.planDailyRecall(english, 86_401, 1))
             assertEquals(original.plan.plannedTotal, history.plan.plannedTotal)
