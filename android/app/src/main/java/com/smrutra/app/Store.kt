@@ -331,7 +331,7 @@ internal class Store(private val db: SmrutraDb) {
     suspend fun completeContext(slot: JourneySlot, exerciseId: String, answer: String, day: Long): Boolean =
         db.withTransaction {
             val plan = checkNotNull(dao.journeyPlanById(slot.planId))
-            check(plan.activity == JourneyActivity.Context.name && plan.day <= day)
+            check(plan.mode == JourneyActivity.Context.name && plan.day <= day)
             check(dao.journeySlots(plan.id).single() == slot)
             val snapshot = library()
             val target = snapshot.items.single { it.id == slot.itemId && it.revision == slot.itemRevision }
@@ -372,7 +372,7 @@ internal class Store(private val db: SmrutraDb) {
         require(rating in setOf("Again", "Hard", "Good", "Easy"))
         val plan = checkNotNull(dao.journeyPlanById(planId))
         val slot = dao.journeySlots(planId)[ordinal]
-        check(plan.activity == JourneyActivity.MeaningRating.name && plan.day <= day)
+        check(plan.mode == JourneyActivity.MeaningRating.name && plan.day <= day)
         check(dao.items().any { it.id == slot.itemId && it.revision == slot.itemRevision })
         check(dao.rateMeaningSlot(planId, ordinal, rating, day) == 1) { "This answer was already rated." }
     }
@@ -380,7 +380,7 @@ internal class Store(private val db: SmrutraDb) {
     suspend fun recognizeMeaning(planId: String, ordinal: Int, selected: String, day: Long): Boolean = db.withTransaction {
         val plan = checkNotNull(dao.journeyPlanById(planId))
         val slot = dao.journeySlots(planId)[ordinal]
-        check(plan.activity == JourneyActivity.Recognition.name && plan.day <= day)
+        check(plan.mode == JourneyActivity.Recognition.name && plan.day <= day)
         val pool = dao.items().filter { journeyCourses.first().includes(it.language) }
         val target = pool.single { it.id == slot.itemId && it.revision == slot.itemRevision }
         val choices = slot.recognitionChoices ?: RecognitionBank(pool).choices(target).orEmpty()
@@ -398,13 +398,17 @@ internal class Store(private val db: SmrutraDb) {
 
     suspend fun openReplay(originId: String, now: Long): PlannedJourney = db.withTransaction {
         val path = journeySnapshot()
-        val original = path.single { it.plan.id == originId && it.plan.activity == JourneyActivity.Recall.name }
+        val original = path.single { it.plan.id == originId && JourneyActivity.entries.any { mode -> mode.name == it.plan.activity } }
         check(original.resolved == original.plan.plannedTotal)
         val revisions = dao.items().associate { it.id to it.revision }
         check(original.slots.all { revisions[it.itemId] == it.itemRevision }) {
             "An original question is missing or has changed. Exact review is unavailable."
         }
-        val prefix = "ReplayRecall/$originId/"
+        check(original.plan.mode != JourneyActivity.Recognition.name ||
+            original.slots.all { it.recognitionChoicesJson != null }) {
+            "This activity predates saved answer choices. Exact review is unavailable."
+        }
+        val prefix = "Replay${original.plan.mode}/$originId/"
         val attempts = path.filter { it.plan.activity.startsWith(prefix) }
         attempts.singleOrNull { it.resolved < it.plan.plannedTotal }?.let { return@withTransaction it }
         val day = localDay(now)
@@ -414,7 +418,8 @@ internal class Store(private val db: SmrutraDb) {
         val plan = original.plan.copy(id = UUID.randomUUID().toString(), day = day,
             activity = "$prefix${attempts.size}")
         val slots = original.slots.map {
-            it.copy(planId = plan.id, generation = null, completionEventId = null, completionDay = null)
+            it.copy(planId = plan.id, generation = null, completionEventId = null, completionDay = null,
+                selfRating = null, recognized = null)
         }
         dao.addJourneyPlan(plan)
         dao.addJourneySlots(slots)

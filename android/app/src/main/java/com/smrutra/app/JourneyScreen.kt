@@ -99,8 +99,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                             RecallNode(node, selectedId == node.plan.id,
                                 open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
                                 start = { selectedId = null; app.startJourney(node) },
-                                review = if (node.plan.activity == JourneyActivity.Recall.name)
-                                    ({ selectedId = null; app.replayJourney(node) }) else null,
+                                review = { selectedId = null; app.replayJourney(node) },
                                 extra = if (node.plan.activity == JourneyActivity.Recall.name)
                                     ({ app.openExtra(node) }) else null)
                         }

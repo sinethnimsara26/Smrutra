@@ -129,6 +129,10 @@ internal class AppController(
         scope.launch {
             try {
                 val replay = withContext(Dispatchers.IO) { store.openReplay(origin.plan.id, now) }
+                if (replay.plan.mode != JourneyActivity.Recall.name) {
+                    startJourney(replay)
+                    return@launch
+                }
                 val items = library?.items.orEmpty().associateBy(Item::id)
                 val remaining = replay.slots.filter { it.completionEventId == null }.map { slot ->
                     checkNotNull(items[slot.itemId]?.takeIf { it.revision == slot.itemRevision }) {
@@ -209,7 +213,7 @@ internal class AppController(
     }
 
     fun startJourney(plan: PlannedJourney) {
-        if (plan.plan.activity == JourneyActivity.Context.name) {
+        if (plan.plan.mode == JourneyActivity.Context.name) {
             val slot = plan.slots.singleOrNull()?.takeUnless(JourneySlot::resolved) ?: return
             val snapshot = library ?: return
             val item = snapshot.items.firstOrNull { it.id == slot.itemId && it.revision == slot.itemRevision }
@@ -226,8 +230,8 @@ internal class AppController(
             page = Page.Auxiliary
             return
         }
-        if (plan.plan.activity == JourneyActivity.MeaningRating.name ||
-            plan.plan.activity == JourneyActivity.Recognition.name) {
+        if (plan.plan.mode == JourneyActivity.MeaningRating.name ||
+            plan.plan.mode == JourneyActivity.Recognition.name) {
             meaningPlan = plan
             navigate(Page.Rating)
             return

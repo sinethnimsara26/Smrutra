@@ -18,7 +18,7 @@ private val grades = listOf("Again", "Hard", "Good", "Easy")
 @Composable
 internal fun MeaningRatingScreen(app: AppController) {
     val plan = app.meaningPlan ?: return
-    val recognition = plan.plan.activity == JourneyActivity.Recognition.name
+    val recognition = plan.plan.mode == JourneyActivity.Recognition.name
     val checkpoint = plan.checkpoint
     var ordinal by rememberSaveable(plan.plan.id) {
         mutableIntStateOf(checkpoint?.ordinal ?: plan.slots.indexOfFirst { !it.resolved })
@@ -52,7 +52,7 @@ internal fun MeaningRatingScreen(app: AppController) {
     LessonShell(plan.resolved, plan.plan.plannedTotal, reduced, !app.busy, "Close lesson",
         onClose = close) {
         if (slot == null) {
-            Text("Activity complete", style = MaterialTheme.typography.headlineLarge)
+            Text(if (plan.plan.activity.startsWith("Replay")) "Review complete" else "Activity complete", style = MaterialTheme.typography.headlineLarge)
             if (recognition) Text("${plan.slots.count { it.recognized == true }} correct of ${plan.resolved}")
             else grades.forEach { grade -> Text("$grade · ${plan.slots.count { it.selfRating == grade }}") }
             return@LessonShell

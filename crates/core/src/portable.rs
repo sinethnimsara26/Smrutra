@@ -383,7 +383,12 @@ impl Backup {
             let mut dates = HashSet::new();
             let normal: HashMap<_, _> = plans
                 .iter()
-                .filter(|plan| plan.activity == "Recall")
+                .filter(|plan| {
+                    matches!(
+                        plan.activity.as_str(),
+                        "Recall" | "MeaningRating" | "Recognition" | "Context"
+                    )
+                })
                 .map(|plan| (plan.id, plan))
                 .collect();
             let mut derived_runs: HashMap<(Uuid, bool), HashSet<usize>> = HashMap::new();
@@ -399,21 +404,30 @@ impl Backup {
                 {
                     return Err("invalid or duplicate journey plan".into());
                 }
-                let replay = plan.activity.starts_with("ReplayRecall/");
-                let rating = plan.activity == "MeaningRating" && plan.course_id == "en";
-                let recognition = plan.activity == "Recognition" && plan.course_id == "en";
-                let contextual = plan.activity == "Context" && plan.course_id == "en";
+                let (kind, suffix) = plan
+                    .activity
+                    .split_once('/')
+                    .unwrap_or((&plan.activity, ""));
+                let replay_mode = kind.strip_prefix("Replay").filter(|mode| {
+                    !suffix.is_empty()
+                        && matches!(
+                            *mode,
+                            "Recall" | "MeaningRating" | "Recognition" | "Context"
+                        )
+                });
+                let replay = replay_mode.is_some();
+                let mode = replay_mode.unwrap_or(&plan.activity);
+                let rating = mode == "MeaningRating" && plan.course_id == "en";
+                let recognition = mode == "Recognition" && plan.course_id == "en";
+                let contextual = mode == "Context" && plan.course_id == "en";
                 if contextual && plan.slots.len() != 1 {
                     return Err("invalid contextual plan size".into());
                 }
-                if plan.activity != "Recall" && !rating && !recognition && !contextual {
-                    let (source, sequence) = plan
-                        .activity
-                        .strip_prefix(if replay {
-                            "ReplayRecall/"
-                        } else {
-                            "ExtraRecall/"
-                        })
+                if replay || (plan.activity != "Recall" && !rating && !recognition && !contextual) {
+                    let (source, sequence) = replay_mode
+                        .filter(|mode| *mode == "Recall" || rating || recognition || contextual)
+                        .map(|_| suffix)
+                        .or_else(|| plan.activity.strip_prefix("ExtraRecall/"))
                         .and_then(|name| name.split_once('/'))
                         .ok_or("unknown journey activity")?;
                     let source =
@@ -427,6 +441,7 @@ impl Backup {
                             .entry((source, replay))
                             .or_default()
                             .insert(number)
+                        || origin.activity != replay_mode.unwrap_or("Recall")
                         || origin.course_id != plan.course_id
                         || origin.day > plan.day
                         || origin.slots.len() < plan.slots.len()
@@ -447,6 +462,8 @@ impl Backup {
                                     saved.item_id != repeated.item_id
                                         || saved.item_revision != repeated.item_revision
                                         || repeated.generation.is_some()
+                                        || saved.recognition_choices != repeated.recognition_choices
+                                        || (recognition && saved.recognition_choices.is_none())
                                 }))
                     {
                         return Err("replay questions differ from their origin".into());

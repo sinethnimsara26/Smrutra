@@ -14,7 +14,9 @@ internal data class JourneyPlan(
     val day: Long,
     val activity: String,
     val plannedTotal: Int,
-)
+) {
+    val mode: String get() = activity.substringBefore('/').removePrefix("Replay")
+}
 
 @Entity(
     primaryKeys = ["planId", "ordinal"],

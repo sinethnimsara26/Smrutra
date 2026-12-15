@@ -30,8 +30,16 @@ class OfflineFlowTest {
             val answer = if (exercise.getString("type") == "cloze") exercise.getJSONArray("answers").getString(0)
                 else exercise.getJSONArray("choices").getJSONObject(exercise.getInt("correct")).getString("text")
             assertTrue(store.completeContext(slot, exercise.getString("id"), answer, localDay(now)))
+            val replay = store.openReplay(plan.plan.id, now)
+            assertEquals(replay.plan.id, store.openReplay(plan.plan.id, now).plan.id)
+            val repeated = replay.slots.single()
+            assertEquals(slot.itemRevision, repeated.itemRevision)
+            assertFalse(repeated.resolved)
+            assertFalse(store.completeContext(repeated, exercise.getString("id"), "zz-invalid", localDay(now)))
             store.applyRestore(store.previewRestore(store.export()))
-            assertEquals(1, store.recallPath(english, now).single { it.plan.id == plan.plan.id }.resolved)
+            val restored = store.recallPath(english, now).single { it.plan.id == plan.plan.id }
+            assertEquals(true, restored.slots.single().recognized)
+            assertFalse(store.openReplay(plan.plan.id, now).slots.single().resolved)
             assertTrue(store.library().activity.isEmpty())
             assertTrue(store.library().memories.isEmpty())
         } finally {
