@@ -48,12 +48,19 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val today = localDay(app.now)
     val plans = app.recallPath
+    val snapshot = app.library
+    val candidates = remember(snapshot, app.course) { snapshot?.recallCandidates(app.course).orEmpty() }
+    val readyCount by remember(candidates, app) {
+        derivedStateOf { candidates.count { it.availableAt <= app.now } }
+    }
+    val currentRecallExists = plans.any { it.plan.day == today && it.plan.mode == JourneyActivity.Recall.name }
+    val planAvailability = if (currentRecallExists) 0 else readyCount
     val target = plans.indexOfFirst { it.plan.day == today && it.resolved < it.plan.plannedTotal }
-        .takeIf { it >= 0 } ?: plans.indexOfLast { it.plan.day == today }.coerceAtLeast(0)
+        .takeIf { it >= 0 } ?: plans.indexOfLast { it.plan.day <= today }.coerceAtLeast(0)
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val reduced = app.library?.settings?.reducedMotion == true
-    var initialized by rememberSaveable(app.course.id) { mutableStateOf(false) }
+    var initializedDay by rememberSaveable(app.course.id) { mutableStateOf<Long?>(null) }
     val visibleDay by remember(plans, list, today) {
         derivedStateOf {
             val layout = list.layoutInfo
@@ -62,13 +69,16 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
             plans.getOrNull(nearest?.index ?: list.firstVisibleItemIndex)?.plan?.day ?: today
         }
     }
-    LaunchedEffect(app.course, app.library, today) {
-        if (app.library != null) app.refreshRecallPath(app.course, app.now)
+    LaunchedEffect(app.course, snapshot, today, planAvailability) {
+        if (snapshot != null) app.refreshRecallPath(app.course, app.now)
     }
-    LaunchedEffect(plans, initialized) {
-        if (!initialized && plans.isNotEmpty()) {
+    LaunchedEffect(plans, today) {
+        if (initializedDay != today && plans.any { it.plan.day == today }) {
             list.scrollToItem(target)
-            initialized = true
+            initializedDay = today
+        } else if (initializedDay == null && plans.isNotEmpty()) {
+            list.scrollToItem(target)
+            initializedDay = today
         }
     }
     BackHandler(menu) { menu = false }
@@ -95,14 +105,23 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                     contentPadding = PaddingValues(start = 20.dp, end = 122.dp, bottom = 36.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     itemsIndexed(plans, key = { _, node -> node.plan.id }) { index, node ->
-                        Box(Modifier.fillMaxWidth(), contentAlignment = if (index % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
-                            RecallNode(node, selectedId == node.plan.id,
-                                open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
-                                start = { selectedId = null; app.startJourney(node) },
-                                review = { selectedId = null; app.replayJourney(node) },
-                                extra = { app.openExtra(node) })
+                        Column(Modifier.fillMaxWidth()) {
+                            val previousDay = plans.getOrNull(index - 1)?.plan?.day
+                            val gap = previousDay?.let { node.plan.day - it - 1 } ?: 0
+                            if (gap > 0) UnrecordedDays(gap)
+                            Box(Modifier.fillMaxWidth(), contentAlignment =
+                                if (index % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
+                                RecallNode(node, selectedId == node.plan.id,
+                                    open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
+                                    start = { app.startJourney(node) },
+                                    review = { app.replayJourney(node) },
+                                    extra = { app.openExtra(node) },
+                                    dateAvailable = node.plan.day <= today)
+                            }
                         }
                     }
+                    val gap = today - plans.last().plan.day - 1
+                    if (gap > 0) item(key = "gap-before-today") { UnrecordedDays(gap) }
                 }
                 Box(Modifier.align(Alignment.BottomEnd).padding(end = 8.dp)
                     .clickable(onClickLabel = "Return to today", role = Role.Button) {
@@ -132,8 +151,17 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
 }
 
 @Composable
+private fun UnrecordedDays(days: Long) {
+    Text(if (days == 1L) "1 day without a recorded plan" else "$days days without recorded plans",
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        style = MaterialTheme.typography.labelMedium, color = Color(0xFFE2CBFF),
+        textAlign = TextAlign.Center)
+}
+
+@Composable
 private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit, dismiss: () -> Unit,
-    start: () -> Unit, review: (() -> Unit)? = null, extra: (() -> Unit)? = null) {
+    start: () -> Unit, review: (() -> Unit)? = null, extra: (() -> Unit)? = null,
+    dateAvailable: Boolean = true) {
     val total = node.plan.plannedTotal
     val resolved = node.resolved
     val finished = resolved == total
@@ -205,12 +233,22 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                         })
                         Text(if (node.plan.activity.startsWith("Extra")) "$resolved of $total resolved"
                             else "$resolved of $total resolved · ${node.completedThatDay} on this day")
-                        FilledTonalButton(onClick = if (finished) review ?: dismiss else start) {
+                        if (!dateAvailable) Text("This activity is dated after today.")
+                        if (node.completedThatDay < resolved && !node.plan.activity.startsWith("Extra")) {
+                            Text("${resolved - node.completedThatDay} completed on a later day")
+                        }
+                        if (finished && (recognition || contextual)) {
+                            Text("${node.slots.count { it.recognized == true }} correct")
+                        }
+                        FilledTonalButton(onClick = if (finished) review ?: dismiss else start,
+                            enabled = dateAvailable || finished && review == null,
+                            modifier = Modifier.heightIn(min = 48.dp)) {
                             Text(if (finished) { if (review == null) "Close" else "Review" }
                                 else if (resolved == 0) "Start" else "Continue")
                         }
                         if (finished && extra != null) {
-                            FilledTonalButton(onClick = extra) { Text("Extra work") }
+                            FilledTonalButton(onClick = extra, enabled = dateAvailable,
+                                modifier = Modifier.heightIn(min = 48.dp)) { Text("Extra work") }
                         }
                     }
                 }

@@ -167,6 +167,11 @@ class OfflineFlowTest {
             assertEquals(history, store.planDailyRecall(english, 86_401, 0))
             assertEquals(active, store.planDailyRecall(english, 86_401, 1))
             assertEquals(listOf(extra.copy(checkpoint = draft)), store.extraJourneyPath(active.plan, english, 86_401))
+            val later = 86_400L * 9 + 1
+            val afterGap = store.recallPath(english, later).filter { it.plan.activity == "Recall" }
+            assertEquals(listOf(0L, 1L, 9L), afterGap.map { it.plan.day })
+            assertEquals(active, store.planDailyRecall(english, 86_401, 1))
+            assertEquals(afterGap, store.recallPath(english, 86_401).filter { it.plan.activity == "Recall" })
         } finally {
             db.close()
         }
