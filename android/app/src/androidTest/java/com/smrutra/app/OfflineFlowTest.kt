@@ -19,26 +19,48 @@ class OfflineFlowTest {
     @Test fun auxiliaryLessonRestoresIntoFreshController() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val application = context.applicationContext as android.app.Application
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val phase = InstrumentationRegistry.getArguments().getString("coldRecoveryPhase")
+        if (phase != null) assertTrue(instrumentation.targetContext.packageName.endsWith(".audit"))
         val store = Store(SmrutraDb.get(context))
-        val pack = context.assets.open("learning-demo.smrpack").use { it.readBytes() }
-        store.applyImport(store.previewImport(pack))
-        val saved = SavedStateHandle()
+        if (phase != "restore") {
+            val pack = context.assets.open("learning-demo.smrpack").use { it.readBytes() }
+            store.applyImport(store.previewImport(pack))
+        }
         withContext(Dispatchers.Main) {
+            val saved = SavedStateHandle()
             val first = AppController(application, saved)
             first.openLibrary()
+            if (phase == "restore") {
+                assertContextDraft(first)
+                return@withContext
+            }
             first.refreshRecallPath(journeyCourses.first(), first.now)
             val plan = first.recallPath.first { it.plan.activity == "Context" && it.resolved == 0 }
             first.startJourney(plan)
             first.nextAuxiliaryTurn(skip = true)
             first.editAuxiliary("partial draft")
             assertNotNull(saved.get<String>("journeyLesson"))
+            if (phase == "write") {
+                // A synchronous preference edit waits for the earlier asynchronous draft write.
+                assertTrue(context.getSharedPreferences("journey", android.content.Context.MODE_PRIVATE)
+                    .edit().putBoolean("auditDraftWritten", true).commit())
+                return@withContext
+            }
             val restored = AppController(application, SavedStateHandle())
             restored.openLibrary()
-            assertEquals(Page.Auxiliary, restored.page)
+            assertContextDraft(restored)
             assertEquals(plan.plan.id, restored.auxiliary?.journeySlot?.planId)
-            assertEquals("partial draft", restored.auxiliary?.draft)
             assertEquals(first.auxiliary?.turn, restored.auxiliary?.turn)
         }
+    }
+
+    private fun assertContextDraft(controller: AppController) {
+        assertEquals(Page.Auxiliary, controller.page)
+        val session = checkNotNull(controller.auxiliary)
+        assertNotNull(session.journeySlot)
+        assertEquals("partial draft", session.draft)
+        assertEquals(session.turns?.length() ?: 0, session.turn)
     }
 
     @Test fun recognitionKeepsOriginalChoiceOrderThroughRestoreAndReplay() = runBlocking {
