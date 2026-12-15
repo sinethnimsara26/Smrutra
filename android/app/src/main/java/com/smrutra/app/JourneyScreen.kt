@@ -15,10 +15,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
@@ -145,16 +147,46 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
         else -> "Recall"
     }
     Box {
-        Column(Modifier.widthIn(max = 144.dp).clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF68459C), Color(0xFF2F2254))))
-            .border(2.dp, Color(0xFFBFA7E9), CircleShape)
+        val face = when {
+            finished -> Color(0xFF296B66)
+            rating -> Color(0xFF75433A)
+            recognition -> Color(0xFF385683)
+            else -> Color(0xFF574180)
+        }
+        val glow = when {
+            finished -> Color(0xFF96FFE0)
+            rating -> Color(0xFFFFD2AB)
+            recognition -> Color(0xFFBFE7FF)
+            else -> Color(0xFFE6CEFF)
+        }
+        Column(Modifier.widthIn(min = 94.dp, max = 148.dp)
             .clickable(role = Role.Button, onClick = open)
-            .padding(horizontal = 22.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(progress = { resolved.toFloat() / total },
-                modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-            Text(if (finished) "✓ $title" else title, fontWeight = FontWeight.Bold)
-            Text("$resolved / $total")
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.size(width = 82.dp, height = 88.dp), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.align(Alignment.BottomCenter).size(78.dp).shadow(8.dp, CircleShape)
+                    .background(Color(0xFF120E20), CircleShape))
+                Box(Modifier.size(78.dp)
+                    .background(Brush.verticalGradient(listOf(glow.copy(alpha = .65f), face, face)),
+                        CircleShape)
+                    .border(1.dp, glow.copy(alpha = .75f), CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(progress = { resolved.toFloat() / total },
+                        modifier = Modifier.size(64.dp), color = glow,
+                        trackColor = Color(0xFF1C1830).copy(alpha = .55f), strokeWidth = 4.dp)
+                    Text(when {
+                        finished -> "✓"
+                        rating -> "◆"
+                        recognition -> "≋"
+                        else -> "↺"
+                    }, style = MaterialTheme.typography.headlineLarge, color = Color.White,
+                        modifier = Modifier.clearAndSetSemantics {})
+                }
+            }
+            Text(title, fontWeight = FontWeight.Bold, color = Color(0xFFF8F0FF),
+                textAlign = TextAlign.Center)
+            Text("$resolved / $total", color = glow, style = MaterialTheme.typography.labelLarge)
         }
         if (expanded) {
             val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
