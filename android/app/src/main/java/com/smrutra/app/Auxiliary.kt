@@ -8,9 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
@@ -90,21 +87,28 @@ internal fun AuxiliaryScreen(app: AppController) {
             Button(onClick = submit, enabled = session.draft.isNotBlank() && !app.busy,
                 modifier = Modifier.heightIn(min = 48.dp)) { Text("Check answer") }
         } else {
-            Text(if (session.correct) "Correct" else "Not quite", modifier = Modifier.semantics {
-                liveRegion = LiveRegionMode.Polite
-            }, color = if (session.correct) IdentitySuccess else MaterialTheme.colorScheme.error)
-            if (recall) Text("Answer · " + session.item.form)
-            else if (cloze) Text("Answer · " + exercise.getJSONArray("answers").getString(0))
-            else exercise.getJSONArray("choices").objects().forEachIndexed { index, choice ->
-                Text((if (index == exercise.getInt("correct")) "Answer · " else "") +
-                    choice.getString("text") + " · " + choice.getString("explanation"))
+            val reduced = app.library?.settings?.reducedMotion == true
+            LessonAnswerFeedback(session.correct, reduced) {
+                if (!session.correct && session.draft.isNotBlank()) Text("Your answer · " + session.draft)
+                if (recall) Text("Answer · " + session.item.form)
+                else if (cloze) Text("Answer · " + exercise.getJSONArray("answers").getString(0))
+                else exercise.getJSONArray("choices").objects().forEachIndexed { index, choice ->
+                    Text((if (index == exercise.getInt("correct")) "Answer · " else "") +
+                        choice.getString("text") + " · " + choice.getString("explanation"))
+                }
+                if (!recall) Text(exercise.getString("explanation"))
+                session.scene?.optString("explanation")?.takeIf {
+                    it.isNotBlank() && (recall || it != exercise.getString("explanation"))
+                }?.let { Text(it) }
+                if (session.correct) session.journeySlot?.let { slot ->
+                    RachelCelebration(app, "context:${slot.planId}:${slot.ordinal}",
+                        FeedbackEvent.Correct, reduced, "You found the answer in context.")
+                }
             }
-            if (!recall) Text(exercise.getString("explanation"))
             if (session.journeySlot != null) {
                 Button(onClick = app::stopAuxiliary, enabled = !app.busy,
                     modifier = Modifier.heightIn(min = 48.dp)) { Text("Continue") }
             }
-            session.scene?.optString("explanation")?.takeIf { it.isNotBlank() && (recall || it != exercise.getString("explanation")) }?.let { Text(it) }
         }
     }
 }

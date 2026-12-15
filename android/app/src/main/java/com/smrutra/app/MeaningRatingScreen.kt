@@ -3,6 +3,9 @@ package com.smrutra.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -56,6 +59,9 @@ internal fun MeaningRatingScreen(app: AppController) {
         onClose = close) {
         if (slot == null) {
             Text(if (plan.plan.activity.startsWith("Replay")) "Review complete" else "Activity complete", style = MaterialTheme.typography.headlineLarge)
+            if (plan.resolved == plan.plan.plannedTotal) {
+                RachelCelebration(app, "meaning-complete:${plan.plan.id}", FeedbackEvent.Complete, reduced)
+            }
             if (recognition) Text("${plan.slots.count { it.recognized == true }} correct of ${plan.resolved}")
             else grades.forEach { grade -> Text("$grade · ${plan.slots.count { it.selfRating == grade }}") }
             return@LessonShell
@@ -67,7 +73,7 @@ internal fun MeaningRatingScreen(app: AppController) {
         Text(if (recognition) "Choose the meaning" else "Recall the meaning",
             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CastPortrait(guides.first(), Expressions.resolve(pose), reduced, 84)
+            if (slot.recognized != true) CastPortrait(guides.first(), Expressions.resolve(pose), reduced, 84)
             Text(item.form, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
         }
         if (recognition) {
@@ -75,24 +81,54 @@ internal fun MeaningRatingScreen(app: AppController) {
             val choices = remember(library, item) {
                 slot.recognitionChoices ?: RecognitionBank(library?.items.orEmpty().filter { app.course.includes(it.language) }).choices(item)
             }
-            if (slot.recognized != null) {
-                DeckSurface(if (slot.recognized) 1 else 2) {
-                    Text(if (slot.recognized) "Correct" else "Not quite")
-                    Text(item.meaning, style = MaterialTheme.typography.titleLarge)
-                }
-                Button(onClick = continueLesson, enabled = !app.busy) { Text("Continue") }
-            } else if (choices != null) {
+            if (choices != null) {
                 val selectedChoice = choices.firstOrNull { choiceKey(it) == selection }
+                val result = slot.recognized
                 choices.forEach { choice ->
-                    OutlinedButton(onClick = { selection = choiceKey(choice) }, enabled = !app.busy,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(if (choice == selectedChoice) "Selected · $choice" else choice)
+                    val correctChoice = result != null && choice == item.meaning
+                    val incorrectChoice = result == false && choice == selectedChoice
+                    val border = when {
+                        correctChoice -> BorderStroke(2.dp, IdentitySuccess)
+                        incorrectChoice -> BorderStroke(2.dp, MaterialTheme.colorScheme.error)
+                        choice == selectedChoice -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                        else -> null
+                    }
+                    if (result == null) {
+                        OutlinedButton(onClick = { selection = choiceKey(choice) }, enabled = !app.busy,
+                            border = border ?: ButtonDefaults.outlinedButtonBorder(enabled = !app.busy),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .semantics { selected = choice == selectedChoice }) {
+                            Text(choice)
+                        }
+                    } else {
+                        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = border,
+                            color = MaterialTheme.colorScheme.surfaceVariant) {
+                            Text(when {
+                                correctChoice -> "Correct answer · $choice"
+                                incorrectChoice -> "Your answer · $choice"
+                                else -> choice
+                            }, Modifier.padding(14.dp))
+                        }
                     }
                 }
-                Button(onClick = { selectedChoice?.let { app.recognizeMeaning(slot, it) } },
-                    enabled = selectedChoice != null && !app.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Check answer")
+                if (result == null) {
+                    Button(onClick = { selectedChoice?.let { app.recognizeMeaning(slot, it) } },
+                        enabled = selectedChoice != null && !app.busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("Check answer")
+                    }
+                } else {
+                    LessonAnswerFeedback(result, reduced) {
+                        if (result) RachelCelebration(app, "meaning:${plan.plan.id}:${slot.ordinal}",
+                            FeedbackEvent.Correct, reduced, "You matched the word to its meaning.")
+                        else Text("${item.form} means ${item.meaning}.")
+                    }
+                    Button(onClick = continueLesson, enabled = !app.busy,
+                        modifier = Modifier.heightIn(min = 48.dp)) { Text("Continue") }
                 }
+            } else if (slot.recognized != null) {
+                LessonAnswerFeedback(slot.recognized, reduced) { Text(item.meaning) }
+                Button(onClick = continueLesson, enabled = !app.busy,
+                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Continue") }
             } else Text("This question no longer has enough distinct answer choices.")
         } else if (!revealed && slot.selfRating == null) {
             Button(onClick = { revealed = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Show answer") }

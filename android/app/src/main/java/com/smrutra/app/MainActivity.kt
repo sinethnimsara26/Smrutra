@@ -164,7 +164,10 @@ internal class AppController(
         val plan = meaningPlan ?: return@run
         withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(plan.plan.id) }
         meaningPlan = plan.copy(checkpoint = null)
-        if (plan.slots.all { it.resolved }) saved.remove<String>("journeyLesson")
+        if (plan.slots.all { it.resolved }) {
+            saved.remove<String>("journeyLesson")
+            feedback.send("meaning-complete:${plan.plan.id}", FeedbackEvent.Complete)
+        }
         onSaved()
     }
 

@@ -91,7 +91,9 @@ private fun CastPortraitForGuide(
 }
 
 @Composable
-internal fun RachelCelebration(app: AppController, id: String, outcome: FeedbackEvent, reducedMotion: Boolean) {
+internal fun RachelCelebration(
+    app: AppController, id: String, outcome: FeedbackEvent, reducedMotion: Boolean, message: String? = null,
+) {
     val finalPose = Expressions.forFeedback(outcome)
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val animate = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
@@ -137,7 +139,7 @@ internal fun RachelCelebration(app: AppController, id: String, outcome: Feedback
                 })
             }
         }
-        Text(when (outcome) {
+        Text(message ?: when (outcome) {
             FeedbackEvent.Assisted -> "You found the word with support."
             FeedbackEvent.Complete -> "Nice work making time to practice!"
             else -> "You recalled it without a clue."
