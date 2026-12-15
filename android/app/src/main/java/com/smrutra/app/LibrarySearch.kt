@@ -1,5 +1,7 @@
 package com.smrutra.app
 
+import androidx.compose.runtime.Immutable
+
 internal class LibrarySearch(library: Library) {
     private val membership = library.deckByItem
     private val reviewed = library.reviewedItems
@@ -27,3 +29,27 @@ internal class LibrarySearch(library: Library) {
 internal fun itemStatus(item: Item, memories: Map<String, Memory>, now: Long, reviewedItems: Set<String>): String =
     memories[item.id]?.let { if (it.due <= now) "Due" else "Scheduled" }
         ?: if (item.id in reviewedItems) "To retry" else "New"
+
+@Immutable
+internal data class LibraryRow(
+    val id: String,
+    val word: String,
+    val definition: String,
+    val summary: String,
+)
+
+internal fun libraryRow(senses: List<Item>, status: (Item) -> String): LibraryRow {
+    val first = senses.first()
+    val definition = if (first.partOfSpeech.isBlank()) first.meaning else "${first.partOfSpeech} · ${first.meaning}"
+    val size = if (senses.size == 1) "1 sense" else "${senses.size} senses"
+    val counts = senses.groupingBy(status).eachCount()
+    val summary = counts.entries.joinToString(prefix = "$size · ", separator = " · ") { (name, count) ->
+        "$count ${name.lowercase()}"
+    }
+    return LibraryRow(first.id, first.form, definition, summary)
+}
+
+internal fun libraryDueThreshold(sortedDueTimes: List<Long>, now: Long): Long {
+    val index = sortedDueTimes.binarySearch(now)
+    return sortedDueTimes.getOrNull(if (index >= 0) index else -index - 2) ?: Long.MIN_VALUE
+}

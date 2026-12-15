@@ -234,6 +234,18 @@ private fun Today(app: AppController, library: Library?, importPack: () -> Unit)
 }
 
 @Composable
+private fun LibraryWordRow(row: LibraryRow, openDetails: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { openDetails(row.id) }
+        .heightIn(min = 56.dp).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(row.word, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(row.definition, style = MaterialTheme.typography.bodyMedium, maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(row.summary, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+}
+
+@Composable
 private fun LibraryScreen(app: AppController, library: Library?, importPack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -267,14 +279,20 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
     val words = search?.words.orEmpty()
     val memories = library?.memories.orEmpty()
     val reviewed = library?.reviewedItems.orEmpty()
-    fun status(item: Item) = itemStatus(item, memories, app.now, reviewed)
-    val items = remember(search, deck, querySettled, state, memories, reviewed, app.now) {
-        search?.matching(querySettled, deck, state, memories, app.now, reviewed).orEmpty()
+    val dueTimes = remember(memories) { memories.values.map(Memory::due).sorted() }
+    val dueThreshold by remember(dueTimes, app) {
+        androidx.compose.runtime.derivedStateOf { libraryDueThreshold(dueTimes, app.now) }
     }
-    val groups = remember(items, library?.deckByItem, deckNames) {
+    fun status(item: Item) = itemStatus(item, memories, dueThreshold, reviewed)
+    val items = remember(search, deck, querySettled, state, memories, reviewed, dueThreshold) {
+        search?.matching(querySettled, deck, state, memories, dueThreshold, reviewed).orEmpty()
+    }
+    val groups = remember(items, library?.deckByItem, deckNames, memories, reviewed, dueThreshold) {
         items.groupBy { senses -> library?.deckByItem?.get(senses.first().id) to senses.first().language }
             .entries.sortedWith(compareBy({ deckNames[it.key.first].orEmpty() }, { it.key.second }))
+            .map { (group, rows) -> group to rows.map { libraryRow(it, ::status) } }
     }
+    val openDetails: (String) -> Unit = remember { { details = it } }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item {
             Spacer(Modifier.heightIn(min = 12.dp))
@@ -341,20 +359,8 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
                     Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() },
                     style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             }
-            items(rows, key = { it.first().id }) { senses ->
-                val first = senses.first()
-                val statuses = senses.groupingBy(::status).eachCount()
-                Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { details = first.id }
-                    .heightIn(min = 56.dp).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(first.form, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(listOf(first.partOfSpeech, first.meaning).filter(String::isNotBlank).joinToString(" · "),
-                        style = MaterialTheme.typography.bodyMedium, maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    val size = if (senses.size == 1) "1 sense" else "${senses.size} senses"
-                    Text((listOf(size) + statuses.map { (name, count) -> "$count ${name.lowercase()}" }).joinToString(" · "),
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+            items(rows, key = LibraryRow::id, contentType = { "word" }) { row ->
+                LibraryWordRow(row, openDetails)
             }
         }
         item { Spacer(Modifier.heightIn(min = 12.dp)) }
