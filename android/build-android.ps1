@@ -3,7 +3,8 @@ param(
     [string] $Gradle = "$PSScriptRoot/gradlew.bat",
     [switch] $DeviceTests,
     [switch] $Release,
-    [string] $JourneyPortrait
+    [string] $JourneyPortrait,
+    [string] $JourneyReactionPortrait
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,6 +46,14 @@ try {
         }
         $cast = New-Item -ItemType Directory -Force "$PSScriptRoot/app/build/localCastAssets/cast/recall"
         Copy-Item -LiteralPath $portrait.FullName -Destination (Join-Path $cast.FullName 'journey.full.webp')
+    }
+    if ($JourneyReactionPortrait) {
+        $reaction = Get-Item -LiteralPath $JourneyReactionPortrait
+        if ($reaction.Extension -ne '.webp' -or $reaction.Length -gt 512KB) {
+            throw 'Journey reaction portrait must be a WebP no larger than 512 KiB.'
+        }
+        $cast = New-Item -ItemType Directory -Force "$PSScriptRoot/app/build/localCastAssets/cast/recall"
+        Copy-Item -LiteralPath $reaction.FullName -Destination (Join-Path $cast.FullName 'journey.reaction.webp')
     }
     $tasks = @(':app:testDebugUnitTest', ':app:assembleDebug')
     if ($DeviceTests) {

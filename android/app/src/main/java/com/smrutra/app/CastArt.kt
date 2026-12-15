@@ -96,18 +96,19 @@ private fun CastPortraitForGuide(
 @Composable
 internal fun JourneyRachel(reducedMotion: Boolean, fallbackSize: Int, reacting: Boolean = false) {
     val assets = LocalContext.current.assets
-    val art by produceState<Bitmap?>(null, assets) {
+    val art by produceState<Pair<Bitmap?, Bitmap?>>(null to null, assets) {
         value = withContext(Dispatchers.IO) {
-            CastCache.load(assets, listOf("cast/recall/journey.full.webp"), 1)
+            CastCache.load(assets, listOf("cast/recall/journey.full.webp"), 1) to
+                CastCache.load(assets, listOf("cast/recall/journey.reaction.webp"), 1)
         }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val bitmap = art
+        val bitmap = if (reacting) art.second ?: art.first else art.first
         if (bitmap == null) CastPortrait(guides.first(), Expressions.authored("relationship.teasing"),
             reducedMotion, fallbackSize)
         else {
             val lift by androidx.compose.animation.core.animateFloatAsState(
-                if (reacting && !reducedMotion) 1f else 0f, label = "Rachel response")
+                if (reacting && !reducedMotion && art.second == null) 1f else 0f, label = "Rachel response")
             Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.fillMaxSize().clipToBounds()
                 .graphicsLayer {
                     translationY = -8.dp.toPx() * lift

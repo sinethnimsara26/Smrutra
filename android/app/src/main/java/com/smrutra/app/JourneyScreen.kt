@@ -194,7 +194,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                 }
                 Box(Modifier.align(Alignment.CenterStart)
                     .width(portraitSize.dp).height(portraitHeight)
-                    .clickable(onClickLabel = "Return to today", role = Role.Button) {
+                    .clickable(interactionSource = null, indication = null, onClickLabel = "Return to today", role = Role.Button) {
                         selectedId = null
                         scope.launch {
                             if (reduced) list.scrollToItem(target) else list.animateScrollToItem(target)
@@ -301,67 +301,68 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                     }, fontSize = with(LocalDensity.current) { 39.dp.toSp() }, color = JourneyGlyphBackground,
                         fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
                 }
-            }
-            Text(title, fontWeight = FontWeight.ExtraBold, color = JourneyGlyphForeground,
-                textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-            Text("$resolved / $total", color = color, style = MaterialTheme.typography.labelLarge)
-        }
-        if (expanded) {
-            val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
-            val position = remember(margin) { JourneyPopupPosition(margin) }
-            Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
-                val panel = color.copy(red = color.red * .29f, green = color.green * .31f, blue = color.blue * .34f)
-                Box(Modifier.drawBehind {
-                    val anchor = position.pointer ?: return@drawBehind
-                    val inset = 24.dp.toPx().coerceAtMost(size.width / 2)
-                    val x = anchor.x.toFloat().coerceIn(inset, size.width - inset)
-                    val base = 10.dp.toPx()
-                    val tipY = if (anchor.pointsUp) 0f else size.height
-                    val baseY = if (anchor.pointsUp) base + 1f else size.height - base - 1f
-                    drawPath(Path().apply {
-                        moveTo(x, tipY)
-                        lineTo(x - base, baseY)
-                        lineTo(x + base, baseY)
-                        close()
-                    }, panel)
-                }.padding(vertical = 10.dp)) {
-                    Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp),
-                        shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .6f)),
-                        color = panel, shadowElevation = 8.dp) {
-                        Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                            Text(when {
-                                contextual -> "Use the word in an authored example or dialogue."
-                                rating -> "Recall the meaning, then rate how easily it came to mind."
-                                recognition -> "Choose the meaning that matches the word."
-                                else -> "Recall the word from its meaning."
-                            })
-                            Text(if (node.plan.activity.startsWith("Extra")) "$resolved of $total resolved"
-                                else "$resolved of $total resolved · ${node.completedThatDay} on this day")
-                            if (!dateAvailable) Text("This activity is dated after today.")
-                            if (node.completedThatDay < resolved && !node.plan.activity.startsWith("Extra")) {
-                                Text("${resolved - node.completedThatDay} completed on a later day")
-                            }
-                            if (finished && (recognition || contextual)) {
-                                Text("${node.slots.count { it.recognized == true }} correct")
-                            }
-                            Button(onClick = if (finished) review ?: dismiss else start,
-                                enabled = dateAvailable || finished && review == null,
-                                colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = JourneyActionText),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                                Text(if (finished) { if (review == null) "Close" else "Review" }
-                                    else if (resolved == 0) "Start" else "Continue")
-                            }
-                            if (finished && extra != null) {
-                                OutlinedButton(onClick = extra, enabled = dateAvailable,
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, color),
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Extra work") }
+                if (expanded) {
+                    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
+                    val position = remember(margin) { JourneyPopupPosition(margin) }
+                    Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
+                        val panel = color.copy(red = color.red * .29f, green = color.green * .31f, blue = color.blue * .34f)
+                        Box(Modifier.drawBehind {
+                            val anchor = position.pointer ?: return@drawBehind
+                            val inset = 24.dp.toPx().coerceAtMost(size.width / 2)
+                            val x = anchor.x.toFloat().coerceIn(inset, size.width - inset)
+                            val base = 10.dp.toPx()
+                            val tipY = if (anchor.pointsUp) 0f else size.height
+                            val baseY = if (anchor.pointsUp) base + 1f else size.height - base - 1f
+                            drawPath(Path().apply {
+                                moveTo(x, tipY)
+                                lineTo(x - base, baseY)
+                                lineTo(x + base, baseY)
+                                close()
+                            }, panel)
+                        }.padding(vertical = 10.dp)) {
+                            Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp),
+                                shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .6f)),
+                                color = panel, shadowElevation = 8.dp) {
+                                Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                                    Text(when {
+                                        contextual -> "Use the word in an authored example or dialogue."
+                                        rating -> "Recall the meaning, then rate how easily it came to mind."
+                                        recognition -> "Choose the meaning that matches the word."
+                                        else -> "Recall the word from its meaning."
+                                    })
+                                    Text(if (node.plan.activity.startsWith("Extra")) "$resolved of $total resolved"
+                                        else "$resolved of $total resolved · ${node.completedThatDay} on this day")
+                                    if (!dateAvailable) Text("This activity is dated after today.")
+                                    if (node.completedThatDay < resolved && !node.plan.activity.startsWith("Extra")) {
+                                        Text("${resolved - node.completedThatDay} completed on a later day")
+                                    }
+                                    if (finished && (recognition || contextual)) {
+                                        Text("${node.slots.count { it.recognized == true }} correct")
+                                    }
+                                    Button(onClick = if (finished) review ?: dismiss else start,
+                                        enabled = dateAvailable || finished && review == null,
+                                        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = JourneyActionText),
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                        Text(if (finished) { if (review == null) "Close" else "Review" }
+                                            else if (resolved == 0) "Start" else "Continue")
+                                    }
+                                    if (finished && extra != null) {
+                                        OutlinedButton(onClick = extra, enabled = dateAvailable,
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, color),
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Extra work") }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
+            Text(title, fontWeight = FontWeight.ExtraBold, color = JourneyGlyphForeground,
+                textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+            Text("$resolved / $total", color = color, style = MaterialTheme.typography.labelLarge)
         }
+
     }
 }
 
