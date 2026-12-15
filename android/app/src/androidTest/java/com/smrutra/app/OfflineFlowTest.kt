@@ -62,6 +62,7 @@ class OfflineFlowTest {
                 assertContextDraft(first)
                 return@withContext
             }
+            first.chooseCourse(journeyCourses.first())
             first.refreshRecallPath(journeyCourses.first(), first.now)
             val plan = first.recallPath.first { it.plan.activity == "Context" && it.resolved == 0 }
             first.startJourney(plan)

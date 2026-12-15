@@ -125,7 +125,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
         Box(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center) {
             IconButton(onClick = { menu = true }, modifier = Modifier.align(Alignment.CenterStart)
-                .size(48.dp).semantics { contentDescription = "Menu" }) {
+                .size(56.dp).semantics { contentDescription = "Menu" }) {
                 Canvas(Modifier.size(26.dp)) {
                     val inset = 3.dp.toPx()
                     listOf(.24f, .5f, .76f).forEach { line ->
