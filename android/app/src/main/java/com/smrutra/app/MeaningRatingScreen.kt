@@ -70,7 +70,7 @@ internal fun MeaningRatingScreen(app: AppController) {
         if (recognition) {
             val library = app.library
             val choices = remember(library, item) {
-                RecognitionBank(library?.items.orEmpty().filter { app.course.includes(it.language) }).choices(item)
+                slot.recognitionChoices ?: RecognitionBank(library?.items.orEmpty().filter { app.course.includes(it.language) }).choices(item)
             }
             if (slot.recognized != null) {
                 DeckSurface(if (slot.recognized) 1 else 2) {

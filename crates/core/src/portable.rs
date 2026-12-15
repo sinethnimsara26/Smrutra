@@ -251,6 +251,8 @@ pub struct BackupJourneySlot {
     pub self_rating: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recognized: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recognition_choices: Option<Vec<String>>,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -491,6 +493,9 @@ impl Backup {
                     {
                         return Err("invalid journey occurrence".into());
                     }
+                    if !recognition && slot.recognition_choices.is_some() {
+                        return Err("meaning choices on a different activity".into());
+                    }
                     if rating {
                         if slot.recognized.is_some()
                             || slot.generation.is_some()
@@ -512,7 +517,11 @@ impl Backup {
                         continue;
                     }
                     if recognition {
-                        if slot.generation.is_some()
+                        if slot.recognition_choices.as_ref().is_some_and(|choices| {
+                            choices.len() != 3
+                                || choices.iter().any(|choice| choice.trim().is_empty())
+                                || choices.iter().collect::<HashSet<_>>().len() != 3
+                        }) || slot.generation.is_some()
                             || slot.completion_event_id.is_some()
                             || slot.self_rating.is_some()
                             || !match (slot.recognized, slot.completion_day) {

@@ -161,11 +161,16 @@ internal interface SmrutraDao {
 
 @Database(entities = [Catalog::class, Item::class, Memory::class, Event::class, Settings::class,
     Deck::class, DeckMembership::class, JourneyPlan::class, JourneySlot::class, JourneyCheckpoint::class],
-    version = 6, exportSchema = true)
+    version = 7, exportSchema = true)
 internal abstract class SmrutraDb : RoomDatabase() {
     abstract fun dao(): SmrutraDao
 
     companion object {
+        val RECOGNITION_CHOICES_MIGRATION = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE JourneySlot ADD COLUMN recognitionChoicesJson TEXT")
+            }
+        }
         val RECOGNITION_MIGRATION = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE JourneySlot ADD COLUMN recognized INTEGER")
@@ -212,7 +217,7 @@ internal abstract class SmrutraDb : RoomDatabase() {
         @Volatile private var instance: SmrutraDb? = null
         fun get(context: Context): SmrutraDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, SmrutraDb::class.java, "smrutra.db")
-                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION, CHECKPOINT_MIGRATION, RATING_MIGRATION, RECOGNITION_MIGRATION)
+                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION, CHECKPOINT_MIGRATION, RATING_MIGRATION, RECOGNITION_MIGRATION, RECOGNITION_CHOICES_MIGRATION)
                 .build().also { instance = it }
         }
     }
@@ -319,13 +324,19 @@ internal class Store(private val db: SmrutraDb) {
         val bank = if (activity == JourneyActivity.Recognition) RecognitionBank(pool) else null
         val items = pool.filter { recent[it.id] != day }
             .sortedWith(compareBy<Item> { recent[it.id] ?: Long.MIN_VALUE }.thenBy(Item::id))
-            .asSequence().filter { bank == null || bank.choices(it) != null }
+            .asSequence().mapNotNull { item ->
+                val choices = bank?.choices(item)
+                if (bank == null || choices != null) item to choices else null
+            }
             .take(snapshot.settings.dailyGoal)
             .toList()
         if (items.isEmpty()) return
         val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, mode, items.size)
         dao.addJourneyPlan(plan)
-        dao.addJourneySlots(items.mapIndexed { index, item -> JourneySlot(plan.id, index, item.id, item.revision, null) })
+        dao.addJourneySlots(items.mapIndexed { index, (item, choices) ->
+            JourneySlot(plan.id, index, item.id, item.revision, null,
+                recognitionChoicesJson = choices?.let { JSONArray(it).toString() })
+        })
     }
 
     suspend fun rateMeaning(planId: String, ordinal: Int, rating: String, day: Long) = db.withTransaction {
@@ -343,7 +354,8 @@ internal class Store(private val db: SmrutraDb) {
         check(plan.activity == JourneyActivity.Recognition.name && plan.day <= day)
         val pool = dao.items().filter { journeyCourses.first().includes(it.language) }
         val target = pool.single { it.id == slot.itemId && it.revision == slot.itemRevision }
-        check(selected in RecognitionBank(pool).choices(target).orEmpty()) { "The answer choices have changed." }
+        val choices = slot.recognitionChoices ?: RecognitionBank(pool).choices(target).orEmpty()
+        check(selected in choices && target.meaning in choices) { "The answer choices have changed." }
         val correct = selected == target.meaning
         check(dao.recognizeSlot(planId, ordinal, correct, day) == 1) { "This answer was already checked." }
         correct

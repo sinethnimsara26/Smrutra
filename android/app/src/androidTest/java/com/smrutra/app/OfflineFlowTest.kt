@@ -125,7 +125,7 @@ class OfflineFlowTest {
             old.execSQL("INSERT INTO Memory VALUES ('first', 99, '{}')")
         }
         val db = Room.databaseBuilder(context, SmrutraDb::class.java, name)
-            .addMigrations(SmrutraDb.DECK_MIGRATION, SmrutraDb.JOURNEY_MIGRATION, SmrutraDb.CHECKPOINT_MIGRATION, SmrutraDb.RATING_MIGRATION, SmrutraDb.RECOGNITION_MIGRATION).build()
+            .addMigrations(SmrutraDb.DECK_MIGRATION, SmrutraDb.JOURNEY_MIGRATION, SmrutraDb.CHECKPOINT_MIGRATION, SmrutraDb.RATING_MIGRATION, SmrutraDb.RECOGNITION_MIGRATION, SmrutraDb.RECOGNITION_CHOICES_MIGRATION).build()
         try {
             val library = Store(db).library()
             assertEquals(listOf("English", "Hindi"), library.decks.map(Deck::name))

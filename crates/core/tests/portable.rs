@@ -218,6 +218,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         activity: "Recall".into(),
         slots: vec![BackupJourneySlot {
             recognized: None,
+            recognition_choices: None,
             self_rating: None,
             item_id: completion["item_id"].as_str().unwrap().into(),
             item_revision: completion["revision"].as_u64().unwrap() as u32,
@@ -230,6 +231,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     let extra_source = &backup.journey.as_ref().unwrap()[0].slots[0];
     let extra_slot = BackupJourneySlot {
         recognized: None,
+        recognition_choices: None,
         self_rating: None,
         item_id: extra_source.item_id.clone(),
         item_revision: extra_source.item_revision,
@@ -286,6 +288,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         activity: format!("ReplayRecall/{ID}/0"),
         slots: vec![BackupJourneySlot {
             recognized: None,
+            recognition_choices: None,
             self_rating: None,
             item_id: completion["item_id"].as_str().unwrap().into(),
             item_revision: completion["revision"].as_u64().unwrap() as u32,
@@ -309,6 +312,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         activity: "MeaningRating".into(),
         slots: vec![BackupJourneySlot {
             recognized: None,
+            recognition_choices: None,
             self_rating: Some("Hard".into()),
             item_id: completion["item_id"].as_str().unwrap().into(),
             item_revision: completion["revision"].as_u64().unwrap() as u32,
@@ -321,6 +325,20 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     assert_eq!(rated.events, backup.events);
     backup.journey.as_mut().unwrap().last_mut().unwrap().slots[0].self_rating =
         Some("Perfect".into());
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    let recognition = backup.journey.as_mut().unwrap().last_mut().unwrap();
+    recognition.activity = "Recognition".into();
+    recognition.slots[0].self_rating = None;
+    recognition.slots[0].recognized = Some(true);
+    let ordered_choices = vec!["third".into(), "first".into(), "second".into()];
+    recognition.slots[0].recognition_choices = Some(ordered_choices.clone());
+    let restored = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
+    assert_eq!(
+        restored.journey.unwrap().last().unwrap().slots[0].recognition_choices,
+        Some(ordered_choices)
+    );
+    backup.journey.as_mut().unwrap().last_mut().unwrap().slots[0].recognition_choices =
+        Some(vec!["same".into(), "same".into(), "distinct".into()]);
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
     backup.journey.as_mut().unwrap().pop();
     let slot = &mut backup.journey.as_mut().unwrap()[0].slots[0];

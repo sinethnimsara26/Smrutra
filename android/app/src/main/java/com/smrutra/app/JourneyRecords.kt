@@ -32,7 +32,12 @@ internal data class JourneySlot(
     val completionDay: Long? = null,
     val selfRating: String? = null,
     val recognized: Boolean? = null,
+    val recognitionChoicesJson: String? = null,
 ) {
+    val recognitionChoices get() = recognitionChoicesJson?.let { json ->
+        val choices = JSONArray(json)
+        List(choices.length(), choices::getString)
+    }
     val occurrence get() = RecallOccurrence(itemId, generation)
     val resolved get() = completionEventId != null || selfRating != null || recognized != null
 }
@@ -70,6 +75,7 @@ internal data class PlannedJourney(
                 .put("completion_day", it.completionDay ?: JSONObject.NULL)
                 .put("self_rating", it.selfRating ?: JSONObject.NULL)
                 .put("recognized", it.recognized ?: JSONObject.NULL)
+                .put("recognition_choices", it.recognitionChoicesJson?.let(::JSONArray) ?: JSONObject.NULL)
         }))
 }
 
@@ -81,7 +87,8 @@ internal fun journeyFromBackup(json: JSONObject): PlannedJourney {
             if (slot.isNull("completion_event_id")) null else slot.getString("completion_event_id"),
             if (slot.isNull("completion_day")) null else slot.getLong("completion_day"),
             if (slot.isNull("self_rating")) null else slot.getString("self_rating"),
-            if (slot.isNull("recognized")) null else slot.getBoolean("recognized"))
+            if (slot.isNull("recognized")) null else slot.getBoolean("recognized"),
+            slot.optJSONArray("recognition_choices")?.toString())
     }
     val checkpoint = json.optJSONObject("checkpoint")?.let {
         JourneyCheckpoint(id, it.getInt("ordinal"), it.getString("event_id"), it.getString("answer"),
