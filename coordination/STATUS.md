@@ -48,3 +48,5 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 2026-12-15 — Codex claimed SM-JOURNEY-02 on work/014-continuous-journey and PR #10. SM-JOURNEY-01 acceptance remains unfinished and is included in this assignment.
 
 2026-12-15 — SM-JOURNEY-02 bd3ad6a7b03ac84359ebd4a2ef92a2a8d23188a0. Verified corrective pose and clean 16-test device regression; both assignments remain open for remaining acceptance. Signed candidate staged, prior installed build retained.
+
+2026-12-15 — U030 0.5.0-dev (8) development candidate installed in place, matched and launched from 40b230d. Both assignments remain open for acceptance.
