@@ -4,6 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,6 +83,14 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var highlightedId by remember { mutableStateOf<String?>(null) }
     var highlightRequest by remember { mutableIntStateOf(0) }
+    var mascotReacting by remember { mutableStateOf(false) }
+    LaunchedEffect(highlightRequest) {
+        if (highlightRequest > 0) {
+            mascotReacting = true
+            delay(620)
+            mascotReacting = false
+        }
+    }
     LaunchedEffect(highlightRequest) {
         if (highlightRequest != 0) {
             delay(900)
@@ -153,8 +165,8 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
         } else {
             BoxWithConstraints(Modifier.weight(1f)) {
                 val fontScale = LocalDensity.current.fontScale
-                val portraitSize = (maxWidth.value * if (fontScale >= 1.5f) .31f else .42f)
-                    .coerceIn(94f, 174f).toInt()
+                val portraitSize = (maxWidth.value * if (fontScale >= 1.5f) .27f else .35f)
+                    .coerceIn(84f, 154f).toInt()
                 val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .78f)
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = portraitSize.dp + 4.dp, end = 14.dp, bottom = 36.dp),
@@ -190,7 +202,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                             highlightRequest++
                         }
                     }) {
-                    JourneyRachel(reduced, portraitSize)
+                    JourneyRachel(reduced, portraitSize, mascotReacting)
                 }
             }
         }
@@ -249,20 +261,35 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
         }
         val halo = animateFloatAsState(if (highlighted) 1f else 0f,
             tween(if (reducedMotion) 0 else 220), label = "Highlighted activity")
-        Column(Modifier.widthIn(min = 110.dp, max = 168.dp)
-            .clickable(role = Role.Button, onClick = open)
+        val interaction = remember { MutableInteractionSource() }
+        val pressed by interaction.collectIsPressedAsState()
+        val depth = animateFloatAsState(if (pressed || expanded) 5f else 0f,
+            tween(if (reducedMotion) 0 else 120), label = "Activity press")
+        val progress = animateFloatAsState(resolved.toFloat() / total,
+            tween(if (reducedMotion) 0 else 320), label = "Activity progress")
+        Column(Modifier.widthIn(min = 116.dp, max = 168.dp)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = open)
             .padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.size(width = 106.dp, height = 94.dp).drawBehind {
-                val alpha = halo.value
-                if (alpha > 0f) drawOval(color, alpha = alpha,
-                    style = Stroke(width = 2.dp.toPx()))
+            Box(Modifier.size(108.dp).drawBehind {
+                val stroke = 5.dp.toPx()
+                val inset = stroke / 2
+                val arcSize = Size(size.width - stroke, size.height - stroke)
+                val topLeft = Offset(inset, inset)
+                val ring = Stroke(stroke, cap = StrokeCap.Round)
+                drawArc(color.copy(alpha = .25f), -90f, 360f, false, topLeft, arcSize, style = ring)
+                if (progress.value > 0f) {
+                    drawArc(color, -90f, progress.value * 360f, false, topLeft, arcSize, style = ring)
+                }
+                if (halo.value > 0f) drawCircle(color, radius = size.minDimension / 2 + 3.dp.toPx(),
+                    alpha = halo.value, style = Stroke(2.dp.toPx()))
             }) {
                 val shape = RoundedCornerShape(50)
-                Box(Modifier.align(Alignment.BottomCenter).size(width = 98.dp, height = 81.dp)
+                Box(Modifier.align(Alignment.Center).offset(y = 5.dp).size(width = 88.dp, height = 80.dp)
                     .shadow(7.dp, shape).background(shadow, shape))
-                Box(Modifier.align(Alignment.TopCenter).size(width = 98.dp, height = 81.dp)
+                Box(Modifier.align(Alignment.Center).offset(y = (-3).dp).size(width = 88.dp, height = 80.dp)
+                    .graphicsLayer { translationY = depth.value.dp.toPx() }
                     .background(Brush.verticalGradient(listOf(color, journeyFaceShade(color))), shape)
                     .border(1.dp, Color.White.copy(alpha = .35f), shape), contentAlignment = Alignment.Center) {
                     Text(when {
@@ -274,10 +301,6 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                     }, fontSize = with(LocalDensity.current) { 39.dp.toSp() }, color = JourneyGlyphBackground,
                         fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
                 }
-            }
-            if (resolved in 1 until total) {
-                LinearProgressIndicator(progress = { resolved.toFloat() / total },
-                    modifier = Modifier.width(78.dp), color = color, trackColor = JourneyPopupBackground)
             }
             Text(title, fontWeight = FontWeight.ExtraBold, color = JourneyGlyphForeground,
                 textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
@@ -302,7 +325,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                         close()
                     }, panel)
                 }.padding(vertical = 10.dp)) {
-                    Surface(Modifier.widthIn(min = 244.dp, max = 294.dp),
+                    Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp),
                         shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .6f)),
                         color = panel, shadowElevation = 8.dp) {
                         Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -367,8 +390,8 @@ internal fun ExtraRecallScreen(app: AppController) {
         if (current < 0) Text("No more questions are ready.", Modifier.padding(vertical = 12.dp))
         BoxWithConstraints(Modifier.weight(1f)) {
             val fontScale = LocalDensity.current.fontScale
-            val portraitSize = (maxWidth.value * if (fontScale >= 1.5f) .31f else .42f)
-                .coerceIn(94f, 174f).toInt()
+            val portraitSize = (maxWidth.value * if (fontScale >= 1.5f) .27f else .35f)
+                .coerceIn(84f, 154f).toInt()
             val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .78f)
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = portraitSize.dp + 4.dp, top = 18.dp, bottom = 32.dp),

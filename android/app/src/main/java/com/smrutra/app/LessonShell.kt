@@ -44,7 +44,7 @@ internal fun LessonShell(
                 Text("×", style = MaterialTheme.typography.headlineSmall)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth().height(16.dp), strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
                 Text("$completed of $total completed", style = MaterialTheme.typography.labelMedium)
             }
         }
