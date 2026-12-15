@@ -29,6 +29,9 @@ internal fun MeaningRatingScreen(app: AppController) {
         mutableStateOf(draft?.answer?.takeIf(String::isNotEmpty))
     }
     val slot = plan.slots.getOrNull(ordinal)
+    SideEffect {
+        if (slot != null) app.persistAuxiliaryDraft(slot, selection.orEmpty(), 0, revealed)
+    }
     val close = { app.closeMeaning(slot, revealed, selection) }
     BackHandler { close() }
     val continueLesson = {

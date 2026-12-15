@@ -393,6 +393,11 @@ internal class Store(private val db: SmrutraDb) {
     suspend fun recallSlot(planId: String, itemId: String): JourneySlot? =
         dao.journeySlots(planId).singleOrNull { it.itemId == itemId }
 
+    suspend fun journeySnapshot(id: String): PlannedJourney? = db.withTransaction {
+        val plan = dao.journeyPlanById(id) ?: return@withTransaction null
+        PlannedJourney(plan, dao.journeySlots(id), dao.journeyCheckpoint(id))
+    }
+
     suspend fun journeyPlan(id: String): JourneyPlan? = dao.journeyPlanById(id)
     suspend fun journeyCheckpoint(id: String): JourneyCheckpoint? = dao.journeyCheckpoint(id)
 

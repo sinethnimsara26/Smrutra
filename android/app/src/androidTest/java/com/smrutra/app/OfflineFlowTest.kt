@@ -5,7 +5,10 @@ import android.content.pm.PackageManager
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,6 +16,31 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFlowTest {
+    @Test fun auxiliaryLessonRestoresIntoFreshController() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val application = context.applicationContext as android.app.Application
+        val store = Store(SmrutraDb.get(context))
+        val pack = context.assets.open("learning-demo.smrpack").use { it.readBytes() }
+        store.applyImport(store.previewImport(pack))
+        val saved = SavedStateHandle()
+        withContext(Dispatchers.Main) {
+            val first = AppController(application, saved)
+            first.openLibrary()
+            first.refreshRecallPath(journeyCourses.first(), first.now)
+            val plan = first.recallPath.first { it.plan.activity == "Context" && it.resolved == 0 }
+            first.startJourney(plan)
+            first.nextAuxiliaryTurn(skip = true)
+            first.editAuxiliary("partial draft")
+            val draft = checkNotNull(saved.get<String>("journeyLesson"))
+            val restored = AppController(application, SavedStateHandle(mapOf("journeyLesson" to draft)))
+            restored.openLibrary()
+            assertEquals(Page.Auxiliary, restored.page)
+            assertEquals(plan.plan.id, restored.auxiliary?.journeySlot?.planId)
+            assertEquals("partial draft", restored.auxiliary?.draft)
+            assertEquals(first.auxiliary?.turn, restored.auxiliary?.turn)
+        }
+    }
+
     @Test fun authoredContextCompletesWithoutARecallEvent() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()

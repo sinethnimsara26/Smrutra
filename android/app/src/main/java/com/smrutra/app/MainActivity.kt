@@ -164,6 +164,7 @@ internal class AppController(
         val plan = meaningPlan ?: return@run
         withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(plan.plan.id) }
         meaningPlan = plan.copy(checkpoint = null)
+        if (plan.slots.all { it.resolved }) saved.remove<String>("journeyLesson")
         onSaved()
     }
 
@@ -177,6 +178,7 @@ internal class AppController(
                 withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(checkpoint) }
                 recallPath = recallPath.map { if (it.plan.id == plan.plan.id) plan.copy(checkpoint = checkpoint) else it }
             }
+            saved.remove<String>("journeyLesson")
             page = if (plan.plan.activity.startsWith("Extra")) Page.Extra else Page.Today
         }
     }
@@ -212,9 +214,39 @@ internal class AppController(
         if (course == selected) recallPath = plans
     }
 
-    fun startJourney(plan: PlannedJourney) {
+    private var auxiliaryExtraOriginId: String? = null
+
+    fun persistAuxiliaryDraft(slot: JourneySlot, answer: String, position: Int, revealed: Boolean) {
+        saved["journeyLesson"] = JSONObject()
+            .put("plan", slot.planId).put("ordinal", slot.ordinal).put("answer", answer)
+            .put("position", position).put("revealed", revealed)
+            .put("origin", auxiliaryExtraOriginId)
+            .toString()
+    }
+
+    private suspend fun restoreAuxiliaryLesson(): Boolean {
+        val raw = saved.get<String>("journeyLesson") ?: return false
+        val draft = JSONObject(raw)
+        val plan = withContext(Dispatchers.IO) { store.journeySnapshot(draft.getString("plan")) } ?: return false
+        val ordinal = draft.optInt("ordinal", -1)
+        val checkpoint = plan.slots.getOrNull(ordinal)?.let { slot ->
+            JourneyCheckpoint(plan.plan.id, slot.ordinal, java.util.UUID.randomUUID().toString(),
+                draft.optString("answer"), draft.optInt("position").toString(), 0,
+                draft.optBoolean("revealed"), false)
+        }
+        val origin = draft.optString("origin")
+        if (origin.isNotBlank()) {
+            extraOrigin = withContext(Dispatchers.IO) { store.journeyPlan(origin) }
+        }
+        startJourney(plan.copy(checkpoint = checkpoint), restoring = true)
+        return page == Page.Auxiliary || page == Page.Rating
+    }
+
+    fun startJourney(plan: PlannedJourney, restoring: Boolean = false) {
+        if (busy) return
+        auxiliaryExtraOriginId = extraOrigin?.id?.takeIf { plan.plan.activity.startsWith("Extra") }
         if (plan.plan.mode == JourneyActivity.Context.name) {
-            val slot = plan.slots.singleOrNull()?.takeUnless(JourneySlot::resolved) ?: return
+            val slot = plan.slots.singleOrNull()?.takeUnless { it.resolved && !restoring } ?: return
             val snapshot = library ?: return
             val item = snapshot.items.firstOrNull { it.id == slot.itemId && it.revision == slot.itemRevision }
             val content = item?.let(snapshot::contextExercise)
@@ -222,17 +254,23 @@ internal class AppController(
                 notice("The planned exercise has changed.")
                 return
             }
-            if (busy) return
             val checkpoint = plan.checkpoint
             auxiliary = AuxiliarySession(item, content.first, content.second,
                 turn = checkpoint?.missing?.toIntOrNull() ?: 0,
-                draft = checkpoint?.answer.orEmpty(), journeySlot = slot)
+                draft = checkpoint?.answer.orEmpty(), correct = slot.recognized, journeySlot = slot)
+            if (!restoring) persistAuxiliaryDraft(slot, auxiliary?.draft.orEmpty(), auxiliary?.turn ?: 0, false)
             page = Page.Auxiliary
             return
         }
         if (plan.plan.mode == JourneyActivity.MeaningRating.name ||
             plan.plan.mode == JourneyActivity.Recognition.name) {
             meaningPlan = plan
+            if (!restoring) {
+                val slot = plan.checkpoint?.let { plan.slots.getOrNull(it.ordinal) }
+                    ?: plan.slots.firstOrNull { !it.resolved }
+                if (slot != null) persistAuxiliaryDraft(slot, plan.checkpoint?.answer.orEmpty(), 0,
+                    plan.checkpoint?.fullAnswer == true)
+            }
             navigate(Page.Rating)
             return
         }
@@ -321,6 +359,14 @@ internal class AppController(
             notice(error.message ?: "The library couldn't open.")
             return
         }
+        try {
+            if (restoreAuxiliaryLesson()) return
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            notice("The open lesson could not be restored.")
+        }
+        saved.remove<String>("journeyLesson")
         val draft = saved.get<String>("studyDraft") ?: return
         try {
             val data = JSONObject(draft)
@@ -538,6 +584,7 @@ internal class AppController(
                     session.draft, session.turn.toString(), 0, false, false)
                 withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(draft) }
             } else withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(slot.planId) }
+            saved.remove<String>("journeyLesson")
             auxiliary = null
             page = if (withContext(Dispatchers.IO) { store.journeyPlan(slot.planId) }
                     ?.activity?.startsWith("Extra") == true) Page.Extra else Page.Today
@@ -547,12 +594,17 @@ internal class AppController(
     fun nextAuxiliaryTurn(skip: Boolean) {
         val current = auxiliary ?: return
         val count = current.turns?.length() ?: 0
-        auxiliary = current.copy(turn = if (skip) count else minOf(count, current.turn + 1))
+        val turn = if (skip) count else minOf(count, current.turn + 1)
+        auxiliary = current.copy(turn = turn)
+        current.journeySlot?.let { persistAuxiliaryDraft(it, current.draft, turn, false) }
     }
 
     fun editAuxiliary(answer: String) {
         val current = auxiliary ?: return
-        if (!busy && current.correct == null && answer.length <= 512) auxiliary = current.copy(draft = answer)
+        if (!busy && current.correct == null && answer.length <= 512) {
+            auxiliary = current.copy(draft = answer)
+            current.journeySlot?.let { persistAuxiliaryDraft(it, answer, current.turn, false) }
+        }
     }
 
     fun checkAuxiliary() = run {
