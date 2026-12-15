@@ -52,7 +52,7 @@ internal fun ComponentActivity.enableSmrutraEdgeToEdge() {
     enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
 }
 
-internal enum class Page { Today, Courses, Library, Progress, Settings, Extra, Study, Summary, Auxiliary }
+internal enum class Page { Today, Courses, Library, Progress, Settings, Extra, Study, Summary, Auxiliary, Rating }
 
 internal data class Card(
     val item: Item,
@@ -153,6 +153,17 @@ internal class AppController(
 
     fun leaveSummary() { page = studyOrigin }
     private var sessionPlanId: String? = null
+    var meaningPlan by mutableStateOf<PlannedJourney?>(null)
+        private set
+
+    fun rateMeaning(slot: JourneySlot, rating: String) = run {
+        val plan = meaningPlan ?: return@run
+        val day = localDay(Instant.now().epochSecond)
+        withContext(Dispatchers.IO) { store.rateMeaning(plan.plan.id, slot.ordinal, rating, day) }
+        meaningPlan = plan.copy(slots = plan.slots.map {
+            if (it.ordinal == slot.ordinal) it.copy(completionDay = day, selfRating = rating) else it
+        })
+    }
 
     fun chooseCourse(selected: JourneyCourse) {
         if (course != selected) recallPath = emptyList()
@@ -167,6 +178,11 @@ internal class AppController(
     }
 
     fun startJourney(plan: PlannedJourney) {
+        if (plan.plan.activity == JourneyActivity.MeaningRating.name) {
+            meaningPlan = plan
+            navigate(Page.Rating)
+            return
+        }
         val snapshot = library ?: return
         val eligible = snapshot.recallCandidates(course).filter { it.availableAt <= now }
             .mapTo(mutableSetOf(), RecallCandidate::occurrence)

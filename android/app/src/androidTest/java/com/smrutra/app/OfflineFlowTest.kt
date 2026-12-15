@@ -13,6 +13,29 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFlowTest {
+    @Test fun meaningRatingSurvivesBackupWithoutPrimaryReview() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
+        try {
+            val store = Store(db)
+            val pack = context.assets.open("demo.smrpack").use { it.readBytes() }
+            store.applyImport(store.previewImport(pack))
+            val english = journeyCourses.first()
+            val now = 86_401L
+            val plan = store.recallPath(english, now).single { it.plan.activity == "MeaningRating" }
+            store.rateMeaning(plan.plan.id, 0, "Hard", localDay(now))
+            val backup = store.previewRestore(store.export())
+            store.applyRestore(backup)
+            assertEquals("Hard", store.recallPath(english, now).single {
+                it.plan.id == plan.plan.id
+            }.slots.first().selfRating)
+            assertTrue(store.library().activity.isEmpty())
+            assertTrue(store.library().memories.isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun journeyRecallResolvesCarriedAliasesExactlyOnce() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java).build()
@@ -94,7 +117,7 @@ class OfflineFlowTest {
             old.execSQL("INSERT INTO Memory VALUES ('first', 99, '{}')")
         }
         val db = Room.databaseBuilder(context, SmrutraDb::class.java, name)
-            .addMigrations(SmrutraDb.DECK_MIGRATION, SmrutraDb.JOURNEY_MIGRATION, SmrutraDb.CHECKPOINT_MIGRATION).build()
+            .addMigrations(SmrutraDb.DECK_MIGRATION, SmrutraDb.JOURNEY_MIGRATION, SmrutraDb.CHECKPOINT_MIGRATION, SmrutraDb.RATING_MIGRATION).build()
         try {
             val library = Store(db).library()
             assertEquals(listOf("English", "Hindi"), library.decks.map(Deck::name))

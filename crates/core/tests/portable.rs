@@ -217,6 +217,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         day,
         activity: "Recall".into(),
         slots: vec![BackupJourneySlot {
+            self_rating: None,
             item_id: completion["item_id"].as_str().unwrap().into(),
             item_revision: completion["revision"].as_u64().unwrap() as u32,
             generation: None,
@@ -227,6 +228,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     let extra_id = uuid::Uuid::from_u128(2);
     let extra_source = &backup.journey.as_ref().unwrap()[0].slots[0];
     let extra_slot = BackupJourneySlot {
+        self_rating: None,
         item_id: extra_source.item_id.clone(),
         item_revision: extra_source.item_revision,
         generation: extra_source.completion_event_id.clone(),
@@ -281,6 +283,7 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
         day,
         activity: format!("ReplayRecall/{ID}/0"),
         slots: vec![BackupJourneySlot {
+            self_rating: None,
             item_id: completion["item_id"].as_str().unwrap().into(),
             item_revision: completion["revision"].as_u64().unwrap() as u32,
             generation: None,
@@ -293,6 +296,27 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     let replay_slot = &mut backup.journey.as_mut().unwrap()[2].slots[0];
     replay_slot.completion_event_id = Some(completion["event_id"].as_str().unwrap().into());
     replay_slot.completion_day = Some(day);
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.journey.as_mut().unwrap().pop();
+    backup.journey.as_mut().unwrap().push(BackupJourneyPlan {
+        checkpoint: None,
+        id: uuid::Uuid::from_u128(4),
+        course_id: "en".into(),
+        day,
+        activity: "MeaningRating".into(),
+        slots: vec![BackupJourneySlot {
+            self_rating: Some("Hard".into()),
+            item_id: completion["item_id"].as_str().unwrap().into(),
+            item_revision: completion["revision"].as_u64().unwrap() as u32,
+            generation: None,
+            completion_event_id: None,
+            completion_day: Some(day),
+        }],
+    });
+    let rated = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
+    assert_eq!(rated.events, backup.events);
+    backup.journey.as_mut().unwrap().last_mut().unwrap().slots[0].self_rating =
+        Some("Perfect".into());
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
     backup.journey.as_mut().unwrap().pop();
     let slot = &mut backup.journey.as_mut().unwrap()[0].slots[0];

@@ -46,7 +46,8 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     val today = localDay(app.now)
     val plans = app.recallPath
-    val target = plans.indexOfLast { it.plan.day == today }.coerceAtLeast(0)
+    val target = plans.indexOfFirst { it.plan.day == today && it.resolved < it.plan.plannedTotal }
+        .takeIf { it >= 0 } ?: plans.indexOfLast { it.plan.day == today }.coerceAtLeast(0)
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val reduced = app.library?.settings?.reducedMotion == true
@@ -94,8 +95,10 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                             RecallNode(node, selectedId == node.plan.id,
                                 open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
                                 start = { selectedId = null; app.startJourney(node) },
-                                review = { selectedId = null; app.replayJourney(node) },
-                                extra = { app.openExtra(node) })
+                                review = if (node.plan.activity == JourneyActivity.Recall.name)
+                                    ({ selectedId = null; app.replayJourney(node) }) else null,
+                                extra = if (node.plan.activity == JourneyActivity.Recall.name)
+                                    ({ app.openExtra(node) }) else null)
                         }
                     }
                 }
@@ -132,6 +135,8 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
     val total = node.plan.plannedTotal
     val resolved = node.resolved
     val finished = resolved == total
+    val rating = node.plan.activity == JourneyActivity.MeaningRating.name
+    val title = if (rating) "Rate meaning" else "Recall"
     Box {
         Column(Modifier.widthIn(max = 144.dp).clip(CircleShape)
             .background(Brush.verticalGradient(listOf(Color(0xFF68459C), Color(0xFF2F2254))))
@@ -141,7 +146,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
             horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(progress = { resolved.toFloat() / total },
                 modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-            Text(if (finished) "✓ Recall" else "Recall", fontWeight = FontWeight.Bold)
+            Text(if (finished) "✓ $title" else title, fontWeight = FontWeight.Bold)
             Text("$resolved / $total")
         }
         if (expanded) {
@@ -151,8 +156,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                 Surface(Modifier.widthIn(max = 260.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                     color = Color(0xFF362A55), tonalElevation = 3.dp, shadowElevation = 8.dp) {
                     Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Recall", style = MaterialTheme.typography.titleLarge)
-                        Text("Recall the word from its meaning.")
+                        Text(title, style = MaterialTheme.typography.titleLarge)
+                        Text(if (rating) "Recall the meaning, then rate how easily it came to mind."
+                            else "Recall the word from its meaning.")
                         Text("$resolved of $total resolved · ${node.completedThatDay} on this day")
                         FilledTonalButton(onClick = if (finished) review ?: dismiss else start) {
                             Text(if (finished) { if (review == null) "Close" else "Review" }

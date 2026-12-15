@@ -30,8 +30,10 @@ internal data class JourneySlot(
     val generation: String?,
     val completionEventId: String? = null,
     val completionDay: Long? = null,
+    val selfRating: String? = null,
 ) {
     val occurrence get() = RecallOccurrence(itemId, generation)
+    val resolved get() = completionEventId != null || selfRating != null
 }
 
 @Entity(foreignKeys = [ForeignKey(entity = JourneyPlan::class, parentColumns = ["id"],
@@ -50,7 +52,7 @@ internal data class JourneyCheckpoint(
 internal data class PlannedJourney(
     val plan: JourneyPlan, val slots: List<JourneySlot>, val checkpoint: JourneyCheckpoint? = null,
 ) {
-    val resolved get() = slots.count { it.completionEventId != null }
+    val resolved get() = slots.count(JourneySlot::resolved)
     val completedThatDay get() = slots.count { it.completionDay == plan.day }
 
     fun toBackupJson(): JSONObject = JSONObject()
@@ -65,6 +67,7 @@ internal data class PlannedJourney(
                 .put("generation", it.generation ?: JSONObject.NULL)
                 .put("completion_event_id", it.completionEventId ?: JSONObject.NULL)
                 .put("completion_day", it.completionDay ?: JSONObject.NULL)
+                .put("self_rating", it.selfRating ?: JSONObject.NULL)
         }))
 }
 
@@ -74,7 +77,8 @@ internal fun journeyFromBackup(json: JSONObject): PlannedJourney {
         JourneySlot(id, ordinal, slot.getString("item_id"), slot.getLong("item_revision"),
             if (slot.isNull("generation")) null else slot.getString("generation"),
             if (slot.isNull("completion_event_id")) null else slot.getString("completion_event_id"),
-            if (slot.isNull("completion_day")) null else slot.getLong("completion_day"))
+            if (slot.isNull("completion_day")) null else slot.getLong("completion_day"),
+            if (slot.isNull("self_rating")) null else slot.getString("self_rating"))
     }
     val checkpoint = json.optJSONObject("checkpoint")?.let {
         JourneyCheckpoint(id, it.getInt("ordinal"), it.getString("event_id"), it.getString("answer"),

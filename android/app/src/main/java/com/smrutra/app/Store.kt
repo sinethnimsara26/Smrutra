@@ -129,6 +129,8 @@ internal interface SmrutraDao {
     suspend fun resolveRecallSlots(item: String, revision: Long, generation: String?, event: String, day: Long)
     @Query("UPDATE JourneySlot SET completionEventId = :event, completionDay = :day WHERE planId = :plan AND ordinal = :ordinal AND completionEventId IS NULL")
     suspend fun resolveReplaySlot(plan: String, ordinal: Int, event: String, day: Long): Int
+    @Query("UPDATE JourneySlot SET selfRating = :rating, completionDay = :day WHERE planId = :plan AND ordinal = :ordinal AND selfRating IS NULL")
+    suspend fun rateMeaningSlot(plan: String, ordinal: Int, rating: String, day: Long): Int
     @Query("SELECT * FROM Catalog WHERE `key` = 0") suspend fun catalog(): Catalog?
     @Query("SELECT * FROM Item ORDER BY language, form, id") suspend fun items(): List<Item>
     @Query("SELECT * FROM Deck ORDER BY name COLLATE NOCASE, id") suspend fun decks(): List<Deck>
@@ -157,11 +159,16 @@ internal interface SmrutraDao {
 
 @Database(entities = [Catalog::class, Item::class, Memory::class, Event::class, Settings::class,
     Deck::class, DeckMembership::class, JourneyPlan::class, JourneySlot::class, JourneyCheckpoint::class],
-    version = 4, exportSchema = true)
+    version = 5, exportSchema = true)
 internal abstract class SmrutraDb : RoomDatabase() {
     abstract fun dao(): SmrutraDao
 
     companion object {
+        val RATING_MIGRATION = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE JourneySlot ADD COLUMN selfRating TEXT")
+            }
+        }
         val CHECKPOINT_MIGRATION = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS JourneyCheckpoint (planId TEXT NOT NULL PRIMARY KEY, ordinal INTEGER NOT NULL, eventId TEXT NOT NULL, answer TEXT NOT NULL, missing TEXT NOT NULL, hintLevel INTEGER NOT NULL, fullAnswer INTEGER NOT NULL, checked INTEGER NOT NULL, FOREIGN KEY(planId) REFERENCES JourneyPlan(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
@@ -198,7 +205,7 @@ internal abstract class SmrutraDb : RoomDatabase() {
         @Volatile private var instance: SmrutraDb? = null
         fun get(context: Context): SmrutraDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, SmrutraDb::class.java, "smrutra.db")
-                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION, CHECKPOINT_MIGRATION).build().also { instance = it }
+                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION, CHECKPOINT_MIGRATION, RATING_MIGRATION).build().also { instance = it }
         }
     }
 }
@@ -281,7 +288,35 @@ internal class Store(private val db: SmrutraDb) {
 
     suspend fun recallPath(course: JourneyCourse, now: Long): List<PlannedJourney> = db.withTransaction {
         planDailyRecall(course, now)
-        journeySnapshot().filter { it.plan.courseId == course.id && it.plan.activity == JourneyActivity.Recall.name }
+        if (JourneyActivity.MeaningRating in course.activities) planMeaningRating(course, now)
+        journeySnapshot().filter { it.plan.courseId == course.id &&
+            it.plan.activity in setOf(JourneyActivity.Recall.name, JourneyActivity.MeaningRating.name) }
+    }
+
+    private suspend fun planMeaningRating(course: JourneyCourse, now: Long) {
+        val day = localDay(now)
+        val mode = JourneyActivity.MeaningRating.name
+        if (dao.journeyPlan(course.id, day, mode) != null) return
+        val snapshot = library()
+        val recent = journeySnapshot().filter { it.plan.courseId == course.id && it.plan.activity == mode }
+            .flatMap { plan -> plan.slots.mapNotNull { slot -> slot.completionDay?.let { slot.itemId to it } } }
+            .groupingBy { it.first }.fold(Long.MIN_VALUE) { latest, pair -> maxOf(latest, pair.second) }
+        val items = snapshot.items.filter { course.includes(it.language) && recent[it.id] != day }
+            .sortedWith(compareBy<Item> { recent[it.id] ?: Long.MIN_VALUE }.thenBy(Item::id))
+            .take(snapshot.settings.dailyGoal)
+        if (items.isEmpty()) return
+        val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, mode, items.size)
+        dao.addJourneyPlan(plan)
+        dao.addJourneySlots(items.mapIndexed { index, item -> JourneySlot(plan.id, index, item.id, item.revision, null) })
+    }
+
+    suspend fun rateMeaning(planId: String, ordinal: Int, rating: String, day: Long) = db.withTransaction {
+        require(rating in setOf("Again", "Hard", "Good", "Easy"))
+        val plan = checkNotNull(dao.journeyPlanById(planId))
+        val slot = dao.journeySlots(planId)[ordinal]
+        check(plan.activity == JourneyActivity.MeaningRating.name && plan.day <= day)
+        check(dao.items().any { it.id == slot.itemId && it.revision == slot.itemRevision })
+        check(dao.rateMeaningSlot(planId, ordinal, rating, day) == 1) { "This answer was already rated." }
     }
 
     suspend fun recallSlot(planId: String, itemId: String): JourneySlot? =
