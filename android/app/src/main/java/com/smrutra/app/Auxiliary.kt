@@ -1,10 +1,8 @@
 package com.smrutra.app
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -40,9 +38,8 @@ internal fun AuxiliaryScreen(app: AppController) {
     val turns = session.turns
     val turn = turns?.optJSONObject(session.turn)
     val submit: () -> Unit = { keyboard?.hide(); app.checkAuxiliary() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TextButton(onClick = app::stopAuxiliary, enabled = !app.busy) { Text("Back to library") }
+    LessonShell(if (session.correct == null) 0 else 1, 1, app.library?.settings?.reducedMotion == true,
+        !app.busy, "Back to library", app::stopAuxiliary) {
         Text(if (recall) "Practice recall" else if (cloze) "Fill the blank" else "Compare words", style = MaterialTheme.typography.headlineMedium)
         Text("Extra practice · Your review schedule and XP stay the same.")
         if (turn != null && session.correct == null && turns != null) {
@@ -62,7 +59,7 @@ internal fun AuxiliaryScreen(app: AppController) {
             OutlinedButton(onClick = { app.nextAuxiliaryTurn(true) }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text("Skip scene")
             }
-            return@Column
+            return@LessonShell
         }
         Text(if (recall) session.item.meaning else if (cloze) exercise.getString("before") + "＿＿" + exercise.getString("after")
             else exercise.getString("prompt"), style = MaterialTheme.typography.titleLarge)

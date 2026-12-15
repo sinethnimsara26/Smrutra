@@ -1,8 +1,6 @@
 package com.smrutra.app
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,20 +28,16 @@ internal fun MeaningRatingScreen(app: AppController) {
         "Easy" -> "celebrate"
         else -> "neutral"
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TextButton(onClick = { app.navigate(Page.Today) }, enabled = !app.busy) { Text("Close") }
-        LinearProgressIndicator(progress = { plan.resolved.toFloat() / plan.plan.plannedTotal },
-            modifier = Modifier.fillMaxWidth())
-        Text("${plan.resolved} of ${plan.plan.plannedTotal} rated")
+    LessonShell(plan.resolved, plan.plan.plannedTotal, reduced, !app.busy, "Close lesson",
+        onClose = { app.navigate(Page.Today) }) {
         if (slot == null) {
             Text("Activity complete", style = MaterialTheme.typography.headlineLarge)
             grades.forEach { grade -> Text("$grade · ${plan.slots.count { it.selfRating == grade }}") }
-            return@Column
+            return@LessonShell
         }
         if (item == null) {
             Text("This question has changed since the activity was planned.")
-            return@Column
+            return@LessonShell
         }
         Text("Recall the meaning", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {

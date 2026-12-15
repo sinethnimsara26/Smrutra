@@ -503,110 +503,105 @@ private fun PreferenceSwitch(label: String, checked: Boolean, enabled: Boolean, 
 }
 
 @Composable
-private fun Study(app: AppController) = PaddedPage {
-    val card = app.card ?: return@PaddedPage
+private fun Study(app: AppController) {
+    val card = app.card ?: return
     androidx.compose.runtime.LaunchedEffect(card.eventId) { app.prepareLetterClue(card) }
     val mask = card.letterMask?.takeUnless { card.fullAnswer }
     val keyboard = LocalSoftwareKeyboardController.current
-    TextButton(onClick = { app.leaveStudy() }, enabled = !app.busy, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text("End session")
-    }
-    Heading(if (card.rehearsal) "Practice the word" else if (mask != null) "Fill the letters" else "Recall the word")
-    Secondary("Item ${app.sessionSize - app.queue.size + 1} of ${app.sessionSize} · ${card.item.language}")
     val completed = app.sessionSize - app.queue.size + if (card.saved) 1 else 0
-    val fraction = completed.toFloat() / app.sessionSize.coerceAtLeast(1)
-    val progress = if (app.library?.settings?.reducedMotion == true) fraction else
-        animateFloatAsState(fraction, label = "Session progress").value
-    LinearProgressIndicator(progress = { progress },
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Session progress" })
-    Panel {
-        if (card.item.partOfSpeech.isNotBlank()) Secondary(card.item.partOfSpeech)
-        Text(card.item.meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        if (mask != null && card.feedback == null) {
-            Text(letterPreview(mask, card.missingLetters), style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { contentDescription = letterPreview(mask, card.missingLetters)
-                    .replace(LETTER_SLOT.toString(), " blank ") })
-        } else if (card.hintText.isNotEmpty()) {
-            Text("Clue · " + card.hintText.replace("＿", "＿\u2009"), style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            if (card.feedback == null && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
-                GuideNote(guides[0], Expressions.forFeedback(FeedbackEvent.Hint),
-                    app.library?.settings?.reducedMotion == true, "Use the clue to try the word.")
-            }
-        }
-    }
-    val feedback = card.feedback
-    if (feedback == null) {
-        if (!card.letterClueReady && !card.rehearsal && !card.fullAnswer) return@PaddedPage
-        val submit = {
-            keyboard?.hide()
-            app.checkAnswer()
-        }
-        val answer = if (mask == null) card.answer else card.missingLetters
-        val valid = if (mask == null) answer.isNotBlank() else completeLetterClue(mask, answer) != null
-        OutlinedTextField(answer, { input ->
-            if (mask == null && input.length <= 512) app.card = card.copy(answer = input)
-            if (mask != null && input.length <= mask.count { it == LETTER_SLOT } && input.all { it in '!'..'~' }) {
-                app.card = card.copy(missingLetters = input)
-            }
-        },
-            Modifier.fillMaxWidth(), label = { Text(if (mask == null) "Full answer" else "Missing letters") },
-            supportingText = if (mask != null) ({ Text("Type the blanks from left to right.") }) else null,
-            singleLine = true, enabled = !app.busy,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
-            keyboardActions = KeyboardActions(onDone = { if (valid && !app.busy) submit() }))
-        Action("Check answer", valid && !app.busy, submit)
-        if (mask != null) {
-            if (card.nextLetterMask != null) Alternative("Show one more letter", !app.busy) { app.revealExtraLetter() }
-            Alternative("Type full answer", !app.busy) { app.useFullAnswer() }
-        }
-        else if (card.hintLevel < 2) Alternative(if (card.hintLevel == 0) "Show word length" else "Show letter clues", !app.busy) { app.hint() }
-        Alternative("Reveal answer", !app.busy) { keyboard?.hide(); app.checkAnswer(true) }
-    } else {
-        val correct = feedback.getBoolean("correct") && !card.revealed
-        val tone = if (!correct) MaterialTheme.colorScheme.error else if (card.hintLevel > 0) IdentityAmber else IdentitySuccess
-        var settled by remember { mutableStateOf(false) }
-        androidx.compose.runtime.LaunchedEffect(Unit) { settled = true }
-        val edge = if (app.library?.settings?.reducedMotion == true) tone else
-            androidx.compose.animation.animateColorAsState(if (settled) tone else GlassEdge, label = "Feedback accent").value
-        Panel(edge) {
-            Text(if (card.revealed) "Answer revealed" else if (!correct) "Not quite" else if (card.rehearsal) "Practice complete" else if (card.hintLevel > 0) "Correct with a clue" else "Correct",
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = tone,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            if (!feedback.isNull("usage")) Secondary(feedback.getString("usage"))
-            if (feedback.optBoolean("known_contrast")) Secondary("That is a related word. This sense asks for the target shown above.")
-            val examples = feedback.getJSONArray("examples")
-            repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
-            if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
-                val event = when {
-                    !correct -> FeedbackEvent.Missed
-                    card.hintLevel > 0 || card.rehearsal -> FeedbackEvent.Assisted
-                    else -> FeedbackEvent.Correct
+    LessonShell(completed, app.sessionSize, app.library?.settings?.reducedMotion == true,
+        !app.busy, "Close lesson", app::leaveStudy) {
+        Heading(if (card.rehearsal) "Practice the word" else if (mask != null) "Fill the letters" else "Recall the word")
+        Secondary("Item ${app.sessionSize - app.queue.size + 1} of ${app.sessionSize} · ${card.item.language}")
+        Panel {
+            if (card.item.partOfSpeech.isNotBlank()) Secondary(card.item.partOfSpeech)
+            Text(card.item.meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            if (mask != null && card.feedback == null) {
+                Text(letterPreview(mask, card.missingLetters), style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.semantics { contentDescription = letterPreview(mask, card.missingLetters)
+                        .replace(LETTER_SLOT.toString(), " blank ") })
+            } else if (card.hintText.isNotEmpty()) {
+                Text("Clue · " + card.hintText.replace("＿", "＿\u2009"), style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                if (card.feedback == null && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
+                    GuideNote(guides[0], Expressions.forFeedback(FeedbackEvent.Hint),
+                        app.library?.settings?.reducedMotion == true, "Use the clue to try the word.")
                 }
-                val reduced = app.library?.settings?.reducedMotion == true
-                if (correct) RachelCelebration(app, card.eventId, event, reduced)
-                else GuideNote(guides[0], Expressions.forFeedback(event), reduced,
-                    "You can try this word again in review.")
             }
         }
-        when {
-            card.saved && !card.rehearsal && (!correct || card.hintLevel > 0) -> {
-                Alternative("Practice once more", !app.busy) { app.retryUnaided() }
-                Action("Next item", !app.busy) { app.advance() }
+        val feedback = card.feedback
+        if (feedback == null) {
+            if (!card.letterClueReady && !card.rehearsal && !card.fullAnswer) return@LessonShell
+            val submit = {
+                keyboard?.hide()
+                app.checkAnswer()
             }
-            card.saved -> Action(if (app.queue.size == 1) "Finish session" else "Next item", !app.busy) { app.advance() }
-            !correct || card.hintLevel > 0 || card.rehearsal -> Action("Save and continue", !app.busy) { app.rate(if (correct) "good" else "again") }
-            else -> {
-                Secondary("How easily did you recall it?")
-                listOf(listOf("Again", "Hard"), listOf("Good", "Easy")).forEach { ratings ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ratings.forEach { rating ->
-                            Button(onClick = {
-                                app.rate(rating.lowercase(java.util.Locale.ROOT))
-                            }, enabled = !app.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(rating) }
+            val answer = if (mask == null) card.answer else card.missingLetters
+            val valid = if (mask == null) answer.isNotBlank() else completeLetterClue(mask, answer) != null
+            OutlinedTextField(answer, { input ->
+                if (mask == null && input.length <= 512) app.card = card.copy(answer = input)
+                if (mask != null && input.length <= mask.count { it == LETTER_SLOT } && input.all { it in '!'..'~' }) {
+                    app.card = card.copy(missingLetters = input)
+                }
+            },
+                Modifier.fillMaxWidth(), label = { Text(if (mask == null) "Full answer" else "Missing letters") },
+                supportingText = if (mask != null) ({ Text("Type the blanks from left to right.") }) else null,
+                singleLine = true, enabled = !app.busy,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                keyboardActions = KeyboardActions(onDone = { if (valid && !app.busy) submit() }))
+            Action("Check answer", valid && !app.busy, submit)
+            if (mask != null) {
+                if (card.nextLetterMask != null) Alternative("Show one more letter", !app.busy) { app.revealExtraLetter() }
+                Alternative("Type full answer", !app.busy) { app.useFullAnswer() }
+            }
+            else if (card.hintLevel < 2) Alternative(if (card.hintLevel == 0) "Show word length" else "Show letter clues", !app.busy) { app.hint() }
+            Alternative("Reveal answer", !app.busy) { keyboard?.hide(); app.checkAnswer(true) }
+        } else {
+            val correct = feedback.getBoolean("correct") && !card.revealed
+            val tone = if (!correct) MaterialTheme.colorScheme.error else if (card.hintLevel > 0) IdentityAmber else IdentitySuccess
+            var settled by remember { mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(Unit) { settled = true }
+            val edge = if (app.library?.settings?.reducedMotion == true) tone else
+                androidx.compose.animation.animateColorAsState(if (settled) tone else GlassEdge, label = "Feedback accent").value
+            Panel(edge) {
+                Text(if (card.revealed) "Answer revealed" else if (!correct) "Not quite" else if (card.rehearsal) "Practice complete" else if (card.hintLevel > 0) "Correct with a clue" else "Correct",
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    color = tone,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                if (!feedback.isNull("usage")) Secondary(feedback.getString("usage"))
+                if (feedback.optBoolean("known_contrast")) Secondary("That is a related word. This sense asks for the target shown above.")
+                val examples = feedback.getJSONArray("examples")
+                repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
+                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
+                    val event = when {
+                        !correct -> FeedbackEvent.Missed
+                        card.hintLevel > 0 || card.rehearsal -> FeedbackEvent.Assisted
+                        else -> FeedbackEvent.Correct
+                    }
+                    val reduced = app.library?.settings?.reducedMotion == true
+                    if (correct) RachelCelebration(app, card.eventId, event, reduced)
+                    else GuideNote(guides[0], Expressions.forFeedback(event), reduced,
+                        "You can try this word again in review.")
+                }
+            }
+            when {
+                card.saved && !card.rehearsal && (!correct || card.hintLevel > 0) -> {
+                    Alternative("Practice once more", !app.busy) { app.retryUnaided() }
+                    Action("Next item", !app.busy) { app.advance() }
+                }
+                card.saved -> Action(if (app.queue.size == 1) "Finish session" else "Next item", !app.busy) { app.advance() }
+                !correct || card.hintLevel > 0 || card.rehearsal -> Action("Save and continue", !app.busy) { app.rate(if (correct) "good" else "again") }
+                else -> {
+                    Secondary("How easily did you recall it?")
+                    listOf(listOf("Again", "Hard"), listOf("Good", "Easy")).forEach { ratings ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ratings.forEach { rating ->
+                                Button(onClick = {
+                                    app.rate(rating.lowercase(java.util.Locale.ROOT))
+                                }, enabled = !app.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(rating) }
+                            }
                         }
                     }
                 }
