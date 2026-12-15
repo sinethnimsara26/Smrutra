@@ -107,6 +107,13 @@ class OfflineFlowTest {
             val plan = store.recallPath(course, now).single { it.plan.mode == "Recognition" }
             val items = store.library().items.associateBy(Item::id)
             assertEquals(4, plan.slots.size)
+            val recognitionSlot = plan.slots.first()
+            val target = items.getValue(recognitionSlot.itemId)
+            val invalidRecall = runCatching {
+                store.review(target.id, target.revision, UUID.randomUUID().toString(), target.form,
+                    false, false, "good", now, day, journeySlot = recognitionSlot)
+            }
+            assertTrue(invalidRecall.exceptionOrNull() is IllegalStateException)
             plan.slots.forEach { slot ->
                 val choices = checkNotNull(slot.recognitionChoices)
                 val meaning = items.getValue(slot.itemId).meaning

@@ -645,11 +645,17 @@ internal class Store(private val db: SmrutraDb) {
         val replay = journeySlot != null && rehearsal
         if (journeySlot != null) {
             val plan = checkNotNull(dao.journeyPlanById(journeySlot.planId))
-            check(plan.day <= studyDay && journeySlot.itemId == id && journeySlot.itemRevision == expectedRevision &&
+            val eligibleMode = if (replay) {
+                plan.activity.startsWith("ReplayRecall/")
+            } else {
+                plan.activity == JourneyActivity.Recall.name || plan.activity.startsWith("ExtraRecall/")
+            }
+            check(eligibleMode && plan.day <= studyDay && journeySlot.itemId == id &&
+                journeySlot.itemRevision == expectedRevision &&
                 dao.journeySlots(journeySlot.planId).getOrNull(journeySlot.ordinal) == journeySlot &&
-                journeySlot.completionEventId == null && if (replay) plan.activity.startsWith("ReplayRecall/")
-                else !plan.activity.startsWith("ReplayRecall/") && generation == journeySlot.generation &&
-                    (previous?.getLong("due_utc_seconds") ?: Long.MIN_VALUE) <= now) {
+                journeySlot.completionEventId == null &&
+                (replay || generation == journeySlot.generation &&
+                    (previous?.getLong("due_utc_seconds") ?: Long.MIN_VALUE) <= now)) {
                 "This review is no longer available in the journey."
             }
         }
