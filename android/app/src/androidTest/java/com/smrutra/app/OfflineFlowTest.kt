@@ -45,6 +45,15 @@ class OfflineFlowTest {
             store.recallPath(english, timestamp)
             store.recallPath(hindi, timestamp)
         }
+        if (InstrumentationRegistry.getArguments().getString("completeHindiToday") == "true") {
+            val today = checkNotNull(store.planDailyRecall(hindi, now))
+            today.slots.filterNot(JourneySlot::resolved).forEach { slot ->
+                val item = items.getValue(slot.itemId)
+                store.review(item.id, item.revision, UUID.randomUUID().toString(), item.form, false, false,
+                    "good", now, localDay(now), journeySlot = slot)
+            }
+            assertEquals(today.plan.plannedTotal, store.planDailyRecall(hindi, now)?.resolved)
+        }
     }
 
     @Test fun auxiliaryLessonRestoresIntoFreshController() = runBlocking {
