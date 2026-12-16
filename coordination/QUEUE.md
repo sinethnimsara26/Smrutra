@@ -55,3 +55,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-16 SM-JOURNEY-04 PR #10 one-shot celebration at 756e985eb7ccde214ea646e63be6879b6a1bc737. [Phone recording, nine-pose return and blink](https://github.com/sinethnimsara26/Smrutra/tree/3943dd245a96d16516ecf6a9b9c303694830aa7d/evidence/SM-JOURNEY-04/settle).
 
 2026-12-16 SM-JOURNEY-04 PR #10 activity placement at 7021d8f66001ac4dd2d08353234eac48b19790dc. [Five phone views and transitions](https://github.com/sinethnimsara26/Smrutra/tree/acc2073f1e9d22fbf279424b17579c75f56f89ad/evidence/SM-JOURNEY-04/placement).
+
+2026-12-16 SM-JOURNEY-04 PR #10 moving bubble gate at 964719b84358f714ade7ab49a967dd9e6632d04c. [Phone taps and bounded scroll](https://github.com/sinethnimsara26/Smrutra/tree/6045b0c668eaa75538c8130d8cac2b8258b43c41/evidence/SM-JOURNEY-04/bubble).
