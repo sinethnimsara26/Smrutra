@@ -1,0 +1,94 @@
+{
+  "build": "22D051FD4BB4E2A12DE020CFE342F8AF78FE3FC442BD26958B9510A49F35DEDC",
+  "variant": "audit debug API 34, build hash identifies matching signed release",
+  "commit": "724cb3f93e6910a3174b24ae3c59f5027970ead0",
+  "timing": "60 fps export and 5 fps sheet",
+  "files": [
+    {
+      "sha256": "3F2286B226BE311E3F5981DAD86F63A65A37F682F9567443BCDF047A33DD147E",
+      "bytes": 423930,
+      "id": "Again.mp4",
+      "utc": "2026-12-16T13:25:28.4884556Z"
+    },
+    {
+      "sha256": "C861D111AF0D719C24113C228585309C90643D8916270AF93D68EF39746481AC",
+      "bytes": 446728,
+      "id": "Easy.mp4",
+      "utc": "2026-12-16T13:26:27.3368352Z"
+    },
+    {
+      "sha256": "D090E243C7BA53DA0ADE3FCAA6F39C9306EE13330C16E9BDFA4448187DBE3315",
+      "bytes": 504879,
+      "id": "Good.mp4",
+      "utc": "2026-12-16T13:26:09.1752563Z"
+    },
+    {
+      "sha256": "B512EB662A7EF40DA312AA8ADF5B680BB9709870F82760ED2CC7AB1FA9939C5E",
+      "bytes": 493608,
+      "id": "Hard.mp4",
+      "utc": "2026-12-16T13:25:50.6328740Z"
+    },
+    {
+      "sha256": "7DA1DFEA180CC8F0A6077369C94D639F1D5862D9C8DC817094D9E6BB9764800D",
+      "bytes": 54817,
+      "id": "Again.jpg",
+      "utc": "2026-12-16T13:25:28.7770156Z"
+    },
+    {
+      "sha256": "75641048C4DB52497619ABF7AD3629B0D18D436ADF3E57E9A8752EECC7558854",
+      "bytes": 52936,
+      "id": "Easy.jpg",
+      "utc": "2026-12-16T13:26:27.6744225Z"
+    },
+    {
+      "sha256": "39BC9FA25B6BDD0DD2809F8B2A61310144176ECAAE0C2DADDA1C7667BA493027",
+      "bytes": 60431,
+      "id": "Good.jpg",
+      "utc": "2026-12-16T13:26:09.4678443Z"
+    },
+    {
+      "sha256": "CFCD1FCAE3F862061C4A8C5B84390D2628DD306E8CC69C67F34EDA32546B48F9",
+      "bytes": 53772,
+      "id": "Hard.jpg",
+      "utc": "2026-12-16T13:25:50.8968213Z"
+    },
+    {
+      "sha256": "38422A25177668A645DCA077930B557C8A5F73913955B8DEA9E6F78DDAFBA2AC",
+      "bytes": 281374,
+      "id": "rateAgain.png",
+      "utc": "2026-12-16T13:27:33.7771317Z"
+    },
+    {
+      "sha256": "413090F03634188584AAE496133CF8B883AC52A70BD842C02755DD71C40C04B0",
+      "bytes": 300787,
+      "id": "rateChoices.png",
+      "utc": "2026-12-16T13:27:33.6332382Z"
+    },
+    {
+      "sha256": "1F88BA6BFE0D98B120048C43E7A332B9428971BBC84B09220ACD87D59B81BF1E",
+      "bytes": 257570,
+      "id": "rateEasy.png",
+      "utc": "2026-12-16T13:27:34.1976365Z"
+    },
+    {
+      "sha256": "3A96FE34DEE393D92DD7C8E06DDFC47ACC7EFF2F39FB5B4EE25FFF80D7064504",
+      "bytes": 256962,
+      "id": "rateGood.png",
+      "utc": "2026-12-16T13:27:34.0600283Z"
+    },
+    {
+      "sha256": "D4A702C06CEA42C5DDB7C9BD1C9F32EFB8B5E3EE947A652BB3974AFA07DE7641",
+      "bytes": 279104,
+      "id": "rateHard.png",
+      "utc": "2026-12-16T13:27:33.9246906Z"
+    },
+    {
+      "sha256": "E23D68270ADE6E4878169DED5B2B92187EBB20A125FC3B9A239F9C09CC9DE5BC",
+      "bytes": 106228,
+      "id": "ratingsRecap.png",
+      "utc": "2026-12-16T13:27:33.4906675Z"
+    }
+  ],
+  "fontScale": 1.0,
+  "test": "All four self ratings"
+}
