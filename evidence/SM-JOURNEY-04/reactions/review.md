@@ -1,0 +1,2 @@
+# Recognition replay on handset
+English demo, open completed recognition, Review. The earlier wrong clip shows a static pleading pose. Replay ended 2/4 and original activity retained 3/4. Extra recognition opened with no ready items. On the updated release select the oven for compass, check, continue, select the sheltered inlet for harbor and check. The reactions clip shows thinking, selection, support after a miss and cheering after a hit. ADB screenrecord, silent.
