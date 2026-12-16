@@ -97,3 +97,5 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 2026-12-16 SM-JOURNEY-04 PR #10 reading and page motion at d8d52f7f899553f8a01aba9abdc61022f37b491c. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/7fef43fe5a70f3cfd71e752057ef083d19b34e7d/evidence/SM-JOURNEY-04/reading-motion).
 
 2026-12-16 PR #10 owner follow-up. Continuous low-motion glass, Rust contrast calculations, hierarchy and spacing, actual phone checks.
+
+2026-12-16 SM-JOURNEY-04 PR #10 living glass at c927c3329744221baf6454c3e87721c7c8ea4d50. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/ab85417baf25d84b167a53d26cc67a69a7873f3c/evidence/SM-JOURNEY-04/living-glass).
