@@ -22,3 +22,7 @@ Next isolate RenderThread and scroll invalidation, check frame deadline misses a
 ## Scroll renderer experiment
 
 Benchmark revision e4fb9c821cc0f3289181f36229bbc66649fa794e separates CPU counters for main and RenderThread. Rejected direct drawing during lens movement with one fewer circular clip. Eight swipes consumed 8.76 CPU seconds including 4.49 renderer, 3.04 main, 16/959 janky. Previous release repeated after restoring it took 8.40 CPU seconds including 3.89 renderer, 3.22 main and 10/960 janky. Single runs with different warmup are directional. APK hash before and after matched 79016aac, no settings or data cleared. Goal still open.
+
+## Finish animation retention
+
+Implementation 7fea0dcf8460e5d58dc7da9044b8ce65049b22f3. One-shot finish animation releases the jump sheet and 13 bridges after settling and uses only the resting atlas on restore. Questions keep their reusable set. On HONOR the isolated VictoryRetentionTest at 240 dp reported 29,016,064 bytes live in the art set at playback and 3,096,576 retained at rest (89.3% less). This counts bitmap allocationByteCount in the asset holder, not OS reclamation or whole-process PSS. Unit 33 passed, airplane-mode audit 19 passed, targeted rerun passed. Release signed and launched, all 544 assets identical to original. Before 79016aac, after 1d36bf4e4feb8f25f1e697be8eae3b7d238e6b2b1a9ad16b1d59cef12fa9a1e1. Airplane mode off before and after, audit packages removed, main updated in place. Overall 50% target still open. Need matched full lesson PSS and CPU, plus further rendering work.

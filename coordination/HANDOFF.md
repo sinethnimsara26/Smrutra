@@ -435,3 +435,5 @@ Gradle --offline :app:testDebugUnitTest (33) :app:assembleRelease passed. Audit 
 Installed signed arm64 0.6.0-dev (10), 68052587 bytes, verified SHA-256 8400ECEC831DDDD2C0818FC8B244CE81908BE15B3373215D32FCFB1085804DA5 replacing 03449f723ce07499b8f302a7c8a237ccbdef3e6d61b563464e54199afb77b01b. Signature, alignment, offline manifest and installed hash verified. Animator 1.0 and ringer 2 retained. Owner review pending.
 
 2026-12-16 SM-JOURNEY-04 PR #10 resource checkpoint 41d8bf59e0657ddec70c1ae38f86d01beb167028. Owner goal remains OPEN for half CPU and memory without quality cuts. See coordination/RESOURCE-04.md.
+
+PR #10 7fea0dcf8460e5d58dc7da9044b8ce65049b22f3 releases finish frames. See coordination/RESOURCE-04.md for hardware measurements. Overall resource goal open.
