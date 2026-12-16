@@ -14,6 +14,7 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | SM-REDESIGN-01 | Codex | IN REVIEW — installed redesign candidate, device acceptance in progress | [Detailed redesign assignment](../prompts/codex/013-major-ux-redesign.md) | work/013-ux-redesign |
 | SM-JOURNEY-01 | Codex | INCOMPLETE — PR #10, user rejects visual result; finish under SM-JOURNEY-02 | [Full journey rewrite](../prompts/codex/014-continuous-journey-rewrite.md) | work/014-continuous-journey |
 | SM-JOURNEY-02 | Codex | DEVELOPMENT BUILD INSTALLED — Library performance, remaining visual coverage and user approval open | [Corrective assignment](../prompts/codex/015-journey-visual-recovery.md) | work/014-continuous-journey |
+| SM-JOURNEY-03 | Codex | READY — source-led game component recovery, header/drawer/lesson layout and populated demo delivery | [Detailed assignment](../prompts/codex/016-game-ui-component-recovery.md) | work/014-continuous-journey |
 | SM-CAST-03 | Codex | PLANNED — 100+ expressions, later wardrobe/supporting cast | [Character plan](../docs/CHARACTER-BIBLE-PLAN.md) | TBD |
 | SM-CONTENT remainder / SM-SYNC-01 | Codex | PLANNED | [Updated roadmap](../docs/ROADMAP-IDENTITY-ADDENDUM.md) | TBD |
 SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.
@@ -39,3 +40,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-15: User authorizes implementation of U022–U026 in one major sprint SM-JOURNEY-01, superseding prior dashboard navigation. Base observed PR #9 e00b237; refresh and preserve verified work. No separate tiny prompts; checkpoint internally. FSRS unchanged, actual backup and device gates mandatory.
 
 2026-12-15: U028 user rejects journey visuals and requests single large continuation. SM-JOURNEY-02 incorporates outstanding 014 gates and corrective visual acceptance; continue PR #10 rather than discard implementation. Refresh actual local/remote refs.
+
+2026-12-16: U031 user rejects installed visual quality; SM-JOURNEY-03 continues unresolved 01/02 gates and supersedes conflicting header placement; safe installed demo required.
