@@ -1,0 +1,288 @@
+{
+  "files": [
+    {
+      "timing": null,
+      "bytes": 208869,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": null,
+      "utc": "2026-12-16T10:12:24.8236559Z",
+      "id": "Again.png",
+      "sha256": "AD6E15B2BD3FD9B22F3FC22D243D5A7F7E9383F7CFA3A68CC4F61E0363F51B41",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 210139,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": null,
+      "utc": "2026-12-16T10:12:56.3125936Z",
+      "id": "Easy.png",
+      "sha256": "C28CD42C3597714805F14B93D108A7703C4394C970760A48A55D2A57717BA4C4",
+      "result": "captured"
+    },
+    {
+      "timing": "6960000/443443,7.357350",
+      "bytes": 355497,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": null,
+      "utc": "2026-12-16T10:13:15.2370829Z",
+      "id": "final.mp4",
+      "sha256": "27FA8E43635DB4A6BAC5E77CC7AFE2B0D7C9C0263DBCB11565E13C853A491544",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 161243,
+      "build": "1b865c8141d8105afc3c9d48a69ae1a326898582",
+      "duplicate": null,
+      "utc": "2026-12-16T10:30:15.9462596Z",
+      "id": "fresh.png",
+      "sha256": "8742785B1EE113CAC43496217CB9BABEFFB6FA811D20C7D461425C68EFC3C54E",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 206181,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": null,
+      "utc": "2026-12-16T10:12:45.8952520Z",
+      "id": "Good.png",
+      "sha256": "122BB53F4507532F19AFB2504723C3FC2C6A2A2CB9FF1A79CF8566B88E0E055B",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 162043,
+      "build": "1b865c8141d8105afc3c9d48a69ae1a326898582",
+      "duplicate": null,
+      "utc": "2026-12-16T10:29:51.5262713Z",
+      "id": "grade-result.png",
+      "sha256": "7BB6F4AB856A0172515FD4CEA5AF15F1D7A1AEDD8DE09C69C90C3D6B1E2BE95E",
+      "result": "captured"
+    },
+    {
+      "timing": "3591000/810157,9.080707",
+      "bytes": 293028,
+      "build": "1b865c8141d8105afc3c9d48a69ae1a326898582",
+      "duplicate": null,
+      "utc": "2026-12-16T10:29:48.1916212Z",
+      "id": "grades.mp4",
+      "sha256": "1C5B32AA617E798DE8A5B9C0862D555C900717151D03D19FCD4AF6D014A9398A",
+      "result": "coordinate test missed Hard, repeated by label"
+    },
+    {
+      "timing": null,
+      "bytes": 210705,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": null,
+      "utc": "2026-12-16T10:12:35.3936685Z",
+      "id": "Hard.png",
+      "sha256": "69A5E68D27894FF683D5984203E4D23DE808789F3333310284221F5B901D7032",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 282310,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": "delivered.png",
+      "utc": "2026-12-16T10:11:52.9798330Z",
+      "id": "home.png",
+      "sha256": "45C61DFF4CEF276349AD7EAEE7355FDCEF507C237A68673C6150F6B01871617A",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 217014,
+      "build": "intermediate APK 14e3132f03c228a73c3c5958accf82062aeb24ba930432415aca5970e8732f73",
+      "duplicate": null,
+      "utc": "2026-12-16T10:16:56.0576898Z",
+      "id": "kiln.png",
+      "sha256": "DFC786DB704D1C172D2CFFF9D752BF3B604251C9AB7138A65E184A598F1A7960",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 234485,
+      "build": "intermediate APK a6aed1c8dd3f600a5a5f8fdcb9a26ad42377b2d7fe588548bef02f08a7e2c3d8",
+      "duplicate": null,
+      "utc": "2026-12-16T10:19:11.4973096Z",
+      "id": "motion-home.png",
+      "sha256": "39EDE99CAA3B71B57484AC7375F487797D85843806297B4AFF9A928F8816310B",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 220760,
+      "build": "intermediate APK a6aed1c8dd3f600a5a5f8fdcb9a26ad42377b2d7fe588548bef02f08a7e2c3d8",
+      "duplicate": null,
+      "utc": "2026-12-16T10:20:57.9132567Z",
+      "id": "new-question.png",
+      "sha256": "6D0997F048F2598EA4006E071F10C27A6B3BBB0F1F1F79D75CA3C60CFC83016C",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 257547,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": null,
+      "utc": "2026-12-16T10:11:56.5058712Z",
+      "id": "popup.png",
+      "sha256": "79E96BA36087150D5C03F06D1488435DE94BDF9E8FAE1F3E03FC54368B56A5A7",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 161243,
+      "build": "1b865c8141d8105afc3c9d48a69ae1a326898582",
+      "duplicate": "fresh.png",
+      "utc": "2026-12-16T10:29:17.7348790Z",
+      "id": "rating.png",
+      "sha256": "8742785B1EE113CAC43496217CB9BABEFFB6FA811D20C7D461425C68EFC3C54E",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 232862,
+      "build": "intermediate APK 14e3132f03c228a73c3c5958accf82062aeb24ba930432415aca5970e8732f73",
+      "duplicate": null,
+      "utc": "2026-12-16T10:16:47.1054289Z",
+      "id": "recognition.png",
+      "sha256": "49949455E28D1B2D0BAF8730D32063D7E7B098D6EB6035243801E374BF9D5153",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 86677,
+      "build": "95bfe0102132ef046b21c3ee6b63989fd4ea6d4f",
+      "duplicate": null,
+      "utc": "2026-12-16T10:33:54.9368358Z",
+      "id": "release-courses.png",
+      "sha256": "BBE60A40536B763CCB893EBD17331A85730DA695D83E736689A1BE8F3213B3FF",
+      "result": "captured"
+    },
+    {
+      "timing": "1380000/59059,6.389717",
+      "bytes": 373249,
+      "build": "95bfe0102132ef046b21c3ee6b63989fd4ea6d4f",
+      "duplicate": null,
+      "utc": "2026-12-16T10:34:35.2919663Z",
+      "id": "release-double.mp4",
+      "sha256": "CE48711F6D08B5025146B986897524D921F0011A5770C3741F7568C172C263EA",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 283421,
+      "build": "95bfe0102132ef046b21c3ee6b63989fd4ea6d4f",
+      "duplicate": null,
+      "utc": "2026-12-16T10:34:45.0268289Z",
+      "id": "release-final.png",
+      "sha256": "84FEE3B281CF04DAC7DE3D5080E878DBD07684CE48E80B312049360126B3CC14",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 280149,
+      "build": "95bfe0102132ef046b21c3ee6b63989fd4ea6d4f",
+      "duplicate": null,
+      "utc": "2026-12-16T10:34:07.2636014Z",
+      "id": "release-hindi.png",
+      "sha256": "D4DE81573DE8888EBA994D92E04567FA7EC0F481FC326D87A9D9990EF2D7976B",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 218861,
+      "build": "95bfe0102132ef046b21c3ee6b63989fd4ea6d4f",
+      "duplicate": "final-restored.png",
+      "utc": "2026-12-16T10:34:16.3437976Z",
+      "id": "release-lesson.png",
+      "sha256": "A4182409EF615AA6D3B66B864C735D7D6E6DE77B3F990AEEE87EEBEA913F52AF",
+      "result": "captured"
+    },
+    {
+      "timing": "11277000/1556231,9.660031",
+      "bytes": 562102,
+      "build": "95bfe0102132ef046b21c3ee6b63989fd4ea6d4f",
+      "duplicate": null,
+      "utc": "2026-12-16T10:33:51.2349693Z",
+      "id": "release.mp4",
+      "sha256": "E17154F61E2DA9395435B213ACF21963B6A975C6B2A38F0950168AAABC782084",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 283421,
+      "build": "95bfe0102132ef046b21c3ee6b63989fd4ea6d4f",
+      "duplicate": "release-final.png",
+      "utc": "2026-12-16T10:33:22.3178761Z",
+      "id": "release.png",
+      "sha256": "84FEE3B281CF04DAC7DE3D5080E878DBD07684CE48E80B312049360126B3CC14",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 282310,
+      "build": "1b865c8141d8105afc3c9d48a69ae1a326898582",
+      "duplicate": "delivered.png",
+      "utc": "2026-12-16T10:20:46.3048165Z",
+      "id": "replay-return.png",
+      "sha256": "45C61DFF4CEF276349AD7EAEE7355FDCEF507C237A68673C6150F6B01871617A",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 282310,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": "delivered.png",
+      "utc": "2026-12-16T10:13:18.7024123Z",
+      "id": "restored.png",
+      "sha256": "45C61DFF4CEF276349AD7EAEE7355FDCEF507C237A68673C6150F6B01871617A",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 238626,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": null,
+      "utc": "2026-12-16T10:12:11.8448297Z",
+      "id": "reveal.png",
+      "sha256": "ECE801157655C39F12895B383BBB5621949FCB9F7C3186982406B4ADE572688A",
+      "result": "captured"
+    },
+    {
+      "timing": null,
+      "bytes": 174019,
+      "build": "intermediate APK 3e298df35876abda129b5d4aa0692c1a555c2dad07a4184722bc33cf1dc4db6c",
+      "duplicate": null,
+      "utc": "2026-12-16T10:12:04.7880430Z",
+      "id": "start.png",
+      "sha256": "1F980438B4F3328D7C333C464F2D3EB258C31EB05990A059923509B0DAB3E19A",
+      "result": "captured"
+    },
+    {
+      "timing": "9720000/401401,6.289617",
+      "bytes": 371112,
+      "build": "intermediate APK a6aed1c8dd3f600a5a5f8fdcb9a26ad42377b2d7fe588548bef02f08a7e2c3d8",
+      "duplicate": null,
+      "utc": "2026-12-16T10:21:18.2634815Z",
+      "id": "wave.mp4",
+      "sha256": "837C25F2D744952B6FF1053E1261E21368BB6526FCF2E6F8C4B5CD4D8D5B44DA",
+      "result": "captured"
+    },
+    {
+      "timing": "1357/57,6.338983",
+      "bytes": 354631,
+      "build": "intermediate APK 14e3132f03c228a73c3c5958accf82062aeb24ba930432415aca5970e8732f73",
+      "duplicate": null,
+      "utc": "2026-12-16T10:17:14.8193101Z",
+      "id": "wins.mp4",
+      "sha256": "1D4258817A86D567603EF47C78CDBB24EC8AE9DC1E1A53A9C52AA87E1A595E07",
+      "result": "wave clipped"
+    }
+  ],
+  "font": 1,
+  "variant": "signed release 0.6.0-dev (10)",
+  "apk": "0ba48ac912cbf647ba1e1953503dc9aea7ee2e6e4bbb88ca88e5d62e010193c8",
+  "viewport": "720x1610 cropped 74 top 32 bottom"
+}
