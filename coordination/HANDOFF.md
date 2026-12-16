@@ -379,3 +379,9 @@ Installed and hash-verified arm64 0.6.0-dev (10), 30,989,145 bytes, SHA-256 534b
 
 Taps stay disabled until the actual ring clears Rachel and there is enough space for the attached card. No fixed fallback position. Added bounded leading and trailing travel to main and extra paths. Hindi single-ring downward movement 236 px, then zero additional movement after a second drag. English recognition blocked high and opened lower. Two-ring reachability covered by host geometry tests.
 Installed and hash-verified arm64 0.6.0-dev (10), 30,989,145 bytes, SHA-256 5041f5cb7afcd09859a310477c2625bfe04c4488e4dfd791f39da64266ef8337 replacing 534b4065739b1107b670d597fe7aac6a2af18f327588219de0f2243e4a01d382. Signature, alignment, offline manifest, wardrobe, release vital lint, 26 host and 18 offline connected tests passed. One app before and after, airplane restored 0, DND 1. No answers created, English 2/4 retained.
+
+## Waistline cutoff
+2026-12-16 SM-JOURNEY-04 PR #10 visible card cutoff at 9237f4a18591da8b2437a42e47909376fff462d1. [Phone boundary proof](https://github.com/sinethnimsara26/Smrutra/tree/fb554486caf7bdf496985217387f9ae8f0084c83/evidence/SM-JOURNEY-04/waist).
+
+Gate the actual panel edge including pointer depth, using the fitted inviting portrait waistband at 35 percent. Removed entrance translation. On Android 14 at 720x1610 verified Recall y689 blocked, y690 opened with card top y840 flush against shirt, reported y768 also opened. Other outfits may vary slightly. Original 2/4 retained.
+Installed and verified arm64 0.6.0-dev (10), 30,989,145 bytes, SHA-256 b72a7b7587ab8d0a517dac964a371d1b5ec885b4dbaeb7637e5066ea13251789 replacing initial 5041f5cb7afcd09859a310477c2625bfe04c4488e4dfd791f39da64266ef8337. Signature, alignment, offline manifest, wardrobe, release vital lint, 28 host and 18 offline connected tests passed. One app before and after, airplane restored 0, DND 1.
