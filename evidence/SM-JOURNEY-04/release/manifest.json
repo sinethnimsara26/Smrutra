@@ -1,5 +1,5 @@
 {
-  "clips": "30 fps silent 9s, lesson starts at 8s, path at 0",
+  "clips": "30 fps silent, 9 seconds from 8s",
   "viewport": "720x1610 cropped 74 top 32 bottom",
   "variant": "signed release 0.6.0-dev 10",
   "files": [
@@ -69,7 +69,7 @@
     {
       "id": "hindi-2.0",
       "sha256": "75D8E1A4CD56FD51E3BEA6710C54E1B515E5478E227B9670A57D5BBE81BE2F67",
-      "source_saved": "2026-12-16T09:22:35.8710920Z",
+      "source_saved": "2026-12-16T09:22:35.871092Z",
       "bytes": 145255,
       "font": "2.0",
       "file": "images/hindi-2.0.png",
@@ -123,7 +123,7 @@
     {
       "id": "recognition-popup-after-ring",
       "sha256": "29098E4A01B638E0663160F287B8734664AF9019A87B5329E4C9C3ECB9D507FE",
-      "source_saved": "2026-12-16T09:16:44.0861800Z",
+      "source_saved": "2026-12-16T09:16:44.08618Z",
       "bytes": 212743,
       "font": "1.0",
       "file": "images/recognition-popup-after-ring.png",
@@ -141,7 +141,7 @@
     {
       "id": "recognition-selected",
       "sha256": "F14BB247B3B9F4FBD1A35751A59439434265E68FE4BC70BD1E88702F68530FD8",
-      "source_saved": "2026-12-16T09:17:13.5988900Z",
+      "source_saved": "2026-12-16T09:17:13.59889Z",
       "bytes": 221538,
       "font": "1.0",
       "file": "images/recognition-selected.png",
@@ -150,7 +150,7 @@
     {
       "id": "recognition-wrong",
       "sha256": "B097171DE6527A8EB4774BA876ABF2249CA2FF2ACC0FA07CE6DC50AB6D48DD51",
-      "source_saved": "2026-12-16T09:17:35.4892960Z",
+      "source_saved": "2026-12-16T09:17:35.489296Z",
       "bytes": 229499,
       "font": "1.0",
       "file": "images/recognition-wrong.png",
@@ -163,15 +163,6 @@
       "bytes": 101651,
       "font": "1.0",
       "file": "clips/lesson.mp4",
-      "result": "captured for review"
-    },
-    {
-      "id": "path",
-      "sha256": "715BBD12B328C1992CD796E4C2AEAF1099EBA1D9279C381C693FCBE35CAF3937",
-      "source_saved": "2026-12-16T09:14:36.0291920Z",
-      "bytes": 634535,
-      "font": "1.0",
-      "file": "clips/path.mp4",
       "result": "captured for review"
     }
   ],
