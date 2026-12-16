@@ -115,3 +115,5 @@ User rejects installed 0.5.1-dev visuals. Screens show rounded-square faces in r
 2026-12-16 SM-JOURNEY-04 PR #10 moving bubble gate at 964719b84358f714ade7ab49a967dd9e6632d04c. [Phone taps and bounded scroll](https://github.com/sinethnimsara26/Smrutra/tree/6045b0c668eaa75538c8130d8cac2b8258b43c41/evidence/SM-JOURNEY-04/bubble). Owner requires scrolling the bubble into position before tapping and no detached card.
 
 2026-12-16 SM-JOURNEY-04 PR #10 visible card cutoff at 9237f4a18591da8b2437a42e47909376fff462d1. [Phone boundary proof](https://github.com/sinethnimsara26/Smrutra/tree/fb554486caf7bdf496985217387f9ae8f0084c83/evidence/SM-JOURNEY-04/waist). Owner requests opening up to the point where the visible edge touches the waist.
+
+2026-12-16 SM-JOURNEY-04 PR #10 activity motion at 929b39016b9b7b9bb4d6eaf16ec4d211be5e1516. [Recording and timed frames](https://github.com/sinethnimsara26/Smrutra/tree/1793a64a95ad2a684d6a2b33b837579c1f6fa32a/evidence/SM-JOURNEY-04/path-light). Owner requests active idle and launches with original glass styling.

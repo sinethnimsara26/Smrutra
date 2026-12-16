@@ -385,3 +385,9 @@ Installed and hash-verified arm64 0.6.0-dev (10), 30,989,145 bytes, SHA-256 5041
 
 Gate the actual panel edge including pointer depth, using the fitted inviting portrait waistband at 35 percent. Removed entrance translation. On Android 14 at 720x1610 verified Recall y689 blocked, y690 opened with card top y840 flush against shirt, reported y768 also opened. Other outfits may vary slightly. Original 2/4 retained.
 Installed and verified arm64 0.6.0-dev (10), 30,989,145 bytes, SHA-256 b72a7b7587ab8d0a517dac964a371d1b5ec885b4dbaeb7637e5066ea13251789 replacing initial 5041f5cb7afcd09859a310477c2625bfe04c4488e4dfd791f39da64266ef8337. Signature, alignment, offline manifest, wardrobe, release vital lint, 28 host and 18 offline connected tests passed. One app before and after, airplane restored 0, DND 1.
+
+## Unfinished activities and panel motion
+2026-12-16 SM-JOURNEY-04 PR #10 activity motion at 929b39016b9b7b9bb4d6eaf16ec4d211be5e1516. [Recording and timed frames](https://github.com/sinethnimsara26/Smrutra/tree/1793a64a95ad2a684d6a2b33b837579c1f6fa32a/evidence/SM-JOURNEY-04/path-light).
+
+Reference PTS measurements in docs/JOURNEY-04-SOURCES.md on implementation. Course tray observed only. Verified two launches and dismissals, active idle, blocked high tap and lower context card. Two path crops identical with animator scale 0, action available. Animator 1.0 restored, DND 1 unchanged, airplane restored 0. One app before and after. No answers created. English 2/4 preserved.
+Installed and hash-verified arm64 0.6.0-dev (10), 31,005,529 bytes, SHA-256 1e4ee676403f4720e6bb768a7a82308bd481bb12fb72ac130ca4e75e4b7d6f2b replacing b72a7b7587ab8d0a517dac964a371d1b5ec885b4dbaeb7637e5066ea13251789. Signature, alignment, offline manifest, wardrobe, release vital lint, 30 host and 18 offline connected tests passed. Owner motion review pending.
