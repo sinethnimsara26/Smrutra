@@ -242,40 +242,53 @@ internal fun RachelCelebration(
     }
 }
 
-// One decoded sheet for the current recognition lesson. Draw cells directly to avoid
-// six allocations, asynchronous pose swaps and translucent double faces.
-@Composable
-internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct: Boolean,
-                              clock: androidx.compose.runtime.State<Float>) {
-    val assets = LocalContext.current.assets
-    val sheet by produceState<Bitmap?>(null, assets) {
-        value = withContext(Dispatchers.IO) {
-            try { assets.open("cast/motion/victory.webp").use { BitmapFactory.decodeStream(it) } }
-            catch (_: IOException) { null }
-        }
-    }
-    val bitmap = sheet
-    val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
+internal class VictoryArt {
+    var sheet by mutableStateOf<Bitmap?>(null)
+    var rest by mutableStateOf<Bitmap?>(null)
+    val bridges = androidx.compose.runtime.mutableStateMapOf<Int, androidx.compose.ui.graphics.ImageBitmap>()
+}
 
-    val bridges by produceState<Map<Int, androidx.compose.ui.graphics.ImageBitmap>>(emptyMap(), assets, animate) {
-        if (animate) withContext(Dispatchers.IO) {
-            for (index in (0..4) + (6..13)) {
-                val frame = CastCache.load(assets, listOf("cast/bridges/v$index.webp"), if (size > 185) 1 else 2)
-                if (frame != null) value = value + (index to frame.asImageBitmap())
+// Keep animation assets at lesson scope across question changes. Do not retain
+// the small and large bridge sets together after entering the finish screen.
+@Composable
+internal fun rememberVictoryArt(size: Int, reduced: Boolean): VictoryArt {
+    val assets = LocalContext.current.assets
+    val sample = if (size > 185) 1 else 2
+    val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
+    val art = remember(assets, sample, animate) { VictoryArt() }
+    LaunchedEffect(art) {
+        if (!animate) return@LaunchedEffect
+        suspend fun read(path: String, scale: Int = 1) = withContext(Dispatchers.IO) {
+            if (scale == 1) {
+                try { assets.decodeDisplayBitmap(path) } catch (_: IOException) { null }
+            } else assets.open(path).use {
+                BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = scale })
             }
         }
+        art.sheet = read("cast/motion/victory.webp")
+        for (index in (0..4) + (6..13)) {
+            val frame = try { read("cast/bridges/v$index.webp", sample) }
+                catch (_: IOException) { null }
+            if (frame != null) art.bridges[index] = frame.asImageBitmap()
+        }
+        art.rest = read("cast/motion/settle.webp")
     }
+    return art
+}
+
+@Composable
+internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct: Boolean,
+                              clock: androidx.compose.runtime.State<Float>,
+                              art: VictoryArt = rememberVictoryArt(size, reduced)) {
+    val bitmap = art.sheet
+    val bridges = art.bridges
+    val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
     if (bitmap == null || !correct || !animate) {
         CastPortrait(guides.first(), Expressions.authored(pose), reduced, size)
         return
     }
     val image = remember(bitmap) { bitmap.asImageBitmap() }
-    val rest by produceState<Bitmap?>(null, assets) {
-        value = withContext(Dispatchers.IO) {
-            CastCache.load(assets, listOf("cast/motion/settle.webp"), 1)
-        }
-    }
-    val portrait = rest
+    val portrait = art.rest
     val idle = remember(portrait) { portrait?.asImageBitmap() }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     // A restored answer skips the cheer. Once settled, only eyelids can change.
@@ -472,6 +485,15 @@ internal fun RatingGuide(frames: Map<String, Bitmap>, rating: String?, revealed:
     }
 }
 
+// Read-only full-resolution pixels can be backed by the GPU directly.
+private fun AssetManager.decodeDisplayBitmap(path: String): Bitmap? {
+    if (android.os.Build.VERSION.SDK_INT >= 28) {
+        val decoder = android.graphics.ImageDecoder.createSource(this, path)
+        return android.graphics.ImageDecoder.decodeBitmap(decoder)
+    }
+    return open(path).use { BitmapFactory.decodeStream(it) }
+}
+
 @Composable
 internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolean = false,
                         greeting: Boolean = false, reacting: Boolean = false) {
@@ -483,7 +505,7 @@ internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolea
     val atlas by produceState<Bitmap?>(null, assets, weekday, enabled) {
         value = null
         if (enabled) value = withContext(Dispatchers.IO) {
-            try { assets.open("cast/idle/$weekday.webp").use { BitmapFactory.decodeStream(it) } }
+            try { assets.decodeDisplayBitmap("cast/idle/$weekday.webp") }
             catch (_: IOException) { null }
         }
     }
@@ -518,8 +540,7 @@ internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolea
                                 val edge = idleEdge(cell, beat.cell)
                                 val bridge = withContext(Dispatchers.IO) {
                                     try {
-                                        assets.open("cast/idle/$weekday/${edge.first}-${edge.second}.webp")
-                                            .use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                                        assets.decodeDisplayBitmap("cast/idle/$weekday/${edge.first}-${edge.second}.webp")?.asImageBitmap()
                                     } catch (_: IOException) { null }
                                 }
                                 if (bridge != null) {
@@ -541,6 +562,9 @@ internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolea
             }
             val crisp = if (android.os.Build.VERSION.SDK_INT >= 33) remember { idleLineDetail() } else null
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize().graphicsLayer {
+                // Keep the sharpened output while the atlas cell is stationary.
+                if (crisp != null) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+            }.graphicsLayer {
                 renderEffect = crisp
             }) {
                 val width = minOf(this.size.width, this.size.height * 180f / 304f).toInt()

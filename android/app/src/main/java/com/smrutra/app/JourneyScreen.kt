@@ -376,14 +376,21 @@ internal fun Modifier.leftSwipeMenu(enabled: Boolean, open: () -> Unit): Modifie
     }
 
 @Composable
-internal fun JourneyDrawer(app: AppController, importPack: () -> Unit, dismiss: () -> Unit) {
+internal fun JourneyDrawer(app: AppController, importPack: () -> Unit, onCovered: (Float) -> Unit, dismiss: () -> Unit) {
     Dialog(onDismissRequest = { dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterRight) {
             Box(Modifier.matchParentSize().clickable(onClickLabel = "Dismiss menu") { dismiss() })
             val reduced = app.library?.settings?.reducedMotion == true
             val slide = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
-            LaunchedEffect(Unit) { slide.animateTo(1f, tween(if (reduced) 0 else 210)) }
-            Surface(Modifier.fillMaxHeight().fillMaxWidth(.8f).graphicsLayer {
+            var panel by remember { mutableStateOf<LayoutCoordinates?>(null) }
+            val safeInset = with(LocalDensity.current) { 28.dp.toPx() }
+            LaunchedEffect(panel) {
+                slide.animateTo(1f, tween(if (reduced) 0 else 210))
+                panel?.takeIf { it.isAttached }?.let {
+                    onCovered(it.localToScreen(Offset.Zero).x + safeInset)
+                }
+            }
+            Surface(Modifier.fillMaxHeight().fillMaxWidth(.8f).onGloballyPositioned { panel = it }.graphicsLayer {
                 translationX = (1f - slide.value) * size.width
             }, color = JourneyPopupBackground,
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)) {
@@ -462,7 +469,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
         val margin = with(density) { 16.dp.roundToPx() }
         val seed = node.plan.id.hashCode()
         val motion = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
-        val phase = bubbleClock(motion && !finished && !scrolling, seed)
+        val coveredFrom = LocalCoveredFrom.current
+        var covered by remember(coveredFrom) { mutableStateOf(false) }
+        val phase = bubbleClock(motion && !finished && !scrolling && !covered, seed)
         var circleTop by remember { mutableIntStateOf(Int.MIN_VALUE) }
         val slot = if (scrolling || circleTop == Int.MIN_VALUE) null else guard?.slot(
             circleTop, with(density) { 98.dp.roundToPx() }, margin, with(density) { pointerDepth.roundToPx() })
@@ -476,6 +485,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Box(Modifier.size(98.dp).activityLight(phase, color, seed).onGloballyPositioned {
                 circleTop = it.positionInWindow().y.roundToInt()
+                if (coveredFrom.isFinite()) {
+                    covered = it.localToScreen(Offset.Zero).x - 10f * density.density >= coveredFrom
+                }
             }.drawBehind {
                 val stroke = 8.dp.toPx()
                 val inset = stroke / 2

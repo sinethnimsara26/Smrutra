@@ -119,7 +119,9 @@ internal fun SmrutraScreen(
                 Page.Progress, Page.Settings, Page.Extra, Page.Summary)
             Box(Modifier.fillMaxSize().padding(insets).imePadding()
                 .leftSwipeMenu(navigationAllowed && !app.busy && !menuOpen) { menuOpen = true }) {
-                if (menuOpen) JourneyDrawer(app, importPack) { menuOpen = false }
+                var coveredFrom by remember(menuOpen) { androidx.compose.runtime.mutableFloatStateOf(Float.POSITIVE_INFINITY) }
+                if (menuOpen) JourneyDrawer(app, importPack, { coveredFrom = it }) { menuOpen = false }
+                androidx.compose.runtime.CompositionLocalProvider(LocalCoveredFrom provides coveredFrom) {
                 DashboardContent(app.page, library?.settings?.reducedMotion == true) { page ->
                     when (page) {
                         Page.Today -> JourneyHome(app, importPack) { menuOpen = true }
@@ -140,6 +142,7 @@ internal fun SmrutraScreen(
                         Page.Summary -> Summary(app)
                         Page.Auxiliary -> AuxiliaryScreen(app)
                     }
+                }
                 }
             }
         }

@@ -1,6 +1,6 @@
 package com.smrutra.app
 
-import androidx.compose.animation.core.*
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -8,6 +8,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.unit.dp
 
@@ -31,10 +32,29 @@ internal fun bubblePhase(clock: Float, seed: Int): Float {
 internal fun bubbleClock(active: Boolean, seed: Int): State<Float> {
     if (!active) return remember { mutableFloatStateOf(-1f) }
     val cycle = 1810 + Math.floorMod(seed, 5) * 133
-    val clock = rememberInfiniteTransition(label = "Activity light")
-        .animateFloat(0f, cycle.toFloat(), infiniteRepeatable(tween(cycle, easing = LinearEasing)),
-            label = "Activity light position")
-    return remember(clock, seed) { derivedStateOf { bubblePhase(clock.value, seed) } }
+    // All three consumers are at rest after the glyph's final envelope.
+    // Sleep through that interval, but keep the original wall-clock phase.
+    return produceState(bubblePhase(0f, seed), seed, cycle) {
+        val duration = coroutineContext[androidx.compose.ui.MotionDurationScale]
+        var last = withFrameNanos { it }
+        var elapsed = 0.0
+        while (true) {
+            val scale = duration?.scaleFactor ?: 1f
+            if (scale <= 0f) {
+                value = -1f
+                snapshotFlow { duration?.scaleFactor ?: 1f }.first { it > 0f }
+                last = withFrameNanos { it }
+                continue
+            }
+            val p = withFrameNanos { time ->
+                elapsed = (elapsed + (time - last) / (scale * 1_000_000.0)) % cycle
+                last = time
+                bubblePhase(elapsed.toFloat(), seed)
+            }
+            value = if (p >= .61f) -1f else p
+            if (p >= .61f) kotlinx.coroutines.delay(((1f - p) * cycle * scale).toLong() - 20L)
+        }
+    }
 }
 
 private fun Float.envelope(start: Float, end: Float): Float {
@@ -53,6 +73,9 @@ internal fun Modifier.liveGlyph(phase: State<Float>) = graphicsLayer {
 
 // Reflected light stays on the dome. The progress arc remains a separate layer.
 internal fun Modifier.bubbleDome(phase: State<Float>) = drawWithCache {
+    val layer = obtainGraphicsLayer().apply {
+        compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+    }
     val lens = Brush.radialGradient(
         0f to Color.White.copy(.25f), .48f to Color.Transparent,
         .77f to Color.Black.copy(.09f), .91f to Color.White.copy(.32f),
@@ -60,20 +83,23 @@ internal fun Modifier.bubbleDome(phase: State<Float>) = drawWithCache {
         center = Offset(size.width / 2, size.height / 2), radius = size.minDimension / 2)
     val reflection = Brush.linearGradient(listOf(Color.White.copy(.52f), Color.Transparent,
         Color.Transparent, Color.White.copy(.28f)), start = Offset.Zero, end = Offset(size.width, size.height))
-    onDrawWithContent {
-        val p = phase.value
+    layer.record {
         drawOval(lens)
         drawOval(reflection)
         val inset = 4.dp.toPx()
         drawArc(Color.White.copy(.6f), 211f, 70f, false, Offset(inset, inset),
             Size(size.width - 2 * inset, size.height - 2 * inset),
             style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+    }
+    onDrawWithContent {
+        drawLayer(layer)
+        val p = phase.value
         if (p >= 0f) glint(((p - .08f) / .42f).coerceIn(0f, 1f), .8f)
         drawContent()
     }
 }
 
-internal fun Modifier.activityLight(phase: State<Float>, color: Color, seed: Int) = drawWithContent {
+internal fun Modifier.activityLight(phase: State<Float>, color: Color, seed: Int) = graphicsLayer().drawWithContent {
     val p = phase.value
     if (p < 0f) {
         drawContent()

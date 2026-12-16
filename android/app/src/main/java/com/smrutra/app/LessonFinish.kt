@@ -205,7 +205,7 @@ internal fun QuestionTitle(label: String, id: String, reduced: Boolean) {
 
 @Composable
 internal fun QuestionRachel(pose: String, size: Int, reduced: Boolean, correct: Boolean,
-                            reward: State<Float>, interlude: State<Float>, variant: Int, active: Boolean) {
+                            reward: State<Float>, interlude: State<Float>, variant: Int, active: Boolean, art: VictoryArt) {
     val ms = interlude.value
     if (active && ms < 1580f && !reduced) {
         val art = rememberRatingArt(1L, 0)
@@ -219,5 +219,5 @@ internal fun QuestionRachel(pose: String, size: Int, reduced: Boolean, correct: 
         }
         return
     }
-    RecognitionGuide(pose, size, reduced, correct, reward)
+    RecognitionGuide(pose, size, reduced, correct, reward, art)
 }

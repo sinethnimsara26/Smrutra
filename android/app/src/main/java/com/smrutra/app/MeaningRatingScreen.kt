@@ -146,6 +146,7 @@ internal fun MeaningRatingScreen(app: AppController) {
             density.fontScale > 1.25f -> 104
             else -> 166
         }
+        val victory = if (recognition) rememberVictoryArt(portraitSize, reduced) else null
         val word = item.form.displayWord()
         val style = MaterialTheme.typography.headlineMedium.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Bold)
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
@@ -156,7 +157,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     key(slot.ordinal) {
-                        if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo)
+                        if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo, requireNotNull(victory))
                         else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
                     }
                     PromptBubble(false) { Text(word, style = style) }
@@ -164,7 +165,7 @@ internal fun MeaningRatingScreen(app: AppController) {
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     key(slot.ordinal) {
-                        if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo)
+                        if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo, requireNotNull(victory))
                         else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
                     }
                     PromptBubble(true) {

@@ -31,6 +31,12 @@ android {
             assets.srcDir(layout.buildDirectory.dir("fontAudit"))
         }
     }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "release.pro")
+        }
+    }
     buildFeatures { compose = true }
     sourceSets.named("main") { assets.srcDir(layout.buildDirectory.dir("journeyDemoAssets")) }
     sourceSets.named("androidTest") { assets.srcDir("schemas") }

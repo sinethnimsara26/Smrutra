@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
@@ -44,6 +45,7 @@ internal fun Modifier.glassSurface(): Modifier = clip(RoundedCornerShape(28.dp))
 
 internal fun Modifier.panelGlass(arrival: () -> Float): Modifier = appLight(1, arrival)
 private class GlassScene(val image: android.graphics.Bitmap, val drift: androidx.compose.runtime.State<Offset>)
+internal val LocalCoveredFrom = androidx.compose.runtime.compositionLocalOf { Float.POSITIVE_INFINITY }
 private val LocalGlass = androidx.compose.runtime.staticCompositionLocalOf<GlassScene?> { null }
 
 @androidx.compose.runtime.Composable
@@ -146,7 +148,11 @@ internal fun Modifier.finishLight(kind: Int, viewport: Offset, phase: () -> Floa
         }
     } else {
         var origin by remember { mutableStateOf(Offset.Zero) }
-        ambientRim(kind, requireNotNull(LocalGlass.current)).onGloballyPositioned {
+        val coveredFrom = LocalCoveredFrom.current
+        var covered by remember(coveredFrom) { mutableStateOf(false) }
+        val rim = if (covered) this else ambientRim(kind, requireNotNull(LocalGlass.current))
+        rim.onGloballyPositioned {
+            if (coveredFrom.isFinite()) covered = it.localToScreen(Offset.Zero).x >= coveredFrom
             val pos = it.positionInWindow()
             // Lighting is low frequency. Leave geometry and hit testing at full precision.
             if (kind != 3 || (pos - origin).getDistanceSquared() >= 24f * 24f) origin = pos
@@ -157,7 +163,7 @@ internal fun Modifier.finishLight(kind: Int, viewport: Offset, phase: () -> Floa
 
 // The child display list retains the refractive shader and text. Only the two
 // narrow perimeter strokes change during idle frames. No backdrop readback.
-private fun Modifier.ambientRim(kind: Int, scene: GlassScene) = drawWithCache {
+private fun Modifier.ambientRim(kind: Int, scene: GlassScene) = graphicsLayer().drawWithCache {
     val corner = CornerRadius(if (kind == 3) size.minDimension / 2 else minOf(28.dp.toPx(), size.height / 2))
     val radius = corner.x
     val span = (size.width - radius * 2).coerceAtLeast(0f)
@@ -208,14 +214,30 @@ private fun Modifier.finishShader(kind: Int, viewport: Offset, origin: () -> Off
     return drawWithCache {
         shader.setFloatUniform("bounds", size.width, size.height)
         shader.setFloatUniform("radius", if (kind == 3) size.minDimension / 2 else minOf(28.dp.toPx(), size.height*.5f))
+        // A shader mutation invalidates Skia's native shader. Retain the exact
+        // recorded glass, independent of animated children and perimeter strokes.
+        val layer = obtainGraphicsLayer().apply {
+            compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+        }
+        var previousOrigin = Offset.Unspecified
+        var previousPhase = Float.NaN
+        var previousPressure = Float.NaN
         onDrawBehind {
             val start = origin()
-            shader.setFloatUniform("origin", start.x, start.y)
-            if (kind != 3) {
-                shader.setFloatUniform("phase", phase())
-                shader.setFloatUniform("pressure", pressure())
+            val progress = if (kind == 3) 1f else phase()
+            val depth = if (kind == 3) 0f else pressure()
+            if (start != previousOrigin || progress != previousPhase || depth != previousPressure) {
+                shader.setFloatUniform("origin", start.x, start.y)
+                shader.setFloatUniform("phase", progress)
+                shader.setFloatUniform("pressure", depth)
+                layer.record {
+                    drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+                }
+                previousOrigin = start
+                previousPhase = progress
+                previousPressure = depth
             }
-            drawIntoCanvas { it.nativeCanvas.drawRect(0f,0f,size.width,size.height,paint) }
+            drawLayer(layer)
         }
     }
 }
