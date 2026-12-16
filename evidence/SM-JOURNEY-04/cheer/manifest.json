@@ -1,0 +1,28 @@
+{
+  "build": "8e51587d0216e06dd2207b9821b3a8cba541a5a06542461dc35cbf1fd06902a1",
+  "variant": "arm64 release API 34",
+  "fontScale": 1.0,
+  "timing": "60 fps export with device playback and 6 fps portrait sheet",
+  "files": [
+    {
+      "utc": "2026-12-16T12:02:24.6856357Z",
+      "bytes": 571194,
+      "id": "cheer.mp4",
+      "sha256": "108F31727486A9405E3D00A88FFA3AC02539A0DAA00EB895332C3E7002DDAC52"
+    },
+    {
+      "utc": "2026-12-16T12:03:03.5586450Z",
+      "bytes": 103429,
+      "id": "cheer.jpg",
+      "sha256": "8D9BFEA030414BB9B50BDDD80355D227F154C225C7963306DBDE105549C3FC37"
+    },
+    {
+      "utc": "2026-12-16T12:03:03.7336660Z",
+      "bytes": 292169,
+      "id": "fresh.png",
+      "sha256": "2AC1D8805D77C3E7FDC5F9A8CF0DCE559765A54EDD64A649771B28A157DCFF67"
+    }
+  ],
+  "commit": "11b75faac73f53981ac4fd029f7811ad5483f53c",
+  "test": "English demo held correct answer, then demo reset"
+}
