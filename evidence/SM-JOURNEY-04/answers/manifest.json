@@ -1,0 +1,137 @@
+{
+  "variant": "signed release 0.6.0-dev (10)",
+  "apk": "f0d9dcde90eef8245d34f1ebc6b658f9215120fce025cbbc4c6117f406312a11",
+  "font": 1,
+  "files": [
+    {
+      "timing": "15200/1001,0.784117",
+      "bytes": 68075,
+      "utc": "2026-12-16T10:30:32.2153912Z",
+      "sha256": "0035A14A64BE673330535A33C0DF74634CB30B4651D6AADA78D84C9DAA155185",
+      "result": "verified handset replay",
+      "id": "Again.mp4"
+    },
+    {
+      "timing": "8940000/467467,7.791117",
+      "bytes": 374328,
+      "utc": "2026-12-16T10:29:06.0636369Z",
+      "sha256": "9769E284679D6F26171CB1F2E28EF6B2598B93EE5AC06EB2D85CA66FBAC0DA7E",
+      "result": "verified handset replay",
+      "id": "correction.mp4"
+    },
+    {
+      "timing": null,
+      "bytes": 282310,
+      "utc": "2026-12-16T10:31:31.0626128Z",
+      "sha256": "45C61DFF4CEF276349AD7EAEE7355FDCEF507C237A68673C6150F6B01871617A",
+      "result": "verified handset replay",
+      "id": "delivered.png"
+    },
+    {
+      "timing": "600000/37037,0.784117",
+      "bytes": 85496,
+      "utc": "2026-12-16T10:31:09.7354310Z",
+      "sha256": "7E7121C02E8DB1DBC7E1A2EB9FD8867F1CF77BE40009C001C483F6674E8AD9E0",
+      "result": "verified handset replay",
+      "id": "Easy.mp4"
+    },
+    {
+      "timing": null,
+      "bytes": 204391,
+      "utc": "2026-12-16T10:23:56.1714627Z",
+      "sha256": "3617ABC742A7D0040B4270EF1E7F784E2B493288995A3A59ACD3BF4611AEA7D7",
+      "result": "verified handset replay",
+      "id": "final-kiln.png"
+    },
+    {
+      "timing": null,
+      "bytes": 218861,
+      "utc": "2026-12-16T10:23:52.6154463Z",
+      "sha256": "A4182409EF615AA6D3B66B864C735D7D6E6DE77B3F990AEEE87EEBEA913F52AF",
+      "result": "verified handset replay",
+      "id": "final-restored.png"
+    },
+    {
+      "timing": null,
+      "bytes": 208097,
+      "utc": "2026-12-16T10:28:50.9999556Z",
+      "sha256": "7C64A306B03C06E89BC02501CB58F2ABDFE1140E588D21EF7A61F131D4084B59",
+      "result": "verified handset replay",
+      "id": "first.png"
+    },
+    {
+      "timing": "1180/77,0.830972",
+      "bytes": 64667,
+      "utc": "2026-12-16T10:30:57.1533532Z",
+      "sha256": "9C398D29DBE53A4BCA7CC4B56D63D8200E03BF44B096C3545D74BFAFDD2A3D59",
+      "result": "verified handset replay",
+      "id": "Good.mp4"
+    },
+    {
+      "timing": null,
+      "bytes": 224413,
+      "utc": "2026-12-16T10:29:27.8146209Z",
+      "sha256": "FEA00076658A6F24377B7E9406636D24C300D4DF677237E0AA41F049491A8FD0",
+      "result": "verified handset replay",
+      "id": "grades-first.png"
+    },
+    {
+      "timing": "7500/1573,4.404400",
+      "bytes": 104507,
+      "utc": "2026-12-16T10:30:44.6690688Z",
+      "sha256": "5BA8A2CBE64E329BB88316E0119BA8FF6C62C24B21B2C9AD5F446E550C9B0C52",
+      "result": "verified handset replay",
+      "id": "Hard.mp4"
+    },
+    {
+      "timing": "115000/4719,6.256250",
+      "bytes": 367215,
+      "utc": "2026-12-16T10:28:34.4326628Z",
+      "sha256": "EE14C86E00B4E22C2C25153045AFBF38B01BC1A1C41F75CA9E4BC75B186E281A",
+      "result": "verified handset replay",
+      "id": "successive.mp4"
+    },
+    {
+      "timing": null,
+      "bytes": 196295,
+      "utc": "2026-12-16T10:30:35.5906332Z",
+      "sha256": "666DE9469236123724CED11EE8331297042FF39847881B981D4C884DEC8E83C5",
+      "result": "verified handset replay",
+      "id": "verified-Again.png"
+    },
+    {
+      "timing": null,
+      "bytes": 196488,
+      "utc": "2026-12-16T10:31:13.0814765Z",
+      "sha256": "76CBAFB85F0827209B0C87D3A9550D0F99722FAD9BE1A9590779B459E0F06E67",
+      "result": "verified handset replay",
+      "id": "verified-Easy.png"
+    },
+    {
+      "timing": null,
+      "bytes": 192607,
+      "utc": "2026-12-16T10:31:00.4982057Z",
+      "sha256": "F646BCD84ADE548672F289F692BD91F43E2F0A616731D03A9D972759FC61C94F",
+      "result": "verified handset replay",
+      "id": "verified-Good.png"
+    },
+    {
+      "timing": null,
+      "bytes": 196877,
+      "utc": "2026-12-16T10:30:47.9805112Z",
+      "sha256": "332AF430CCC483062EB8690179F89B067D4C7D88873E6042D69A9848645BC96C",
+      "result": "verified handset replay",
+      "id": "verified-Hard.png"
+    },
+    {
+      "timing": null,
+      "bytes": 106265,
+      "utc": "2026-12-16T10:31:17.4622737Z",
+      "sha256": "6F3941CA66A57429D0E7368DC8ACC2D46E45DC73C8BCAD828E614AE1D9E7359A",
+      "result": "verified handset replay",
+      "id": "verified-summary.png"
+    }
+  ],
+  "viewport": "720x1610 cropped 74 top 32 bottom",
+  "build": "1b865c8141d8105afc3c9d48a69ae1a326898582"
+}
