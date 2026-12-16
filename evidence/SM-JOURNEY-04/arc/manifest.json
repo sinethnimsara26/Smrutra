@@ -1,0 +1,65 @@
+{
+  "before": "c70f05ef4f5689f347ab849349ecf38ff457e7d6",
+  "files": [
+    {
+      "id": "arc",
+      "captured": "2026-12-16T09:31:37.4829333Z",
+      "sha256": "A01A58146F535E2FEBD7BA437DE54D4C1DB3C2DE22C2E2D400C5205BBCFF69DA",
+      "font": "1.0",
+      "bytes": 279506,
+      "result": "captured"
+    },
+    {
+      "id": "sunday",
+      "captured": "2026-12-16T09:32:10.6145404Z",
+      "sha256": "E09789332D44FE7A12A86BF7028E19EE7E85E3BB0A26E2FE59F6FEF96846147B",
+      "font": "1.0",
+      "bytes": 300551,
+      "result": "captured"
+    },
+    {
+      "id": "arc1.5",
+      "captured": "2026-12-16T09:32:01.9278052Z",
+      "sha256": "17DE53717BBC4C5F3D9A517BA6D1144E1FD9B7EC542750CCE7E06BD9E049BB58",
+      "font": "1.5",
+      "bytes": 277667,
+      "result": "captured"
+    },
+    {
+      "id": "arc2.0",
+      "captured": "2026-12-16T09:32:04.9274075Z",
+      "sha256": "FBCB8D1A6CB65F468FC0AEBBBE2D1C416ABD587901A7EF0BD859D53529466CAC",
+      "font": "2.0",
+      "bytes": 287498,
+      "result": "captured"
+    },
+    {
+      "id": "bottom",
+      "captured": "2026-12-16T09:31:57.6420249Z",
+      "sha256": "56CBB33FE00E7B6441B219EA10C67A81807099B06BEB1CABA095414D83F97DB4",
+      "font": "1.0",
+      "bytes": 166287,
+      "result": "captured"
+    },
+    {
+      "id": "before",
+      "captured": "2026-12-16T09:28:05.0586637Z",
+      "sha256": "A8B90B1CB6D0D796D08734DD329019DCB2D0A7EA00C5681C7DB27195BB0BFCCF",
+      "font": "1.0",
+      "bytes": 234467,
+      "result": "captured"
+    },
+    {
+      "id": "scroll",
+      "captured": "2026-12-16T09:32:37.5167477Z",
+      "sha256": "0BB1F1B0E3A569A1C07E461C5569503DF792EB64019A4FD8CE0E90156754C9B8",
+      "font": "1.0",
+      "bytes": 371211,
+      "result": "captured"
+    }
+  ],
+  "sha": "f13d5ae58cbb808924acc21ccb819c35e77c0add",
+  "video": "92380000/11017377,7.200900",
+  "variant": "signed arm64 release 0.6.0-dev 10",
+  "viewport": "720x1610 cropped 74 top 32 bottom"
+}

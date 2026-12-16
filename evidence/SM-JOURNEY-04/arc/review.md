@@ -1,0 +1,2 @@
+# Path layout correction
+Compare before and sunday on the same historical date. Portrait width budget rose from 35% to 54%. The moving arc uses each visible item center relative to the viewport. The face changed from 99 to 72 dp and ring from 130 to 94 dp. Bottom context opens on tap. Screens at 1.5 and 2 font scale, restored to 1.0. Scroll recording uses swipe 510 350 510 1380 1100 followed by tap 192 930 to return to today. 12/147 janky frames, p95 36 ms, versus prior 26/406 at 36 ms with different actions. No matched performance claim.
