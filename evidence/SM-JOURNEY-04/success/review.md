@@ -1,0 +1,2 @@
+# Success feedback revision
+Two consecutive synthetic wins. System bars cropped, silent device capture. The second answer lifts, shines and settles above a three-crest wave. Check and Continue both measured [36,1450][684,1554] on 720x1610. Compared with the previous delivery, the panel now reaches both edges and only the heading rides the wave. Owner review pending. DND active, speaker playback unverified.

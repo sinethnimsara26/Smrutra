@@ -1,0 +1,28 @@
+{
+  "test": "Two consecutive correct English demo reviews",
+  "timing": "60 fps export, second result at 5.03s, sheet from 4.95s at 12 fps",
+  "fontScale": 1.0,
+  "commit": "0ff36e4cdbeeada3bbb1edf7ebb6fc47802a56f2",
+  "build": "52ac2e53db21d7f3ed7ac779833d32762e4a5bffef99bf0e0811daeeeae660da",
+  "variant": "arm64 release API 34",
+  "files": [
+    {
+      "bytes": 699239,
+      "utc": "2026-12-16T11:40:22.0366013Z",
+      "sha256": "897FBAE7E003992C03FCDEDFEE81822C76B8F11206E82AE649C5750D29DB3450",
+      "id": "wins.mp4"
+    },
+    {
+      "bytes": 54614,
+      "utc": "2026-12-16T11:40:22.5267837Z",
+      "sha256": "446638D19CE01372AB6769BE3019C8F02EBAA95EBD3685F3C2082F6DBAA4080C",
+      "id": "wave.jpg"
+    },
+    {
+      "bytes": 204657,
+      "utc": "2026-12-16T11:40:22.3552026Z",
+      "sha256": "FE554915E6F73A858C3D3DD927426E0665B9D097021EBFA67DB1ED8280282CD2",
+      "id": "result.png"
+    }
+  ]
+}
