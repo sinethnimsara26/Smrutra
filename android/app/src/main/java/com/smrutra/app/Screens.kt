@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -545,35 +546,48 @@ private fun Study(app: AppController) {
     val mask = card.letterMask?.takeUnless { card.fullAnswer }
     val keyboard = LocalSoftwareKeyboardController.current
     val completed = app.sessionSize - app.queue.size + if (card.saved) 1 else 0
-    LessonShell(completed, app.sessionSize, app.library?.settings?.reducedMotion == true,
-        !app.busy, "Close lesson", app::leaveStudy) {
+    val reduced = app.library?.settings?.reducedMotion == true
+    val answer = if (mask == null) card.answer else card.missingLetters
+    val valid = if (mask == null) answer.isNotBlank() else completeLetterClue(mask, answer) != null
+    val submit = { keyboard?.hide(); app.checkAnswer() }
+    val ready = card.letterClueReady || card.rehearsal || card.fullAnswer
+    LessonShell(completed, app.sessionSize, reduced, !app.busy, "Close lesson", app::leaveStudy,
+        footer = if (card.feedback == null && ready) ({
+            GameButton("Check answer", submit, Modifier.fillMaxWidth(), valid && !app.busy, reduced)
+        }) else null) {
         Heading(if (card.rehearsal) "Practice the word" else if (mask != null) "Fill the letters" else "Recall the word")
         Secondary("Item ${app.sessionSize - app.queue.size + 1} of ${app.sessionSize} · ${card.item.language}")
-        Panel {
-            if (card.item.partOfSpeech.isNotBlank()) Secondary(card.item.partOfSpeech)
-            Text(card.item.meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            if (mask != null && card.feedback == null) {
-                Text(letterPreview(mask, card.missingLetters), style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { contentDescription = letterPreview(mask, card.missingLetters)
-                        .replace(LETTER_SLOT.toString(), " blank ") })
-            } else if (card.hintText.isNotEmpty()) {
-                Text("Clue · " + card.hintText.replace("＿", "＿\u2009"), style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                if (card.feedback == null && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
-                    GuideNote(guides[0], Expressions.forFeedback(FeedbackEvent.Hint),
-                        app.library?.settings?.reducedMotion == true, "Use the clue to try the word.")
+        val density = LocalDensity.current
+        val roomForPortrait = card.feedback == null && density.fontScale <= 1.25f &&
+            WindowInsets.ime.getBottom(density) == 0
+        val prompt: @Composable () -> Unit = {
+            Panel {
+                if (card.item.partOfSpeech.isNotBlank()) Secondary(card.item.partOfSpeech)
+                Text(card.item.meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                if (mask != null && card.feedback == null) {
+                    val preview = letterPreview(mask, card.missingLetters)
+                    Text(preview, style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.semantics { contentDescription = preview.replace(LETTER_SLOT.toString(), " blank ") })
+                } else if (card.hintText.isNotEmpty()) {
+                    Text("Clue · " + card.hintText.replace("＿", "＿\u2009"), style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
             }
         }
+        if (roomForPortrait) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val portrait = (maxWidth.value * .5f).toInt().coerceIn(112, 182)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CastPortrait(guides.first(), Expressions.resolve("neutral"), reduced, portrait)
+                    Box(Modifier.weight(1f)) { prompt() }
+                }
+            }
+        } else {
+            prompt()
+        }
         val feedback = card.feedback
         if (feedback == null) {
-            if (!card.letterClueReady && !card.rehearsal && !card.fullAnswer) return@LessonShell
-            val submit = {
-                keyboard?.hide()
-                app.checkAnswer()
-            }
-            val answer = if (mask == null) card.answer else card.missingLetters
-            val valid = if (mask == null) answer.isNotBlank() else completeLetterClue(mask, answer) != null
+            if (!ready) return@LessonShell
             OutlinedTextField(answer, { input ->
                 if (mask == null && input.length <= 512) app.card = card.copy(answer = input)
                 if (mask != null && input.length <= mask.count { it == LETTER_SLOT } && input.all { it in '!'..'~' }) {
@@ -585,7 +599,6 @@ private fun Study(app: AppController) {
                 singleLine = true, enabled = !app.busy,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
                 keyboardActions = KeyboardActions(onDone = { if (valid && !app.busy) submit() }))
-            Action("Check answer", valid && !app.busy, submit)
             if (mask != null) {
                 if (card.nextLetterMask != null) Alternative("Show one more letter", !app.busy) { app.revealExtraLetter() }
                 Alternative("Type full answer", !app.busy) { app.useFullAnswer() }

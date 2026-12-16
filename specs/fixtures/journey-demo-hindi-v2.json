@@ -1,0 +1,261 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "id": "journey-demo-hi-entry-1",
+      "language": "hi",
+      "form": "अभ्यास",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-1",
+          "revision": 1,
+          "meaning": "Repeated work to improve a skill.",
+          "item": {
+            "id": "journey-demo-hi-item-1",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-2",
+      "language": "hi",
+      "form": "प्रयास",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-2",
+          "revision": 1,
+          "meaning": "An effort to achieve something.",
+          "item": {
+            "id": "journey-demo-hi-item-2",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-3",
+      "language": "hi",
+      "form": "विकल्प",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-3",
+          "revision": 1,
+          "meaning": "A choice among possible courses of action.",
+          "item": {
+            "id": "journey-demo-hi-item-3",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-4",
+      "language": "hi",
+      "form": "निर्णय",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-4",
+          "revision": 1,
+          "meaning": "A conclusion reached after consideration.",
+          "item": {
+            "id": "journey-demo-hi-item-4",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-5",
+      "language": "hi",
+      "form": "परिणाम",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-5",
+          "revision": 1,
+          "meaning": "The outcome produced by an action.",
+          "item": {
+            "id": "journey-demo-hi-item-5",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-6",
+      "language": "hi",
+      "form": "विश्वास",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-6",
+          "revision": 1,
+          "meaning": "Trust or confidence in someone or something.",
+          "item": {
+            "id": "journey-demo-hi-item-6",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-7",
+      "language": "hi",
+      "form": "प्रतीक्षा",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-7",
+          "revision": 1,
+          "meaning": "The act of waiting.",
+          "item": {
+            "id": "journey-demo-hi-item-7",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-8",
+      "language": "hi",
+      "form": "धैर्य",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-8",
+          "revision": 1,
+          "meaning": "Patience under delay or difficulty.",
+          "item": {
+            "id": "journey-demo-hi-item-8",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-9",
+      "language": "hi",
+      "form": "व्यवस्था",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-9",
+          "revision": 1,
+          "meaning": "An organized arrangement or system.",
+          "item": {
+            "id": "journey-demo-hi-item-9",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-10",
+      "language": "hi",
+      "form": "स्मृति",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-10",
+          "revision": 1,
+          "meaning": "The ability to remember, or a memory.",
+          "item": {
+            "id": "journey-demo-hi-item-10",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-11",
+      "language": "hi",
+      "form": "सहयोग",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-11",
+          "revision": 1,
+          "meaning": "Working together toward a shared purpose.",
+          "item": {
+            "id": "journey-demo-hi-item-11",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-12",
+      "language": "hi",
+      "form": "जिज्ञासा",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-12",
+          "revision": 1,
+          "meaning": "A desire to know or learn.",
+          "item": {
+            "id": "journey-demo-hi-item-12",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-13",
+      "language": "hi",
+      "form": "स्वतंत्र",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-13",
+          "revision": 1,
+          "meaning": "Free to act independently.",
+          "item": {
+            "id": "journey-demo-hi-item-13",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-14",
+      "language": "hi",
+      "form": "महत्त्वपूर्ण",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-14",
+          "revision": 1,
+          "meaning": "Having significant value or consequence.",
+          "item": {
+            "id": "journey-demo-hi-item-14",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-15",
+      "language": "hi",
+      "form": "स्पष्ट",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-15",
+          "revision": 1,
+          "meaning": "Easy to understand or perceive.",
+          "item": {
+            "id": "journey-demo-hi-item-15",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "journey-demo-hi-entry-16",
+      "language": "hi",
+      "form": "धीरे धीरे",
+      "senses": [
+        {
+          "id": "journey-demo-hi-sense-16",
+          "revision": 1,
+          "meaning": "Gradually, a little at a time.",
+          "item": {
+            "id": "journey-demo-hi-item-16",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    }
+  ]
+}

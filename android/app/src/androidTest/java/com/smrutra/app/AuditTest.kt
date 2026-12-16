@@ -55,6 +55,18 @@ class AuditTest {
             val menu = find("Menu")
             val bounds = Rect().also(menu::getBoundsInScreen)
             assertTrue("Menu touch target is at least 48 dp", bounds.height() >= minimum && bounds.width() >= minimum)
+            val courseLabel = run {
+                var label = ""
+                scenario.onActivity { label = ViewModelProvider(it)[AppController::class.java].course.label }
+                label
+            }
+            val pill = Rect().also(find(courseLabel)::getBoundsInScreen)
+            val viewport = Rect().also { rect ->
+                scenario.onActivity { activity -> activity.window.decorView.getGlobalVisibleRect(rect) }
+            }
+            val tolerance = (2 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+            assertTrue("Course pill remains centered", kotlin.math.abs(pill.centerX() - viewport.centerX()) <= tolerance)
+            assertTrue("Drawer control is right of the course pill", bounds.left >= pill.right)
             assertTrue(menu.performAction(AccessibilityNodeInfo.ACTION_CLICK))
             select("Library", Page.Library)
             scenario.onActivity { ViewModelProvider(it)[AppController::class.java].navigate(Page.Today) }

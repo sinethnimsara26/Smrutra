@@ -360,9 +360,14 @@ internal class AppController(
         now = Instant.now().epochSecond
     }
 
+    val isJourneyDemo: Boolean get() = context.packageName == "com.smrutra.app.demo"
+
     suspend fun openLibrary() {
         if (library != null) return
         try {
+            if (isJourneyDemo) withContext(Dispatchers.IO) {
+                store.populateJourneyDemo(context, Instant.now().epochSecond)
+            }
             reload()
         } catch (error: CancellationException) {
             throw error

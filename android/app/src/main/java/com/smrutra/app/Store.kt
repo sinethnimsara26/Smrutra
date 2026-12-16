@@ -307,6 +307,35 @@ internal data class RestorePreview(
 internal class Store(private val db: SmrutraDb) {
     private val dao = db.dao()
 
+
+    suspend fun populateJourneyDemo(context: android.content.Context, now: Long) {
+        check(context.packageName == "com.smrutra.app.demo")
+        db.withTransaction {
+            if (library().items.isNotEmpty()) return@withTransaction
+            for (asset in listOf("learning-demo.smrpack", "recognition-demo.smrpack", "journey-hindi.smrpack")) {
+                val bytes = context.assets.open(asset).use { it.readBytes() }
+                applyImport(previewImport(bytes))
+            }
+            val english = journeyCourses.first()
+            val hindi = journeyCourses.single { it.id == "hi" }
+            settings(Settings(dailyGoal = 4).withWorkload(hindi, 3))
+            val items = library().items.associateBy(Item::id)
+            for (course in listOf(english, hindi)) {
+                for ((offset, complete) in listOf(8L to true, 3L to false, 0L to false)) {
+                    val timestamp = now - offset * 86_400
+                    recallPath(course, timestamp)
+                    val plan = checkNotNull(planDailyRecall(course, timestamp))
+                    val slots = if (complete) plan.slots else plan.slots.take(1)
+                    for (slot in slots.filterNot(JourneySlot::resolved)) {
+                        val item = items.getValue(slot.itemId)
+                        review(item.id, item.revision, UUID.randomUUID().toString(), item.form,
+                            false, false, "good", timestamp, localDay(timestamp), journeySlot = slot)
+                    }
+                }
+            }
+        }
+    }
+
     private suspend fun journeySnapshot(): List<PlannedJourney> {
         val slots = dao.allJourneySlots().groupBy(JourneySlot::planId)
         val checkpoints = dao.journeyCheckpoints().associateBy(JourneyCheckpoint::planId)

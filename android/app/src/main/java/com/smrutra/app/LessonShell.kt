@@ -11,7 +11,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,24 +40,29 @@ internal fun LessonShell(
 ) {
     val target = (completed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
     val animated by animateFloatAsState(target, tween(if (reducedMotion) 0 else 280), label = "Lesson progress")
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextButton(onClick = onClose, enabled = closeEnabled,
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .semantics { contentDescription = closeLabel }) {
-                Text("×", style = MaterialTheme.typography.headlineSmall)
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconButton(onClick = onClose, enabled = closeEnabled, modifier = Modifier.size(48.dp)) {
+                Icon(painterResource(R.drawable.ic_close), closeLabel, Modifier.size(31.dp))
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth().height(16.dp), strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
-                Text("$completed of $total completed", style = MaterialTheme.typography.labelMedium)
-            }
+            LinearProgressIndicator(progress = { animated },
+                modifier = Modifier.weight(1f).height(18.dp)
+                    .semantics { contentDescription = "$completed of $total completed" },
+                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-            .padding(top = 10.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
-            content = content)
-        if (footer != null) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp, top = 6.dp)) {
-            footer()
+        if (footer == null) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(top = 12.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+        } else {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val minContent = if (LocalDensity.current.fontScale <= 1.2f) maxHeight else 0.dp
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .heightIn(min = minContent).padding(top = 12.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+            }
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp, top = 6.dp)) { footer() }
         }
     }
 }
@@ -66,7 +76,7 @@ internal fun LessonAnswerFeedback(
     val entering = androidx.compose.runtime.remember { androidx.compose.animation.core.MutableTransitionState(false) }
     entering.targetState = true
     val animated = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
-    AnimatedVisibility(entering, enter = if (animated) fadeIn(tween(200)) + expandVertically(tween(260))
+    AnimatedVisibility(entering, enter = if (animated) fadeIn(tween(200)) + expandVertically(tween(260), expandFrom = Alignment.Bottom)
         else androidx.compose.animation.EnterTransition.None) {
         DeckSurface(if (correct) 1 else 2) {
             Text(if (correct) "Correct" else "Not quite",

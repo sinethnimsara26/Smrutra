@@ -73,19 +73,16 @@ internal fun MeaningRatingScreen(app: AppController) {
         onClose = close,
         footer = footerLabel?.let { label ->
             {
-                Button(onClick = {
+                GameButton(label, onClick = {
                     when (label) {
                         "Continue" -> continueLesson()
                         "Check answer" -> if (slot != null && selectedChoice != null)
                             app.recognizeMeaning(slot, selectedChoice)
                         "Show answer" -> revealed = true
                     }
-                }, enabled = !app.busy && (label != "Check answer" || selectedChoice != null),
-                    colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFFB6EFDA),
-                        contentColor = androidx.compose.ui.graphics.Color(0xFF142E29)),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                    Text(label, fontWeight = FontWeight.Bold)
-                }
+                }, modifier = Modifier.fillMaxWidth(),
+                    enabled = !app.busy && (label != "Check answer" || selectedChoice != null),
+                    reducedMotion = reduced)
             }
         }) {
         if (slot == null) {
@@ -104,7 +101,8 @@ internal fun MeaningRatingScreen(app: AppController) {
         Text(if (recognition) "Choose the meaning" else "Recall the meaning",
             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (slot.recognized != true) CastPortrait(guides.first(), Expressions.resolve(pose), reduced, 84)
+            if (slot.recognized != true) CastPortrait(guides.first(), Expressions.resolve(pose), reduced,
+                if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f) 92 else 170)
             Text(item.form, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
         }
         if (recognition) {
@@ -120,12 +118,12 @@ internal fun MeaningRatingScreen(app: AppController) {
                         else -> null
                     }
                     if (result == null) {
-                        OutlinedButton(onClick = { selection = choiceKey(choice) }, enabled = !app.busy,
-                            border = border ?: ButtonDefaults.outlinedButtonBorder(enabled = !app.busy),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .semantics { selected = choice == selectedChoice }) {
-                            Text(choice)
-                        }
+                        GameButton(choice, { selection = choiceKey(choice) },
+                            Modifier.fillMaxWidth().semantics { selected = choice == selectedChoice },
+                            enabled = !app.busy, reducedMotion = reduced,
+                            face = if (choice == selectedChoice) androidx.compose.ui.graphics.Color(0xFF62867F)
+                                else androidx.compose.ui.graphics.Color(0xFF345057),
+                            ink = JourneyGlyphForeground, selected = choice == selectedChoice)
                     } else {
                         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = border,
                             color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -158,8 +156,8 @@ internal fun MeaningRatingScreen(app: AppController) {
                 grades.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         row.forEach { grade ->
-                            FilledTonalButton(onClick = { app.rateMeaning(slot, grade) }, enabled = !app.busy,
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(grade) }
+                            GameButton(grade, { app.rateMeaning(slot, grade) },
+                                Modifier.weight(1f), enabled = !app.busy, reducedMotion = reduced)
                         }
                     }
                 }

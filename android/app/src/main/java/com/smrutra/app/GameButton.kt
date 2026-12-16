@@ -1,0 +1,81 @@
+package com.smrutra.app
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+// Fixed base and translating face, adapted from the interaction pattern documented in UI-SOURCES.md.
+@Composable
+internal fun GameSurface(
+    face: Color,
+    base: Color,
+    pressed: Boolean,
+    reducedMotion: Boolean,
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(17.dp),
+    lip: Dp = 6.dp,
+    edge: Color = Color.White.copy(alpha = .19f),
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val travel by animateDpAsState(if (pressed) lip else 0.dp,
+        if (reducedMotion) snap() else spring(dampingRatio = .78f, stiffness = 700f),
+        label = "Button depth")
+    val shine = remember(face) { Brush.verticalGradient(listOf(
+        androidx.compose.ui.graphics.lerp(face, Color.White, .12f), face, journeyFaceShade(face),
+    )) }
+    Box(modifier.background(base, shape)) {
+        Box(Modifier.fillMaxWidth().padding(bottom = lip)
+            .graphicsLayer { translationY = travel.toPx() }
+            .background(shine, shape).border(1.dp, edge, shape),
+            contentAlignment = Alignment.Center, content = content)
+    }
+}
+
+@Composable
+internal fun GameButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    reducedMotion: Boolean = false,
+    face: Color = Color(0xFFB6EFDA),
+    ink: Color = JourneyGlyphBackground,
+    selected: Boolean = false,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val tint = if (enabled) face else Color(0xFF40545A)
+    val base = androidx.compose.ui.graphics.lerp(tint, Color.Black, .45f)
+    GameSurface(tint, base, pressed && enabled, reducedMotion,
+        modifier.clickable(interactionSource = interaction, indication = null,
+            enabled = enabled, role = Role.Button, onClick = onClick),
+        edge = if (selected) Color(0xFFE5FFEF) else Color.White.copy(alpha = .19f)) {
+        Box(Modifier.heightIn(min = 51.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center) {
+            Text(label, color = if (enabled) ink else Color(0xFFD3E1E3),
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+    }
+}

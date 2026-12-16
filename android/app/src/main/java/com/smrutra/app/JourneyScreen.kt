@@ -1,12 +1,12 @@
 package com.smrutra.app
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,11 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -136,7 +134,10 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center) {
-            IconButton(onClick = { menu = true }, modifier = Modifier.align(Alignment.CenterStart)
+            Text("स्मृत्र", Modifier.align(Alignment.CenterStart), color = JourneyCaption,
+                fontFamily = WordmarkFont, fontWeight = FontWeight.Bold,
+                fontSize = with(LocalDensity.current) { 26.dp.toSp() }, maxLines = 1)
+            IconButton(onClick = { menu = true }, modifier = Modifier.align(Alignment.CenterEnd)
                 .size(56.dp).semantics { contentDescription = "Menu" }) {
                 Canvas(Modifier.size(26.dp)) {
                     val inset = 3.dp.toPx()
@@ -148,7 +149,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                 }
             }
             FilledTonalButton(onClick = { app.navigate(Page.Courses) },
-                modifier = Modifier.widthIn(min = 112.dp, max = 200.dp).heightIn(min = 48.dp),
+                modifier = Modifier.widthIn(min = 108.dp, max = 160.dp).heightIn(min = 48.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = Color(0xFF29464E), contentColor = JourneyGlyphForeground)) {
                 Text(app.course.label, fontWeight = FontWeight.Bold)
@@ -156,12 +157,35 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                 Text("⌄", modifier = Modifier.clearAndSetSemantics {})
             }
         }
-        Text(LocalDate.ofEpochDay(visibleDay).format(DateTimeFormatter.ofPattern("MMM d, uuuu")),
-            Modifier.align(Alignment.CenterHorizontally).padding(bottom = 10.dp), color = JourneyCaption,
-            style = MaterialTheme.typography.labelLarge)
+        Surface(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
+            shape = RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp),
+            color = Color(0xFF29464E)) {
+            val date = LocalDate.ofEpochDay(visibleDay).format(DateTimeFormatter.ofPattern("MMM d, uuuu"))
+            Text(if (app.isJourneyDemo) "Demo · $date" else date,
+                Modifier.padding(horizontal = 18.dp, vertical = 7.dp), color = JourneyCaption,
+                style = MaterialTheme.typography.labelLarge)
+        }
         if (plans.isEmpty()) {
-            Text(if (app.library == null) "Opening your course…" else "No recall activity available today",
-                Modifier.padding(24.dp))
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
+                val total = candidates.size
+                Box(Modifier.width(146.dp).height(276.dp)) { JourneyRachel(reduced, 146) }
+                Text(when {
+                    snapshot == null -> "Opening your course…"
+                    total == 0 -> "Start your ${app.course.label} journey"
+                    readyCount > 0 -> "Preparing today's activities…"
+                    else -> "You're caught up for now"
+                }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Bold)
+                if (snapshot != null && readyCount == 0) {
+                    Text(if (total == 0) "Import a word pack to begin practicing." else
+                        "Your next review appears when it is due.", textAlign = TextAlign.Center)
+                    if (total == 0) GameButton("Import a pack", importPack, Modifier.fillMaxWidth(),
+                        reducedMotion = reduced)
+                    TextButton(onClick = { app.navigate(Page.Courses) }) { Text("Choose course") }
+                }
+            }
         } else {
             BoxWithConstraints(Modifier.weight(1f)) {
                 val fontScale = LocalDensity.current.fontScale
@@ -177,7 +201,11 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                             val gap = previousDay?.let { node.plan.day - it - 1 } ?: 0
                             if (gap > 0) UnrecordedDays(gap)
                             Box(Modifier.fillMaxWidth(), contentAlignment =
-                                if (index % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
+                                when (index % 8) {
+                                    0, 4 -> Alignment.Center
+                                    1, 2, 3 -> Alignment.CenterEnd
+                                    else -> Alignment.CenterStart
+                                }) {
                                 RecallNode(node, selectedId == node.plan.id,
                                     open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
                                     start = { app.startJourney(node) },
@@ -214,19 +242,43 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
             Box(Modifier.matchParentSize().clickable(onClickLabel = "Dismiss menu") { menu = false })
             Surface(Modifier.fillMaxHeight().fillMaxWidth(.8f), color = JourneyPopupBackground,
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { menu = false }) { Text("Close menu") }
-                    listOf("Home" to Page.Today, "Progress" to Page.Progress,
-                        "Library" to Page.Library, "Settings" to Page.Settings).forEach { (label, page) ->
-                        TextButton(onClick = { menu = false; app.navigate(page) }) { Text(label) }
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("स्मृत्र", Modifier.weight(1f), fontFamily = WordmarkFont,
+                            style = MaterialTheme.typography.headlineSmall, color = JourneyCaption)
+                        IconButton(onClick = { menu = false }) {
+                            Icon(painterResource(R.drawable.ic_close), "Close menu")
+                        }
                     }
-                    TextButton(onClick = { menu = false; importPack() }) { Text("Import a pack") }
+                    val destinations = listOf(
+                        Triple("Home", R.drawable.ic_today, Page.Today),
+                        Triple("Progress", R.drawable.ic_progress, Page.Progress),
+                        Triple("Library", R.drawable.ic_book, Page.Library),
+                    )
+                    destinations.forEach { (label, icon, page) ->
+                        DrawerRoute(label, icon, app.page == page) { menu = false; app.navigate(page) }
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    DrawerRoute("Import a pack", R.drawable.ic_add) { menu = false; importPack() }
+                    DrawerRoute("Settings", R.drawable.ic_settings) { menu = false; app.navigate(Page.Settings) }
                 }
             }
         }
     }
 }
 
+@Composable
+private fun DrawerRoute(label: String, icon: Int, active: Boolean = false, open: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp)
+        .background(if (active) Color(0xFF39565F) else Color.Transparent, shape)
+        .clickable(role = Role.Button, onClick = open).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(15.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icon), null, Modifier.size(25.dp), tint = JourneyCaption)
+        Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
 @Composable
 private fun UnrecordedDays(days: Long) {
     Text(if (days == 1L) "1 day without a recorded plan" else "$days days without recorded plans",
@@ -265,8 +317,6 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
             tween(if (reducedMotion) 0 else 220), label = "Highlighted activity")
         val interaction = remember { MutableInteractionSource() }
         val pressed by interaction.collectIsPressedAsState()
-        val depth = animateFloatAsState(if (pressed || expanded) 5f else 0f,
-            tween(if (reducedMotion) 0 else 120), label = "Activity press")
         val progress = animateFloatAsState(resolved.toFloat() / total,
             tween(if (reducedMotion) 0 else 320), label = "Activity progress")
         Column(Modifier.widthIn(min = 116.dp, max = 168.dp)
@@ -274,8 +324,8 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
             .padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.size(108.dp).drawBehind {
-                val stroke = 5.dp.toPx()
+            Box(Modifier.size(114.dp).drawBehind {
+                val stroke = 6.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
                 val topLeft = Offset(inset, inset)
@@ -287,13 +337,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                 if (halo.value > 0f) drawCircle(color, radius = size.minDimension / 2 + 3.dp.toPx(),
                     alpha = halo.value, style = Stroke(2.dp.toPx()))
             }) {
-                val shape = RoundedCornerShape(50)
-                Box(Modifier.align(Alignment.Center).offset(y = 5.dp).size(width = 88.dp, height = 80.dp)
-                    .shadow(7.dp, shape).background(shadow, shape))
-                Box(Modifier.align(Alignment.Center).offset(y = (-3).dp).size(width = 88.dp, height = 80.dp)
-                    .graphicsLayer { translationY = depth.value.dp.toPx() }
-                    .background(Brush.verticalGradient(listOf(color, journeyFaceShade(color))), shape)
-                    .border(1.dp, Color.White.copy(alpha = .35f), shape), contentAlignment = Alignment.Center) {
+                GameSurface(color, shadow, pressed || expanded, reducedMotion,
+                    Modifier.align(Alignment.Center).width(94.dp), RoundedCornerShape(46), lip = 8.dp) {
+                    Box(Modifier.height(78.dp), contentAlignment = Alignment.Center) {
                     Text(when {
                         finished -> "✓"
                         contextual -> "✦"
@@ -302,6 +348,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                         else -> "↺"
                     }, fontSize = with(LocalDensity.current) { 39.dp.toSp() }, color = JourneyGlyphBackground,
                         fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
+                    }
                 }
                 if (expanded) {
                     val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
@@ -342,13 +389,12 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                                     if (finished && (recognition || contextual)) {
                                         Text("${node.slots.count { it.recognized == true }} correct")
                                     }
-                                    Button(onClick = if (finished) review ?: dismiss else start,
-                                        enabled = dateAvailable || finished && review == null,
-                                        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = JourneyActionText),
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                                        Text(if (finished) { if (review == null) "Close" else "Review" }
-                                            else if (resolved == 0) "Start" else "Continue")
-                                    }
+                                    GameButton(
+                                        if (finished) { if (review == null) "Close" else "Review" }
+                                        else if (resolved == 0) "Start" else "Continue",
+                                        if (finished) review ?: dismiss else start,
+                                        Modifier.fillMaxWidth(), enabled = dateAvailable || finished && review == null,
+                                        reducedMotion = reducedMotion, face = color, ink = JourneyActionText)
                                     if (finished && extra != null) {
                                         OutlinedButton(onClick = extra, enabled = dateAvailable,
                                             border = androidx.compose.foundation.BorderStroke(1.dp, color),
@@ -410,7 +456,11 @@ internal fun ExtraRecallScreen(app: AppController) {
                 verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 itemsIndexed(packs, key = { _, pack -> pack.plan.id }) { index, pack ->
                     Box(Modifier.fillMaxWidth(),
-                        contentAlignment = if (index % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd) {
+                        contentAlignment = when (index % 8) {
+                                    0, 4 -> Alignment.Center
+                                    1, 2, 3 -> Alignment.CenterEnd
+                                    else -> Alignment.CenterStart
+                                }) {
                         val targetIndex = if (current >= 0) current else packs.lastIndex
                         RecallNode(pack, expanded == pack.plan.id, open = { expanded = pack.plan.id },
                             dismiss = { expanded = null }, start = { expanded = null; app.startJourney(pack) },

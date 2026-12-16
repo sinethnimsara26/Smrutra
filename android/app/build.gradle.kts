@@ -5,6 +5,10 @@ plugins {
     id("org.jetbrains.kotlin.kapt") version "2.3.21"
 }
 
+val journeyDemo = providers.gradleProperty("journeyDemo").isPresent
+val auditSandbox = providers.gradleProperty("auditSandbox").isPresent
+check(!journeyDemo || !auditSandbox) { "Demo and audit package modes are mutually exclusive" }
+
 android {
     namespace = "com.smrutra.app"
     compileSdk = 36
@@ -13,9 +17,11 @@ android {
         applicationId = "com.smrutra.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        if (providers.gradleProperty("auditSandbox").isPresent) applicationIdSuffix = ".audit"
-        versionName = "0.5.0-dev"
+        versionCode = 9
+        if (auditSandbox) applicationIdSuffix = ".audit"
+        if (journeyDemo) applicationIdSuffix = ".demo"
+        manifestPlaceholders["launcherLabel"] = if (journeyDemo) "Smrutra Demo" else "@string/app_name"
+        versionName = "0.5.1-dev"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -27,6 +33,7 @@ android {
         }
     }
     buildFeatures { compose = true }
+    if (journeyDemo) sourceSets.named("main") { assets.srcDir(layout.buildDirectory.dir("journeyDemoAssets")) }
     sourceSets.named("androidTest") { assets.srcDir("schemas") }
     sourceSets.named("main") {
         jniLibs.srcDir(layout.buildDirectory.dir("rustJni"))

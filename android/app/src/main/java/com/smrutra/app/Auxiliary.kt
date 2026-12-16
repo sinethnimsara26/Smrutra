@@ -44,11 +44,26 @@ internal fun AuxiliaryScreen(app: AppController) {
     val turns = session.turns
     val turn = turns?.optJSONObject(session.turn)
     val submit: () -> Unit = { keyboard?.hide(); app.checkAuxiliary() }
-    LessonShell(if (session.correct == null) 0 else 1, 1, app.library?.settings?.reducedMotion == true,
-        !app.busy, if (session.journeySlot == null) "Back to library" else "Close lesson", app::stopAuxiliary) {
+    val reduced = app.library?.settings?.reducedMotion == true
+    val showDialogue = turn != null && session.correct == null
+    val action = when {
+        showDialogue -> null
+        session.correct == null -> "Check answer"
+        session.journeySlot != null -> "Continue"
+        else -> null
+    }
+    LessonShell(if (session.correct == null) 0 else 1, 1, reduced, !app.busy,
+        if (session.journeySlot == null) "Back to library" else "Close lesson", app::stopAuxiliary,
+        footer = action?.let { label ->
+            {
+                GameButton(label, if (session.correct == null) submit else app::stopAuxiliary,
+                    Modifier.fillMaxWidth(), !app.busy && (session.correct != null || session.draft.isNotBlank()),
+                    reduced)
+            }
+        }) {
         Text(if (recall) "Practice recall" else if (cloze) "Fill the blank" else "Compare words", style = MaterialTheme.typography.headlineMedium)
         Text("Extra practice · Your review schedule and XP stay the same.")
-        if (turn != null && session.correct == null && turns != null) {
+        if (turn != null && session.correct == null) {
             val speaker = guides.first { it.id == if (turn.getString("character_id") == "lead_male") "context" else "recall" }
             val phrase = turn.getString("text")
             val density = LocalDensity.current
@@ -83,11 +98,7 @@ internal fun AuxiliaryScreen(app: AppController) {
                 }
             }
         }
-        if (session.correct == null) {
-            Button(onClick = submit, enabled = session.draft.isNotBlank() && !app.busy,
-                modifier = Modifier.heightIn(min = 48.dp)) { Text("Check answer") }
-        } else {
-            val reduced = app.library?.settings?.reducedMotion == true
+        if (session.correct != null) {
             LessonAnswerFeedback(session.correct, reduced) {
                 if (!session.correct && session.draft.isNotBlank()) Text("Your answer · " + session.draft)
                 if (recall) Text("Answer · " + session.item.form)
@@ -105,10 +116,7 @@ internal fun AuxiliaryScreen(app: AppController) {
                         FeedbackEvent.Correct, reduced, "You found the answer in context.")
                 }
             }
-            if (session.journeySlot != null) {
-                Button(onClick = app::stopAuxiliary, enabled = !app.busy,
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text("Continue") }
-            }
+
         }
     }
 }

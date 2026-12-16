@@ -3,6 +3,7 @@ param(
     [string] $Gradle = "$PSScriptRoot/gradlew.bat",
     [switch] $DeviceTests,
     [switch] $Release,
+    [switch] $JourneyDemo,
     [string] $JourneyPortrait,
     [string] $JourneyReactionPortrait
 )
@@ -39,6 +40,11 @@ try {
     cargo run --locked -p smrutra -- pack specs/fixtures/recognition-demo-v2.json $recognitionTemp --package-id a6c644c8-f2a1-4e25-ad6b-a92eaf291cad
     if ($LASTEXITCODE) { throw 'Recognition sample build failed' }
     Move-Item -LiteralPath $recognitionTemp -Destination $recognitionAsset -Force
+    if ($JourneyDemo) {
+        $demoAssets = New-Item -ItemType Directory -Force "$PSScriptRoot/app/build/journeyDemoAssets"
+        cargo run --locked -p smrutra -- pack specs/fixtures/journey-demo-hindi-v2.json (Join-Path $demoAssets.FullName 'journey-hindi.smrpack') --package-id 5aacea38-f6dd-4a28-9f76-cae9f5850e92
+        if ($LASTEXITCODE) { throw 'Hindi journey demo build failed' }
+    }
     if ($JourneyPortrait) {
         $portrait = Get-Item -LiteralPath $JourneyPortrait
         if ($portrait.Extension -ne '.webp' -or $portrait.Length -gt 512KB) {
@@ -62,6 +68,7 @@ try {
         if ($LASTEXITCODE) { throw 'Sandbox device verification failed' }
     }
     if ($Release) { $tasks += ':app:assembleRelease' }
+    if ($JourneyDemo) { $tasks = @("-PjourneyDemo") + $tasks }
     & $Gradle -p $PSScriptRoot --console=plain --max-workers=4 @tasks
     if ($LASTEXITCODE) { throw 'Gradle build/verification failed' }
     $aapt = Get-ChildItem (Join-Path $env:ANDROID_HOME 'build-tools') -Directory |
