@@ -58,3 +58,6 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 2026-12-16 — Codex claimed SM-JOURNEY-03 on work/014-continuous-journey and PR #10 from 8d14e20. The existing personal package is the compatibility baseline.
 
 2026-12-16 — SM-JOURNEY-03 development candidate 0.5.1-dev (9) installed and launched as Smrutra Demo, alongside the personal app. Implementation 9c3228ee98ab09591dc69b98e8f6cd43d4c2febf on PR #10. See handoff and local handset comparison. Full acceptance remains open.
+
+2026-12-16 — Codex claimed SM-JOURNEY-04 on work/014-continuous-journey. Located and sampled the user-supplied 14.09-second Android reference clip. Reference pixels remain local.
+2026-12-16 SM-JOURNEY-04 single package installed, migration verified. See HANDOFF for open gates and evidence at 5693fe723c6f19d91fe7986cd9c6afa71f70386b.
