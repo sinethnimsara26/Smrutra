@@ -103,3 +103,5 @@ User rejects installed 0.5.1-dev visuals. Screens show rounded-square faces in r
 2026-12-16 Owner rejected the prior correct-answer wave, button and sound. 2026-12-16 SM-JOURNEY-04 success revision on PR #10 at 0ff36e4cdbeeada3bbb1edf7ebb6fc47802a56f2. [Two wins and wave frames](https://github.com/sinethnimsara26/Smrutra/tree/e52f06b42dfc65478fac6279deaed63d9539fbfb/evidence/SM-JOURNEY-04/success). Owner visual and listening acceptance pending.
 
 2026-12-16 SM-JOURNEY-04 PR #10 correct-answer feedback verified at 89da602ff3245e5a4b0aa39da4cd0bf5756a3e9f. [Phone playback and vibration evidence](https://github.com/sinethnimsara26/Smrutra/tree/ae9adeaeb68ba38c81e4b45b5436fbf4e130f86d/evidence/SM-JOURNEY-04/feedback). Owner observed other apps play both under priority DND. Confirmed on Smrutra with unchanged media and touch settings.
+
+2026-12-16 SM-JOURNEY-04 PR #10 glass and demo reset at f25ddb9784ab21d833a5a70afd90cff704d07f6d. [Recording, timed frames and reset proof](https://github.com/sinethnimsara26/Smrutra/tree/6c784450774de73794fb3df8a1593b859f2049dd/evidence/SM-JOURNEY-04/glass). Owner requests glass microtiming and fresh demo activities after tests.
