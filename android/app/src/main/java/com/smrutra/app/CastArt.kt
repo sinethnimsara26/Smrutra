@@ -40,6 +40,7 @@ internal val LocalRachelLook = androidx.compose.runtime.staticCompositionLocalOf
 private fun rachelLessonLookPath(look: String, pose: String): String {
     val gesture = when (pose) {
         "think", "support", "cheer" -> pose
+        "laugh", "clap" -> "cheer"
         else -> "plead"
     }
     return "cast/lesson-looks/$look-$gesture.webp"
@@ -96,16 +97,29 @@ private fun CastPortraitForGuide(
     val sample = if (androidx.compose.ui.platform.LocalDensity.current.density <= 2.6f) 2 else 1
     val day = LocalRachelDay.current
     val look = LocalRachelLook.current
-    val wardrobePose = when (preset.face) {
+    val basePose = when (preset.face) {
         Expression.Happy -> "cheer"
         Expression.Encouraging -> "support"
         Expression.Ready -> "think"
+    }
+    val wardrobePose = when (preset.id) {
+        "gesture.thumbs_up" -> "thumb"
+        "gesture.hands_clasped" -> "plead"
+        "face.surprised" -> "surprise"
+        "gesture.slow_clap" -> "clap"
+        "study.reflect" -> "reflect"
+        "hint" -> "wink"
+        "face.disappointed" -> "pout"
+        "face.laughter" -> "laugh"
+        "greeting" -> "ready"
+        else -> basePose
     }
     val art by produceState<Bitmap?>(null, assets, sample, guide.id, preset.id, day, look) {
         val original = castPaths(guide.id, preset.id)
         val paths = if (guide.id == "recall" && day != null) {
             val requested = rachelWardrobePath(day, "lesson", wardrobePose)
-            listOfNotNull(look?.let { rachelLessonLookPath(it, if (preset.id == "hint") "plead" else wardrobePose) }, requested) + original
+            listOfNotNull(look?.let { rachelLessonLookPath(it, if (preset.id == "hint") "plead" else basePose) }, requested,
+                rachelWardrobePath(day, "lesson", basePose)) + original
         } else original
         value = withContext(Dispatchers.IO) { CastCache.load(assets, paths, sample) }
     }
@@ -122,9 +136,14 @@ private fun CastPortraitForGuide(
 
 @Composable
 internal fun JourneyRachel(reducedMotion: Boolean, fallbackSize: Int, reacting: Boolean = false,
-    day: Long? = null) {
+    day: Long? = null, greeting: Boolean = false, inviting: Boolean = false) {
     val assets = LocalContext.current.assets
-    val pose = if (reacting) "cheer" else "ready"
+    val pose = when {
+        greeting -> "wave"
+        inviting -> "plead"
+        reacting -> "cheer"
+        else -> "ready"
+    }
     val oldPath = if (reacting) "cast/recall/journey.reaction.webp" else "cast/recall/journey.full.webp"
     val art by produceState<Bitmap?>(null, assets, day, pose) {
         val paths = listOfNotNull(day?.let { rachelWardrobePath(it, "path", pose) },
@@ -161,7 +180,9 @@ internal fun RachelCelebration(
     LaunchedEffect(id, animate, lifecycle, day, look) {
         suspend fun load(pose: String) = withContext(Dispatchers.IO) {
             val wardrobe = when (pose) {
-                "neutral" -> "think"
+                "neutral" -> "surprise"
+                "face.laughter" -> "laugh"
+                "celebrate" -> "clap"
                 "assisted", "try_again" -> "support"
                 else -> "cheer"
             }
@@ -210,5 +231,51 @@ internal fun RachelCelebration(
             FeedbackEvent.Complete -> "Nice work making time to practice!"
             else -> "You recalled it without a clue."
         }, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+// One decoded sheet for the current recognition lesson. Draw cells directly to avoid
+// six allocations, asynchronous pose swaps and translucent double faces.
+@Composable
+internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct: Boolean) {
+    val assets = LocalContext.current.assets
+    val sheet by produceState<Bitmap?>(null, assets) {
+        value = withContext(Dispatchers.IO) {
+            try { assets.open("cast/motion/victory.webp").use { BitmapFactory.decodeStream(it) } }
+            catch (_: IOException) { null }
+        }
+    }
+    val bitmap = sheet
+    val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
+    val enteredUnanswered = remember { !correct }
+    if (bitmap == null || !correct || !animate) {
+        CastPortrait(guides.first(), Expressions.authored(pose), reduced, size)
+        return
+    }
+    val image = remember(bitmap) { bitmap.asImageBitmap() }
+    val clock = remember { androidx.compose.animation.core.Animatable(if (enteredUnanswered) 0f else 850f) }
+    LaunchedEffect(Unit) {
+        clock.animateTo(850f, androidx.compose.animation.core.tween(850,
+            easing = androidx.compose.animation.core.LinearEasing))
+    }
+    androidx.compose.foundation.Canvas(Modifier.size(size.dp)) {
+        val ms = clock.value
+        val cel = when {
+            ms < 65 -> 0
+            ms < 185 -> 1
+            ms < 255 -> 2
+            ms < 380 -> 3
+            ms < 510 -> 4
+            ms < 640 -> 3
+            else -> 5
+        }
+        val flight = ((ms - 155f) / 300f).coerceIn(0f, 1f)
+        val jump = 4f * flight * (1f - flight)
+        val bounce = ((ms - 455f) / 195f).coerceIn(0f, 1f)
+        val y = -12.dp.toPx() * jump - 14.dp.toPx() * bounce * (1f - bounce)
+        val cell = androidx.compose.ui.unit.IntSize(288, 288)
+        drawImage(image, androidx.compose.ui.unit.IntOffset(cel % 3 * 288, cel / 3 * 288),
+            cell, androidx.compose.ui.unit.IntOffset(0, y.toInt()),
+            androidx.compose.ui.unit.IntSize(this.size.width.toInt(), this.size.height.toInt()))
     }
 }

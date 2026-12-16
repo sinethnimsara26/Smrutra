@@ -44,11 +44,31 @@ class OfflineFlowTest {
             return
         }
         val paths = (1..7).flatMap { day ->
-            listOf("path-ready", "path-cheer", "lesson-think", "lesson-support", "lesson-ready", "lesson-cheer")
+            listOf("path-ready", "path-cheer", "path-wave", "path-plead",
+                "lesson-think", "lesson-support", "lesson-ready", "lesson-cheer",
+                "lesson-thumb", "lesson-plead", "lesson-surprise", "lesson-clap",
+                "lesson-reflect", "lesson-wink", "lesson-pout", "lesson-laugh")
                 .map { "cast/wardrobe/$day/$it.webp" }
         } + listOf("crop", "beach", "v-neck").flatMap { look ->
             listOf("think", "plead", "support", "cheer").map { "cast/lesson-looks/$look-$it.webp" }
         }
+        val victory = assets.open("cast/motion/victory.webp").use {
+            checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
+        }
+        try {
+            assertEquals(864, victory.width)
+            assertEquals(576, victory.height)
+            assertTrue(victory.hasAlpha())
+            repeat(6) { frame ->
+                val x = frame % 3 * 288
+                val y = frame / 3 * 288
+                assertEquals(0, android.graphics.Color.alpha(victory.getPixel(x, y)))
+                assertTrue(android.graphics.Color.alpha(victory.getPixel(x + 144, y + 144)) > 0)
+            }
+        } finally {
+            victory.recycle()
+        }
+        assertEquals(124, paths.toSet().size)
         val timings = paths.map { path ->
             val start = System.nanoTime()
             val image = assets.open(path).use { checkNotNull(android.graphics.BitmapFactory.decodeStream(it)) { path } }
@@ -61,7 +81,7 @@ class OfflineFlowTest {
             }
             elapsed
         }.sorted()
-        android.util.Log.i("WardrobeAudit", "n=${paths.size} decodeNs median=${timings[27]} p95=${timings[51]}")
+        android.util.Log.i("WardrobeAudit", "n=${paths.size} decodeNs median=${timings[timings.size / 2]} p95=${timings[(timings.size * 95 - 1) / 100]}")
     }
 
     @Test fun seedJourneyVisualFixture() = runBlocking {

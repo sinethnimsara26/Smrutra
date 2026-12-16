@@ -255,7 +255,8 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                     val resolved = visiblePlans.sumOf { it.resolved }
                     val total = visiblePlans.sumOf { it.plan.plannedTotal }
                     val celebratory = total > 0 && resolved * 4 >= total * 3
-                    JourneyRachel(reduced, portraitSize, reacting = mascotReacting != celebratory, day = visibleDay)
+                    JourneyRachel(reduced, portraitSize, reacting = celebratory, day = visibleDay,
+                        greeting = mascotReacting, inviting = selectedId != null)
                 }
             }
         }
@@ -267,7 +268,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.glassSurface().padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("स्मृत्र", Modifier.weight(1f), fontFamily = WordmarkFont,
                             style = MaterialTheme.typography.headlineSmall, color = JourneyCaption)
                         IconButton(onClick = { menu = false }) {
@@ -387,12 +388,12 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                             }, panel)
                         }.padding(vertical = 10.dp)) {
                             val transition = androidx.compose.animation.core.rememberTransition(popupMotion, label = "Activity popup")
-                            val popupArrival by transition.animateFloat(
+                            val popupArrival = transition.animateFloat(
                                 transitionSpec = { tween(if (reducedMotion) 0 else 220) },
                                 label = "Activity popup scale",
                             ) { if (it) 1f else 0f }
                             Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp)
-                                .graphicsLayer { alpha = popupArrival; scaleX = .88f + .12f * popupArrival;
+                                .graphicsLayer { alpha = popupArrival.value; scaleX = .88f + .12f * popupArrival.value;
                                     scaleY = scaleX
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
                                         (position.pointer?.x?.toFloat()?.div(size.width) ?: .5f).coerceIn(0f, 1f),
@@ -400,7 +401,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                                 },
                                 shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .6f)),
                                 color = panel, shadowElevation = 8.dp) {
-                                Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.panelGlass { popupArrival.value }.background(panel.copy(alpha = .52f)).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                                     Text(when {
                                         contextual -> "Use the word in an authored example or dialogue."
@@ -504,7 +505,7 @@ internal fun ExtraRecallScreen(app: AppController) {
                     if (reduced) list.scrollToItem(index) else list.animateScrollToItem(index)
                 }
             })
-                JourneyRachel(reduced, portraitSize, reacting, day = origin?.day)
+                JourneyRachel(reduced, portraitSize, reacting, day = origin?.day, inviting = expanded != null)
             }
         }
     }

@@ -57,7 +57,7 @@ internal fun GameSurface(
     LaunchedEffect(celebrate, reducedMotion) {
         sweep.snapTo(-.4f)
         if (celebrate && !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()) {
-            sweep.animateTo(1.4f, tween(470))
+            sweep.animateTo(1.4f, tween(355, easing = androidx.compose.animation.core.LinearEasing))
         }
     }
     Box(modifier) {
@@ -70,9 +70,10 @@ internal fun GameSurface(
                 val position = sweep.value
                 if (celebrate && position > -.39f && position < 1.39f) {
                     val x = position * size.width
-                    val band = size.width * .32f
+                    val band = size.width * .22f
                     drawRect(Brush.linearGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = .22f), Color.Transparent),
+                        listOf(Color.Transparent, Color.White.copy(alpha = .12f),
+                            Color.White.copy(alpha = .46f), Color.White.copy(alpha = .46f), Color.Transparent),
                         Offset(x - band, size.height), Offset(x + band, 0f)),
                         size = Size(size.width, size.height))
                 }

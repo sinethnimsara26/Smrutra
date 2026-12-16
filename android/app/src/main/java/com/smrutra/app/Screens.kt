@@ -574,7 +574,12 @@ private fun Study(app: AppController) {
     val feedback = card.feedback
     val correct = feedback?.optBoolean("correct") == true && !card.revealed
     val reaction = when {
+        feedback == null && card.hintLevel > 0 -> Expressions.resolve("hint")
+        feedback == null && valid -> Expressions.authored("gesture.hands_clasped")
+        feedback == null && card.rehearsal -> Expressions.resolve("greeting")
         feedback == null -> Expressions.resolve("neutral")
+        card.revealed -> Expressions.authored("face.surprised")
+        !correct && card.rehearsal -> Expressions.authored("face.disappointed")
         !correct -> Expressions.forFeedback(FeedbackEvent.Missed)
         card.hintLevel > 0 || card.rehearsal -> Expressions.forFeedback(FeedbackEvent.Assisted)
         else -> Expressions.forFeedback(FeedbackEvent.Correct)
@@ -609,8 +614,8 @@ private fun Study(app: AppController) {
         val density = LocalDensity.current
         val roomForPortrait = density.fontScale <= 1.25f &&
             WindowInsets.ime.getBottom(density) == 0
-        val prompt: @Composable () -> Unit = {
-            Panel {
+        val prompt: @Composable (Boolean?) -> Unit = { above ->
+            val body: @Composable () -> Unit = {
                 if (card.item.partOfSpeech.isNotBlank()) Secondary(card.item.partOfSpeech)
                 Text(card.item.meaning, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 if (mask != null && card.feedback == null) {
@@ -622,6 +627,8 @@ private fun Study(app: AppController) {
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
             }
+            if (above == null) Panel { body() }
+            else PromptBubble(above) { Column(Modifier.fillMaxWidth()) { body() } }
         }
         if (roomForPortrait) {
             val measurer = rememberTextMeasurer()
@@ -634,17 +641,17 @@ private fun Study(app: AppController) {
                 if (measured.hasVisualOverflow) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         CastPortrait(guides.first(), reaction, reduced, portrait)
-                        prompt()
+                        prompt(true)
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CastPortrait(guides.first(), reaction, reduced, portrait)
-                        Box(Modifier.weight(1f)) { prompt() }
+                        Box(Modifier.weight(1f)) { prompt(false) }
                     }
                 }
             }
         } else {
-            prompt()
+            prompt(null)
         }
         if (feedback == null) {
             if (!ready) return@LessonShell

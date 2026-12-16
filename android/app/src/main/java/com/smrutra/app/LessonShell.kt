@@ -25,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.liveRegion
@@ -117,22 +120,69 @@ internal fun LessonResponseDock(
     onContinue: () -> Unit,
     action: String = "Continue",
 ) {
-    val entering = androidx.compose.runtime.remember { androidx.compose.animation.core.MutableTransitionState(false) }
-    entering.targetState = true
     val animate = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
-    val tint = if (correct) Color(0xFF163C34) else Color(0xFF472331)
-    val accent = if (correct) Color(0xFF9BE8AE) else Color(0xFFFFB8BE)
-    AnimatedVisibility(entering, enter = if (animate)
-        slideInVertically(tween(240)) { it / 2 } + fadeIn(tween(150))
-        else androidx.compose.animation.EnterTransition.None) {
-        Surface(color = tint, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text((if (correct) "✓  " else "") + headline,
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.Bold)
-                if (detail != null) Text(detail, color = Color(0xFFF4F8F6))
-                GameButton(action, onContinue, Modifier.fillMaxWidth(), enabled, reducedMotion, face = accent)
+    val tint = if (correct) Color(0xFF143F33) else Color(0xFF472331)
+    val accent = if (correct) Color(0xFF8DF079) else Color(0xFFFFB8BE)
+    val pulse = androidx.compose.runtime.remember(correct, animate) {
+        androidx.compose.animation.core.Animatable(if (animate) 0f else 1f)
+    }
+    androidx.compose.runtime.LaunchedEffect(pulse) {
+        if (animate) pulse.animateTo(1f, tween(580, easing = androidx.compose.animation.core.LinearEasing))
+    }
+    Column(Modifier.fillMaxWidth().padding(top = if (correct) 40.dp else 4.dp).graphicsLayer {
+        val remaining = (1f - pulse.value * 3.7f).coerceAtLeast(0f)
+        translationY = size.height * remaining * remaining
+    }.drawBehind {
+        val time = pulse.value
+        val edge = 18.dp.toPx()
+        val top = 0f
+        drawRect(tint, Offset(-edge, top), androidx.compose.ui.geometry.Size(
+            size.width + 2 * edge, size.height + 16.dp.toPx() - top))
+        if (correct && time < 1f) {
+            val wave = kotlin.math.sin(time * Math.PI).toFloat()
+            for (i in 0..5) {
+                val r = size.width / 9f
+                val x = size.width * i / 5f
+                val y = top + r - wave * (if (i % 2 == 0) 14.dp else 20.dp).toPx()
+                drawCircle(tint, r, Offset(x, y))
+                drawArc(accent.copy(alpha = .55f * wave), 208f, 124f, false,
+                    Offset(x - r, y - r), androidx.compose.ui.geometry.Size(r * 2, r * 2),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+            }
+            for (i in 1..9) {
+                val x = size.width * i / 10f + wave * (if (i % 2 == 0) 9.dp else (-9).dp).toPx()
+                val y = top - wave * (20 + (i * 13) % 20).dp.toPx()
+                drawCircle(accent, (2 + i % 3).dp.toPx() * wave, Offset(x, y), alpha = wave)
             }
         }
+    }.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Text((if (correct) "✓  " else "") + headline,
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.Bold)
+        if (detail != null) Text(detail, color = Color(0xFFF4F8F6))
+        GameButton(action, onContinue, Modifier.fillMaxWidth(), enabled, reducedMotion, face = accent)
     }
+}
+
+@Composable
+internal fun PromptBubble(above: Boolean, content: @Composable () -> Unit) {
+    val fill = Color(0xFF253F4A)
+    Box(Modifier.padding(start = if (above) 0.dp else 8.dp, top = if (above) 8.dp else 0.dp)
+        .drawBehind {
+            val r = 8.dp.toPx()
+            val tail = androidx.compose.ui.graphics.Path().apply {
+                if (above) {
+                    moveTo(center.x - r, 1f)
+                    lineTo(center.x, -r)
+                    lineTo(center.x + r, 1f)
+                } else {
+                    moveTo(1f, center.y - r)
+                    lineTo(-r, center.y)
+                    lineTo(1f, center.y + r)
+                }
+                close()
+            }
+            drawPath(tail, fill)
+        }.background(fill, RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center) { content() }
 }

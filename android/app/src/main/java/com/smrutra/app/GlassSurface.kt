@@ -38,12 +38,13 @@ private const val ChromeLens = """
     uniform shader scene;
     uniform float2 size;
     uniform float2 origin;
+    uniform float radius;
     uniform float height;
     uniform float amount;
     half4 main(float2 p) {
         float2 normalized = (p - size * 0.5) / (size * 0.5);
-        float2 q = abs(p - size * 0.5) - float2(size.x * 0.5 - size.y * 0.5, 0.0);
-        float signedDistance = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - size.y * 0.5;
+        float2 q = abs(p - size * 0.5) - (size * 0.5 - radius);
+        float signedDistance = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
         float rim = 1.0 - smoothstep(0.0, height, -signedDistance);
         float2 samplePoint = origin + p - normalized * rim * amount;
         half4 blurred = (scene.eval(samplePoint) * 2.0
@@ -59,23 +60,28 @@ private const val ChromeLens = """
 internal fun Modifier.chromeBackdrop(): Modifier = sceneGlass(lens = false)
 internal fun Modifier.glassSurface(): Modifier = sceneGlass(lens = true)
 
-private fun Modifier.sceneGlass(lens: Boolean): Modifier = composed {
+internal fun Modifier.panelGlass(arrival: () -> Float): Modifier =
+    sceneGlass(lens = true, panel = true, arrival = arrival)
+
+private fun Modifier.sceneGlass(lens: Boolean, panel: Boolean = false, arrival: () -> Float = { 1f }): Modifier = composed {
     if (Build.VERSION.SDK_INT < 33 || androidx.compose.ui.res.booleanResource(R.bool.audit_solid_chrome)) {
         background(if (lens) Color(0xFF324B64) else Color(0xFF172B40),
-            if (lens) RoundedCornerShape(50) else RoundedCornerShape(0.dp))
+            if (panel) RoundedCornerShape(22.dp) else if (lens) RoundedCornerShape(50) else RoundedCornerShape(0.dp))
     } else {
         var origin by remember { mutableStateOf(Offset.Zero) }
         onGloballyPositioned { coordinates -> origin = coordinates.positionInWindow() }
-            .glassShader(lens) { origin }
+            .glassShader(lens, panel) { origin + Offset(0f, (1f - arrival()) * 36f) }
     }
 }
 
 @RequiresApi(33)
-private fun Modifier.glassShader(lens: Boolean, origin: () -> Offset): Modifier = drawWithCache {
+private fun Modifier.glassShader(lens: Boolean, panel: Boolean, origin: () -> Offset): Modifier = drawWithCache {
+    val radius = if (panel) 22.dp.toPx() else size.height / 2
     val scene = RuntimeShader(ChromeScene)
     val shader = if (lens) RuntimeShader(ChromeLens).apply {
         setInputShader("scene", scene)
         setFloatUniform("size", size.width, size.height)
+        setFloatUniform("radius", radius)
         setFloatUniform("height", 9.dp.toPx())
         setFloatUniform("amount", 13.dp.toPx())
     } else scene
@@ -87,7 +93,7 @@ private fun Modifier.glassShader(lens: Boolean, origin: () -> Offset): Modifier 
             if (lens) {
                 shader.setFloatUniform("origin", start.x, start.y)
                 native.drawRoundRect(0f, 0f, size.width, size.height,
-                    size.height / 2, size.height / 2, paint)
+                    radius, radius, paint)
             } else {
                 native.save()
                 native.translate(-start.x, -start.y)

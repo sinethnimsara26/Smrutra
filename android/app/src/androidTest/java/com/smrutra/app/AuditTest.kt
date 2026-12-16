@@ -52,6 +52,9 @@ class AuditTest {
                 throw AssertionError("Accessibility action did not open $label")
             }
             val minimum = (48 * context.resources.displayMetrics.density).toInt()
+            // Accessibility bounds include the system launch transform until the window settles.
+            find("Menu")
+            automation.waitForIdle(500, 5000)
             val menu = find("Menu")
             val bounds = Rect().also(menu::getBoundsInScreen)
             assertTrue("Menu touch target is at least 48 dp", bounds.height() >= minimum && bounds.width() >= minimum)

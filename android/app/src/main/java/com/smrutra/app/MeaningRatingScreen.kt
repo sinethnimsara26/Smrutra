@@ -55,10 +55,10 @@ internal fun MeaningRatingScreen(app: AppController) {
         recognition && selection != null -> "hint"
         else -> when (slot?.selfRating) {
         "Again" -> "try_again"
-        "Hard" -> "assisted"
-        "Good" -> "correct"
-        "Easy" -> "celebrate"
-        else -> "neutral"
+        "Hard" -> "study.reflect"
+        "Good" -> "gesture.thumbs_up"
+        "Easy" -> "face.laughter"
+        else -> if (revealed) "gesture.hands_clasped" else "neutral"
         }
     }
     val library = app.library
@@ -82,7 +82,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                 val result = slot?.recognized
                 if (label == "Continue" && result != null) {
                     androidx.compose.runtime.key(slot?.ordinal) {
-                        LessonResponseDock(result, reduced, if (result) "Correct" else "Not quite",
+                        LessonResponseDock(result, reduced, if (result) listOf("Nicely done!", "You got it!", "Excellent!")[slot.ordinal % 3] else "Not quite",
                             if (result) null else item?.meaning, !app.busy, continueLesson)
                     }
                 } else {
@@ -115,27 +115,36 @@ internal fun MeaningRatingScreen(app: AppController) {
         Text(if (recognition) "Choose the meaning" else "Recall the meaning",
             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val portraitSize = if (density.fontScale > 1.25f) 92 else 170
+        val portraitSize = if (density.fontScale > 1.25f) 92 else 158
         val style = MaterialTheme.typography.headlineMedium
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val available = with(density) { (maxWidth - portraitSize.dp - 8.dp).roundToPx() }
+            val available = with(density) { (maxWidth - portraitSize.dp - 36.dp).roundToPx() }
             val naturalWidth = measurer.measure(item.form, style, softWrap = false).size.width
             if (naturalWidth <= available) {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CastPortrait(guides.first(), Expressions.resolve(pose), reduced, portraitSize)
-                    Text(item.form, style = style)
+                    if (recognition) key(slot.ordinal) {
+                        RecognitionGuide(pose, portraitSize, reduced, slot.recognized == true)
+                    } else CastPortrait(guides.first(), Expressions.authored(pose), reduced, portraitSize)
+                    PromptBubble(false) { Text(item.form, style = style) }
                 }
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    CastPortrait(guides.first(), Expressions.resolve(pose), reduced, portraitSize)
-                    Text(item.form, style = style, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    if (recognition) key(slot.ordinal) {
+                        RecognitionGuide(pose, portraitSize, reduced, slot.recognized == true)
+                    } else CastPortrait(guides.first(), Expressions.authored(pose), reduced, portraitSize)
+                    PromptBubble(true) {
+                        Text(item.form, style = style, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
                 }
             }
         }
         if (recognition) {
             if (choices != null) {
+                if (density.fontScale <= 1.15f && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 750) {
+                    Spacer(Modifier.height(36.dp))
+                }
                 val result = slot.recognized
                 choices.forEach { choice ->
                     val correctChoice = result != null && choice == item.meaning
@@ -156,7 +165,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                             if (incorrectChoice) contentDescription = "Your answer · $choice"
                         }, enabled = !app.busy || result != null, reducedMotion = reduced,
                         face = tile, ink = JourneyGlyphForeground, selected = chosen || correctChoice,
-                        locked = result != null, celebrate = correctChoice)
+                        locked = result != null, celebrate = correctChoice && result == true)
                 }
             } else if (slot.recognized != null) {
                 LessonAnswerFeedback(slot.recognized, reduced) { Text(item.meaning) }
