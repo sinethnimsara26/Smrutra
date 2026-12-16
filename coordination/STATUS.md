@@ -91,3 +91,5 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 2026-12-16 SM-JOURNEY-04 PR #10 idle animation at 5e6a6f38ceb765cca5f9d1ced0e9f1979f9360de. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/7409bd20d2bb5b1a4090358d07da6bf89a454c37/evidence/SM-JOURNEY-04/idle).
 
 2026-12-16 SM-JOURNEY-04 PR #10 lesson finish at 4cb55ee2027158793ed0e3dabc4d14cb0165b2a6. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/471f802f97aad5798e82e0d0d896ff1d3427894e/evidence/SM-JOURNEY-04/lesson-finish).
+
+2026-12-16 Continuing SM-JOURNEY-04 owner follow-up on PR #10. Improve Continue, navigation, legibility, capitalization, adaptive spacing, glass nodes and cost on HONOR.
