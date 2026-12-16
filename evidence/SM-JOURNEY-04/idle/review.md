@@ -1,0 +1,1 @@
+Wednesday demo path. Inspect the hair flip, gesture order, chair entry, sit and return. System chrome cropped. Seven outfits decode in tests. Motion estimation can soften overlapping fingers or prop edges.

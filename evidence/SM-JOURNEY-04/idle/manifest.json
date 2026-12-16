@@ -1,0 +1,28 @@
+{
+  "fontScale": 1.0,
+  "files": [
+    {
+      "utc": "2026-12-16T15:13:53.3881046Z",
+      "id": "idle.mp4",
+      "bytes": 9047453,
+      "sha256": "D7F706B58E4008E96A4BFC42BC57542A43E6FD6C17F34B1821128A3239FA5460"
+    },
+    {
+      "utc": "2026-12-16T15:13:55.0822849Z",
+      "id": "idles.jpg",
+      "bytes": 65748,
+      "sha256": "81E7F71E8926388EAD12A4388D3DFD4EF3BDEA5706822A795BEE0CFABBDFCFAC"
+    },
+    {
+      "utc": "2026-12-16T15:14:55.2931347Z",
+      "id": "detail.png",
+      "bytes": 113603,
+      "sha256": "DAE5B098C6A7A1C13EB5083421D69446A059F070F70515197DCC949C359FB3C4"
+    }
+  ],
+  "variant": "isolated debug API 34, build hash identifies matching release",
+  "commit": "5e6a6f38ceb765cca5f9d1ced0e9f1979f9360de",
+  "timing": "30 fps export, one sample per second",
+  "build": "4AE33C7AF2B5EF169B3E98289913550CEAC46C946886086F41EBED40541519BF",
+  "test": "Home idle"
+}
