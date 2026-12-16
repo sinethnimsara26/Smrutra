@@ -1,0 +1,34 @@
+{
+  "variant": "arm64 release API 34",
+  "timing": "60 fps export and 2 fps sheet",
+  "build": "AEA650628218C1CB087B65075F3D66F1D7E4BBE6B7B0C012F85DA26B422DBBC6",
+  "files": [
+    {
+      "id": "navigation.mp4",
+      "bytes": 1433559,
+      "utc": "2026-12-16T13:17:39.0916864Z",
+      "sha256": "F800E215FB4E0B4AA098A77E0485D35C8EF81366ACD8E3B369EC9C36E22ED976"
+    },
+    {
+      "id": "nav.jpg",
+      "bytes": 41478,
+      "utc": "2026-12-16T13:17:39.6453981Z",
+      "sha256": "4A3E95BF1161E9050EC417C6ADA33140727B1478DDBCB04EB309A6EF985E09D5"
+    },
+    {
+      "id": "navDrawer.png",
+      "bytes": 85827,
+      "utc": "2026-12-16T13:17:50.4301368Z",
+      "sha256": "F6A2315C58941E08B661DA66328FDEEAB8E2671875B4A682AD85A4529BFF466B"
+    },
+    {
+      "id": "navTray.png",
+      "bytes": 266896,
+      "utc": "2026-12-16T13:17:50.3235240Z",
+      "sha256": "B685A04220B91838B5FBEDE2AB81E20614B1BB5F27DB6E06D7ADE0C85E0924D9"
+    }
+  ],
+  "fontScale": 1.0,
+  "commit": "5732365a1ab156a2cb72fad4263fcde825df7f59",
+  "test": "English Hindi switch and swipe"
+}

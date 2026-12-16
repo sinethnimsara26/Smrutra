@@ -1,0 +1,1 @@
+Swipe left from right half opens right drawer. The selected course has an outline. Switching replaces the path in place and returning to English preserves progress. System bars cropped. Synthetic demo data.
