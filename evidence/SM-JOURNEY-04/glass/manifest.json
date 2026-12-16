@@ -1,0 +1,40 @@
+{
+  "files": [
+    {
+      "id": "glass.mp4",
+      "bytes": 829502,
+      "sha256": "992EDE4E00F6C8AD4EDBE486BC1034DC918CD73F4558D09235E09B176CB3E985",
+      "utc": "2026-12-16T11:56:17.5739567Z"
+    },
+    {
+      "id": "reward.jpg",
+      "bytes": 70408,
+      "sha256": "0574DC77CCDDB967AEEA5588A4E09A717F4F41BDA428ADE6250674849677596D",
+      "utc": "2026-12-16T11:56:23.5645735Z"
+    },
+    {
+      "id": "enLower.png",
+      "bytes": 281592,
+      "sha256": "48577C3F573A3B8ED7AEC4F523DD0E2068EF37EB8B69779500DE469E5EC5B2FA",
+      "utc": "2026-12-16T11:56:45.9376740Z"
+    },
+    {
+      "id": "fresh.png",
+      "bytes": 292169,
+      "sha256": "2AC1D8805D77C3E7FDC5F9A8CF0DCE559765A54EDD64A649771B28A157DCFF67",
+      "utc": "2026-12-16T11:56:46.2286493Z"
+    },
+    {
+      "id": "resetHi.png",
+      "bytes": 219486,
+      "sha256": "8F1858F6A06826C946FCBC254381A24CA0BBB96091C67CB9AAD7BF58D7FE42CF",
+      "utc": "2026-12-16T11:56:46.0800977Z"
+    }
+  ],
+  "timing": "60 fps export with device playback, 20 fps sheet from 5.71 s",
+  "commit": "f25ddb9784ab21d833a5a70afd90cff704d07f6d",
+  "test": "Consecutive correct demo wins, reset both courses, cold launch",
+  "build": "50e37140f61a69f410deb29bd742b1fc1097ca25d9a04db10e2b546f6984cd66",
+  "fontScale": 1.0,
+  "variant": "arm64 release API 34"
+}

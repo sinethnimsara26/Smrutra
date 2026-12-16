@@ -1,0 +1,3 @@
+# Glass and demo reset
+The first reflection crosses the raised answer, the crest lights up and a second reflection travels along the fixed action. In the export the latter sweep is visible on frames 4–9 of the sheet. Playback capture detected 1480/1865 Hz in windows 2.315/2.430 s and 5.855/5.970 s of decoded audio. Both MEDIA vibration events finished at 167 ms elapsed. The programmed interval is 115 ms. Capture latency and motor onset are not calibrated. No added audio. System bars cropped.
+After recording, reset demo progress. English 0/4, 0/4, 0/4 and 0/1, Hindi 0/3 recall. Reopened on English with no resumed question.
