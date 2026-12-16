@@ -34,6 +34,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.LayoutCoordinates
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
@@ -237,13 +241,14 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                 val portraitSize = (maxWidth.value * .54f)
                     .coerceAtMost((maxWidth.value - laneMinimum).coerceIn(0f, 260f)).toInt()
                 val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .88f)
+                var guard by remember { mutableStateOf<MascotGuard?>(null) }
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 36.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     itemsIndexed(plans, key = { _, node -> node.plan.id }) { index, node ->
                         Column(Modifier.fillMaxWidth()) {
                             Box(Modifier.aroundRachel(list, index, portraitSize)) {
-                                RecallNode(node, selectedId == node.plan.id,
+                                RecallNode(node, selectedId == node.plan.id, guard, list.isScrollInProgress,
                                     open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
                                     start = { app.startJourney(node) },
                                     review = { app.replayJourney(node) },
@@ -256,7 +261,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                     }
                 }
                 Box(Modifier.align(Alignment.CenterStart)
-                    .width(portraitSize.dp).height(portraitHeight)) {
+                    .width(portraitSize.dp).height(portraitHeight).onGloballyPositioned { guard = it.mascotGuard() }) {
                     Box(Modifier.align(Alignment.Center).fillMaxSize(.58f)
                     .clickable(interactionSource = null, indication = null, onClickLabel = "Return to today", role = Role.Button) {
                         selectedId = null
@@ -319,7 +324,8 @@ private fun DrawerRoute(label: String, icon: Int, active: Boolean = false, open:
     }
 }
 @Composable
-private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit, dismiss: () -> Unit,
+private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGuard?, scrolling: Boolean,
+    open: () -> Unit, dismiss: () -> Unit,
     start: () -> Unit, review: (() -> Unit)? = null, extra: (() -> Unit)? = null,
     dateAvailable: Boolean = true, highlighted: Boolean = false, reducedMotion: Boolean = false) {
     val total = node.plan.plannedTotal
@@ -350,12 +356,22 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
         val pressed by interaction.collectIsPressedAsState()
         val progress = animateFloatAsState(resolved.toFloat() / total,
             tween(if (reducedMotion) 0 else 320), label = "Activity progress")
+        val density = LocalDensity.current
+        val margin = with(density) { 16.dp.roundToPx() }
+        var circleTop by remember { mutableIntStateOf(Int.MIN_VALUE) }
+        val slot = if (scrolling || circleTop == Int.MIN_VALUE) null else guard?.slot(
+            circleTop, with(density) { 98.dp.roundToPx() }, margin)
+        LaunchedEffect(expanded, scrolling) {
+            if (expanded && scrolling) dismiss()
+        }
         Column(Modifier.width(if (LocalDensity.current.fontScale > 1.15f) 154.dp else 120.dp)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = open)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, enabled = slot != null, onClick = open)
             .padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.size(98.dp).drawBehind {
+            Box(Modifier.size(98.dp).onGloballyPositioned {
+                circleTop = it.positionInWindow().y.roundToInt()
+            }.drawBehind {
                 val stroke = 8.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
@@ -383,12 +399,12 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                 }
                 val popupMotion = remember { androidx.compose.animation.core.MutableTransitionState(false) }
                 popupMotion.targetState = expanded
-                if (popupMotion.currentState || popupMotion.targetState) {
-                    val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
-                    val position = remember(margin) { JourneyPopupPosition(margin) }
+                if (slot != null && (popupMotion.currentState || popupMotion.targetState)) {
+
+                    val position = remember(margin, slot) { JourneyPopupPosition(margin, slot) }
                     Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
                         val panel = color.copy(red = color.red * .29f, green = color.green * .31f, blue = color.blue * .34f)
-                        Box(Modifier.drawBehind {
+                        Box(Modifier.heightIn(max = with(density) { slot.height.toDp() }).drawBehind {
                             val anchor = position.pointer ?: return@drawBehind
                             val inset = 24.dp.toPx().coerceAtMost(size.width / 2)
                             val x = anchor.x.toFloat().coerceIn(inset, size.width - inset)
@@ -498,20 +514,21 @@ internal fun ExtraRecallScreen(app: AppController) {
             val portraitSize = (maxWidth.value * .54f)
                 .coerceAtMost((maxWidth.value - laneMinimum).coerceIn(0f, 260f)).toInt()
             val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .88f)
+            var guard by remember { mutableStateOf<MascotGuard?>(null) }
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 itemsIndexed(packs, key = { _, pack -> pack.plan.id }) { index, pack ->
                     Box(Modifier.aroundRachel(list, index, portraitSize)) {
                         val targetIndex = if (current >= 0) current else packs.lastIndex
-                        RecallNode(pack, expanded == pack.plan.id, open = { expanded = pack.plan.id },
+                        RecallNode(pack, expanded == pack.plan.id, guard, list.isScrollInProgress, open = { expanded = pack.plan.id },
                             dismiss = { expanded = null }, start = { expanded = null; app.startJourney(pack) },
                             highlighted = reacting && index == targetIndex, reducedMotion = reduced)
                     }
                 }
             }
             Box(Modifier.align(Alignment.CenterStart)
-                .width(portraitSize.dp).height(portraitHeight)) {
+                .width(portraitSize.dp).height(portraitHeight).onGloballyPositioned { guard = it.mascotGuard() }) {
                 Box(Modifier.align(Alignment.Center).fillMaxSize(.58f).clickable(enabled = packs.isNotEmpty(),
                 interactionSource = null, indication = null,
                 onClickLabel = "Return to the latest pack", role = Role.Button) {
@@ -530,7 +547,32 @@ internal fun ExtraRecallScreen(app: AppController) {
 
 internal data class JourneyPopupPointer(val x: Int, val pointsUp: Boolean)
 
-internal class JourneyPopupPosition(private val margin: Int) : PopupPositionProvider {
+internal data class PopupSlot(val top: Int, val bottom: Int, val below: Boolean) {
+    val height get() = bottom - top
+}
+
+// Both the pointer and the animated panel stay inside the chosen interval.
+// Use the fitted wardrobe canvas, including its transparent padding, plus a gap.
+private fun LayoutCoordinates.mascotGuard(): MascotGuard {
+    val center = positionInWindow().y.roundToInt() + size.height / 2
+    val fitted = minOf(size.height, (size.width * 560f / 352f).roundToInt())
+    val viewport = parentLayoutCoordinates ?: this
+    return MascotGuard(center - fitted / 2, center + (fitted * .06f).roundToInt(),
+        viewport.positionInWindow().y.roundToInt() + viewport.size.height)
+}
+
+internal data class MascotGuard(val head: Int, val waist: Int, val floor: Int) {
+    fun slot(circleTop: Int, diameter: Int, gap: Int): PopupSlot? {
+        val lower = PopupSlot(maxOf(waist, circleTop + diameter) + gap, floor - gap, true)
+        val upper = PopupSlot(gap * 3, minOf(head, circleTop) - gap, false)
+        // Prefer the space below when the entire normal card fits. The contents
+        // scroll at large font sizes. Never squeeze the action into a sliver.
+        val best = if (lower.height >= gap * 15 || lower.height >= upper.height) lower else upper
+        return best.takeIf { it.height >= gap * 7 }
+    }
+}
+
+internal class JourneyPopupPosition(private val margin: Int, private val slot: PopupSlot? = null) : PopupPositionProvider {
     var pointer by mutableStateOf<JourneyPopupPointer?>(null)
         private set
 
@@ -541,9 +583,13 @@ internal class JourneyPopupPosition(private val margin: Int) : PopupPositionProv
         val centered = anchorBounds.center.x - popupContentSize.width / 2
         val below = anchorBounds.bottom + margin
         val above = anchorBounds.top - popupContentSize.height - margin
-        val placeBelow = below <= maxY || above < margin && anchorBounds.top < windowSize.height - anchorBounds.bottom
+        val placeBelow = slot?.below ?: (below <= maxY || above < margin && anchorBounds.top < windowSize.height - anchorBounds.bottom)
         val x = centered.coerceIn(margin, maxX)
-        val y = (if (placeBelow) below else above).coerceIn(margin, maxY)
+        val y = when {
+            slot == null -> (if (placeBelow) below else above).coerceIn(margin, maxY)
+            placeBelow -> slot.top
+            else -> slot.bottom - popupContentSize.height
+        }
         pointer = JourneyPopupPointer(anchorBounds.center.x - x, pointsUp = placeBelow)
         return IntOffset(x, y)
     }
