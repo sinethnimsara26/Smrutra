@@ -1,0 +1,45 @@
+{
+  "files": [
+    {
+      "utc": "2026-12-16T12:43:12.7846715Z",
+      "bytes": 272232,
+      "id": "touch3.png",
+      "sha256": "A1E3D607D3F854A068A1B5D0BEEC28B73DBE832B45FEA47B1A65C8199E0A6347"
+    },
+    {
+      "utc": "2026-12-16T12:43:12.9113426Z",
+      "bytes": 241207,
+      "id": "touchOpen.png",
+      "sha256": "95CDBA43E0E88F022D5995978783C6B49155614A3FDB86BEF5E8C0F6FB978E1F"
+    },
+    {
+      "utc": "2026-12-16T12:43:12.6551601Z",
+      "bytes": 272478,
+      "id": "touchReject.png",
+      "sha256": "02F7575DD736CE3DC629E58A99CF5FA4137E00862087F32DD23D14B41847A6BC"
+    },
+    {
+      "utc": "2026-12-16T12:43:13.0435580Z",
+      "bytes": 266197,
+      "id": "touchReported.png",
+      "sha256": "6A875C139B63797B60A11E067645C7B7DC9120FF8BFBE849F514B16984E0472A"
+    },
+    {
+      "utc": "2026-12-16T12:43:13.1682696Z",
+      "bytes": 250312,
+      "id": "touchReportedOpen.png",
+      "sha256": "99027ACE8B4E41E45C3A880FE7D0504AD107EAC131D8C2E83665EE040F54D485"
+    },
+    {
+      "utc": "2026-12-16T12:42:31.8468845Z",
+      "bytes": 119245,
+      "id": "waist-detail.png",
+      "sha256": "66D0FD1624B1A6DF019059E3DC8FFAE195D8C8010BD3F295F2FB3177EA8D8933"
+    }
+  ],
+  "variant": "arm64 release API 34",
+  "test": "English demo Recall exact edge",
+  "fontScale": 1.0,
+  "commit": "9237f4a18591da8b2437a42e47909376fff462d1",
+  "build": "b72a7b7587ab8d0a517dac964a371d1b5ec885b4dbaeb7637e5066ea13251789"
+}

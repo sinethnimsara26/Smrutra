@@ -1,0 +1,1 @@
+On 720x1610 before system bar crop, tap at 517,689 stayed closed. Moving down one pixel enabled Recall at 517,690. The visible card starts at y840 against the shirt. The reported 535,768 tap also opens with Start visible. No answers created.
