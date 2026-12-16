@@ -114,10 +114,25 @@ internal fun MeaningRatingScreen(app: AppController) {
         }
         Text(if (recognition) "Choose the meaning" else "Recall the meaning",
             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            CastPortrait(guides.first(), Expressions.resolve(pose), reduced,
-                if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f) 92 else 170)
-            Text(item.form, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val portraitSize = if (density.fontScale > 1.25f) 92 else 170
+        val style = MaterialTheme.typography.headlineMedium
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val available = with(density) { (maxWidth - portraitSize.dp - 8.dp).roundToPx() }
+            val naturalWidth = measurer.measure(item.form, style, softWrap = false).size.width
+            if (naturalWidth <= available) {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CastPortrait(guides.first(), Expressions.resolve(pose), reduced, portraitSize)
+                    Text(item.form, style = style)
+                }
+            } else {
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    CastPortrait(guides.first(), Expressions.resolve(pose), reduced, portraitSize)
+                    Text(item.form, style = style, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
         }
         if (recognition) {
             if (choices != null) {
