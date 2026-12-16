@@ -70,10 +70,33 @@ class AuditTest {
             val tolerance = (2 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
             assertTrue("Course pill remains centered (pill=$pill viewport=$viewport)", kotlin.math.abs(pill.centerX() - viewport.centerX()) <= tolerance)
             assertTrue("Drawer control is right of the course pill", bounds.left >= pill.right)
-            assertTrue(menu.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            fun tapControl(label: String) {
+                automation.waitForIdle(500, 5000)
+                val target = Rect().also(find(label)::getBoundsInScreen)
+                val start = SystemClock.uptimeMillis()
+                for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+                    val event = android.view.MotionEvent.obtain(start, SystemClock.uptimeMillis(), action,
+                        target.exactCenterX(), target.exactCenterY(), 0)
+                    try { instrumentation.sendPointerSync(event) } finally { event.recycle() }
+                    SystemClock.sleep(80)
+                }
+            }
+            val other = journeyCourses.first { it.label != courseLabel }
+            for ((from, to) in listOf(courseLabel to other.label, other.label to courseLabel)) {
+                tapControl(from)
+                assertTrue(find(from, requireSelected = true).isSelected)
+                tapControl(to)
+                automation.waitForIdle(500, 5000)
+                scenario.onActivity { org.junit.Assert.assertEquals(to, ViewModelProvider(it)[AppController::class.java].course.label) }
+            }
+            tapControl("Menu")
+            automation.waitForIdle(500, 5000)
+            val home = Rect().also(find("Home")::getBoundsInScreen)
+            assertTrue("Drawer must leave space on the left", home.left >= viewport.width() / 6)
+            assertTrue("Drawer must reach the right edge", home.right > viewport.width() * 9 / 10)
             select("Library", Page.Library)
             scenario.onActivity { ViewModelProvider(it)[AppController::class.java].navigate(Page.Today) }
-            assertTrue(find("Menu").performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            tapControl("Menu")
             select("Settings", Page.Settings)
             assertTrue(find("Study").isClickable)
         }

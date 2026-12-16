@@ -111,10 +111,16 @@ internal fun SmrutraScreen(
             contentColor = MaterialTheme.colorScheme.onSurface,
             snackbarHost = { SnackbarHost(app.snackbar) },
         ) { insets ->
-            Box(Modifier.fillMaxSize().padding(insets).imePadding()) {
+            var menuOpen by remember { mutableStateOf(false) }
+            LaunchedEffect(app.page) { menuOpen = false }
+            val navigationAllowed = app.page in setOf(Page.Today, Page.Courses, Page.Library,
+                Page.Progress, Page.Settings, Page.Extra, Page.Summary)
+            Box(Modifier.fillMaxSize().padding(insets).imePadding()
+                .leftSwipeMenu(navigationAllowed && !app.busy && !menuOpen) { menuOpen = true }) {
+                if (menuOpen) JourneyDrawer(app, importPack) { menuOpen = false }
                 DashboardContent(app.page, library?.settings?.reducedMotion == true) { page ->
                     when (page) {
-                        Page.Today -> JourneyHome(app, importPack)
+                        Page.Today -> JourneyHome(app, importPack) { menuOpen = true }
                         Page.Courses -> CoursePicker(app)
                         Page.Library -> LibraryScreen(app, library, importPack)
                         Page.Progress -> PaddedPage {

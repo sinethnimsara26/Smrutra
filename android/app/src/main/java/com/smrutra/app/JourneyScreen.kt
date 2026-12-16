@@ -6,6 +6,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.geometry.Size
@@ -105,14 +110,15 @@ internal fun journeyFaceShade(color: Color): Color =
 private val JourneyActionText = Color(0xFF142E29)
 
 @Composable
-internal fun JourneyHome(app: AppController, importPack: () -> Unit) {
+internal fun JourneyHome(app: AppController, importPack: () -> Unit, showMenu: () -> Unit) {
     val courses = rememberSaveableStateHolder()
-    courses.SaveableStateProvider(app.course.id) { CoursePath(app, importPack) }
+    courses.SaveableStateProvider(app.course.id) { CoursePath(app, importPack, showMenu) }
 }
 
 @Composable
-private fun CoursePath(app: AppController, importPack: () -> Unit) {
-    var menu by rememberSaveable { mutableStateOf(false) }
+private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    var headerHeight by remember { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var highlightedId by remember { mutableStateOf<String?>(null) }
     var highlightRequest by remember { mutableIntStateOf(0) }
@@ -156,14 +162,14 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
     LaunchedEffect(app.course, snapshot, today, planAvailability) {
         if (snapshot != null) app.refreshRecallPath(app.course, app.now)
     }
-    BackHandler(menu) { menu = false }
+    BackHandler(picking) { picking = false }
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().chromeBackdrop().heightIn(min = 64.dp).padding(horizontal = 12.dp),
+        Box(Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }.chromeBackdrop().heightIn(min = 64.dp).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center) {
             Text("स्मृत्र", Modifier.align(Alignment.CenterStart), color = JourneyCaption,
                 fontFamily = WordmarkFont, fontWeight = FontWeight.Bold,
                 fontSize = with(LocalDensity.current) { 26.dp.toSp() }, maxLines = 1)
-            IconButton(onClick = { menu = true }, modifier = Modifier.align(Alignment.CenterEnd)
+            IconButton(onClick = { picking = false; showMenu() }, modifier = Modifier.align(Alignment.CenterEnd)
                 .size(56.dp).semantics { contentDescription = "Menu" }) {
                 Canvas(Modifier.size(26.dp)) {
                     val inset = 3.dp.toPx()
@@ -178,24 +184,19 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
             val held by picker.collectIsPressedAsState()
             val depth = animateFloatAsState(if (held && !reduced) .94f else 1f,
                 tween(if (reduced) 0 else 100), label = "Course press")
-            FilledTonalButton(onClick = { app.navigate(Page.Courses) },
+            FilledTonalButton(onClick = { picking = !picking },
                 interactionSource = picker, contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.widthIn(min = 108.dp, max = 174.dp).heightIn(min = 48.dp)
                     .graphicsLayer { scaleX = depth.value; scaleY = depth.value }.glassSurface(),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = Color.Transparent, contentColor = JourneyGlyphForeground)) {
                 if (LocalDensity.current.fontScale <= 1.3f) {
-                    Box(Modifier.size(25.dp).background(
-                        if (app.course.id == "hi") Color(0xFF266675) else Color(0xFF674FA2),
-                        androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
-                        Text(if (app.course.id == "hi") "अ" else "A", color = Color.White,
-                            fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
-                    }
+                    CourseIcon(app.course, compact = true)
                     Spacer(Modifier.width(7.dp))
                 }
                 Text(app.course.label, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
-                Text("⌄", modifier = Modifier.clearAndSetSemantics {})
+                Text(if (picking) "⌃" else "⌄", modifier = Modifier.clearAndSetSemantics {})
             }
         }
         Surface(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).glassSurface(),
@@ -224,7 +225,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                         "Your next review appears when it is due.", textAlign = TextAlign.Center)
                     if (total == 0) GameButton("Import a pack", importPack, Modifier.fillMaxWidth(),
                         reducedMotion = reduced)
-                    TextButton(onClick = { app.navigate(Page.Courses) }) { Text("Choose course") }
+                    TextButton(onClick = { picking = true }) { Text("Choose course") }
                 }
             }
         } else {
@@ -284,17 +285,114 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
             }
         }
     }
-    if (menu) Dialog(onDismissRequest = { menu = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            Box(Modifier.matchParentSize().clickable(onClickLabel = "Dismiss menu") { menu = false })
-            Surface(Modifier.fillMaxHeight().fillMaxWidth(.8f), color = JourneyPopupBackground,
+    androidx.compose.animation.AnimatedVisibility(
+        visible = picking,
+        modifier = Modifier.fillMaxSize().padding(top = with(LocalDensity.current) { headerHeight.toDp() }),
+        enter = androidx.compose.animation.fadeIn(tween(if (reduced) 0 else 145)),
+        exit = androidx.compose.animation.fadeOut(tween(if (reduced) 0 else 115))
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.matchParentSize().background(Color.Black.copy(.58f))
+                .clickable(interactionSource = null, indication = null, onClickLabel = "Close courses") {
+                    picking = false
+                })
+            val arrival = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
+            LaunchedEffect(Unit) { arrival.animateTo(1f, tween(if (reduced) 0 else 195)) }
+            Row(Modifier.fillMaxWidth().graphicsLayer { translationY = -28.dp.toPx() * (1f - arrival.value) }
+                .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+                .background(JourneyPopupBackground).panelGlass { arrival.value }
+                .horizontalScroll(rememberScrollState()).padding(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+                journeyCourses.forEach { course ->
+                    val selected = app.course == course
+                    val shape = RoundedCornerShape(18.dp)
+                    Column(Modifier.widthIn(min = 96.dp).clip(shape)
+                        .background(if (selected) Color(0xFF294C64) else Color.Transparent)
+                        .border(2.dp, if (selected) JourneyActivityColors.getValue(JourneyActivity.Recognition)
+                            else Color.Transparent, shape)
+                        .selectable(selected, enabled = !app.busy, role = Role.Tab) {
+                            picking = false
+                            app.chooseCourse(course)
+                        }.padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        CourseIcon(course)
+                        Text(course.label, color = JourneyGlyphForeground, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CourseIcon(course: JourneyCourse, compact: Boolean = false) {
+    val shape = RoundedCornerShape(if (compact) 5.dp else 10.dp)
+    val hindi = course.id == "hi"
+    Canvas(Modifier.size(if (compact) 28.dp else 54.dp, if (compact) 20.dp else 38.dp)
+        .clip(shape).border(1.dp, Color.White.copy(.34f), shape)) {
+        val w = size.width
+        val h = size.height
+        if (hindi) {
+            drawRect(Color.White)
+            drawRect(Color(0xFFFF9933), size = Size(w, h / 3))
+            drawRect(Color(0xFF138808), Offset(0f, h * 2 / 3), Size(w, h / 3))
+            val blue = Color(0xFF163B84)
+            drawCircle(blue, h * .14f, style = Stroke(h * .03f))
+            repeat(12) { i ->
+                val angle = i * Math.PI / 12
+                val spoke = Offset(kotlin.math.cos(angle).toFloat(), kotlin.math.sin(angle).toFloat()) * (h * .13f)
+                drawLine(blue, center - spoke, center + spoke, h * .011f)
+            }
+        } else {
+            val red = Color(0xFFCA2548)
+            drawRect(Color(0xFF213F87))
+            for (color in listOf(Color.White, red)) {
+                val stroke = h * if (color == red) .075f else .19f
+                drawLine(color, Offset.Zero, Offset(w, h), stroke)
+                drawLine(color, Offset(0f, h), Offset(w, 0f), stroke)
+            }
+            for (color in listOf(Color.White, red)) {
+                val stroke = h * if (color == red) .20f else .34f
+                drawLine(color, Offset(0f, center.y), Offset(w, center.y), stroke)
+                drawLine(color, Offset(center.x, 0f), Offset(center.x, h), stroke)
+            }
+        }
+        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(
+            Color.White.copy(.23f), Color.Transparent, Color.Black.copy(.10f))))
+    }
+}
+
+internal fun Modifier.leftSwipeMenu(enabled: Boolean, open: () -> Unit): Modifier =
+    if (!enabled) this else pointerInput(Unit) {
+        val threshold = 64.dp.toPx()
+        var fromRight = false
+        var travel = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { start -> fromRight = start.x >= size.width / 2f; travel = 0f },
+            onDragEnd = { if (fromRight && travel <= -threshold) open() },
+            onHorizontalDrag = { _, amount -> travel += amount }
+        )
+    }
+
+@Composable
+internal fun JourneyDrawer(app: AppController, importPack: () -> Unit, dismiss: () -> Unit) {
+    Dialog(onDismissRequest = { dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterRight) {
+            Box(Modifier.matchParentSize().clickable(onClickLabel = "Dismiss menu") { dismiss() })
+            val reduced = app.library?.settings?.reducedMotion == true
+            val slide = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
+            LaunchedEffect(Unit) { slide.animateTo(1f, tween(if (reduced) 0 else 210)) }
+            Surface(Modifier.fillMaxHeight().fillMaxWidth(.8f).graphicsLayer {
+                translationX = (1f - slide.value) * size.width
+            }, color = JourneyPopupBackground,
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.glassSurface().padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("स्मृत्र", Modifier.weight(1f), fontFamily = WordmarkFont,
                             style = MaterialTheme.typography.headlineSmall, color = JourneyCaption)
-                        IconButton(onClick = { menu = false }) {
+                        IconButton(onClick = { dismiss() }) {
                             Icon(painterResource(R.drawable.ic_close), "Close menu")
                         }
                     }
@@ -304,11 +402,12 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                         Triple("Library", R.drawable.ic_book, Page.Library),
                     )
                     destinations.forEach { (label, icon, page) ->
-                        DrawerRoute(label, icon, app.page == page) { menu = false; app.navigate(page) }
+                        DrawerRoute(label, icon, app.page == page) { dismiss(); app.navigate(page) }
                     }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    DrawerRoute("Import a pack", R.drawable.ic_add) { menu = false; importPack() }
-                    DrawerRoute("Settings", R.drawable.ic_settings) { menu = false; app.navigate(Page.Settings) }
+                    DrawerRoute("Study profile", R.drawable.ic_book) { dismiss(); app.navigate(Page.Courses) }
+                    DrawerRoute("Import a pack", R.drawable.ic_add) { dismiss(); importPack() }
+                    DrawerRoute("Settings", R.drawable.ic_settings) { dismiss(); app.navigate(Page.Settings) }
                 }
             }
         }
@@ -656,33 +755,9 @@ internal fun CoursePicker(app: AppController) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TextButton(onClick = { app.navigate(Page.Today) }) { Text("Back") }
-        Text("Courses", style = MaterialTheme.typography.headlineLarge)
+        Text("Study profile", style = MaterialTheme.typography.headlineLarge)
         Text(if (app.isJourneyDemo) "Demo library" else "Personal library",
             style = MaterialTheme.typography.titleMedium, color = JourneyCaption)
-        journeyCourses.forEachIndexed { index, course ->
-            val selected = course == app.course
-            val interaction = remember(course.id) { MutableInteractionSource() }
-            val pressed by interaction.collectIsPressedAsState()
-            val face = if (index == 0) Color(0xFF544486) else Color(0xFF235A64)
-            GameSurface(face, journeyFaceShade(journeyFaceShade(face)), pressed,
-                app.library?.settings?.reducedMotion == true,
-                Modifier.fillMaxWidth().clickable(interaction, indication = null, role = Role.Button) {
-                    app.chooseCourse(course)
-                }) {
-                Row(Modifier.fillMaxWidth().padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(if (index == 0) "A" else "अ", style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val count = app.library?.items?.count { course.includes(it.language) } ?: 0
-                        Text(course.label, style = MaterialTheme.typography.titleLarge)
-                        Text("$count vocabulary senses")
-                    }
-                    if (selected) Text("✓", Modifier.semantics { contentDescription = "Selected course" })
-                }
-            }
-        }
         if (app.isJourneyDemo) {
             var confirm by remember { mutableStateOf(false) }
             OutlinedButton(onClick = { confirm = true }, enabled = !app.busy,
