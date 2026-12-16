@@ -18,3 +18,7 @@ HONOR Android 14, same course, same main data, arm64. Cold start, wait 5s, measu
 Before APK 8400ecec831dddd2c0818fc8b244ce81908be15b3373215d32fcfb1085804da5. After APK 79016aac421ce2d673490a4aa82eecd0fa1977124509f3a20784236a2ba816d7 verified on device. Only main installed before and after. In-place updates, no main data wipe. Airplane mode off, on during isolated tests, restored off. Both audit packages removed. Unit 33 passed, offline audit 18 passed, release assembled. All 544 non-profile assets hash-identical. No new visual approval inferred.
 
 Next isolate RenderThread and scroll invalidation, check frame deadline misses and compare full lessons on isolated release data. Simpleperf unavailable on this device. Faster percentiles alone do not establish equal smoothness or 50 percent savings.
+
+## Scroll renderer experiment
+
+Benchmark revision e4fb9c821cc0f3289181f36229bbc66649fa794e separates CPU counters for main and RenderThread. Rejected direct drawing during lens movement with one fewer circular clip. Eight swipes consumed 8.76 CPU seconds including 4.49 renderer, 3.04 main, 16/959 janky. Previous release repeated after restoring it took 8.40 CPU seconds including 3.89 renderer, 3.22 main and 10/960 janky. Single runs with different warmup are directional. APK hash before and after matched 79016aac, no settings or data cleared. Goal still open.
