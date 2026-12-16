@@ -17,6 +17,8 @@ android {
         targetSdk = 36
         versionCode = 10
         if (auditSandbox) applicationIdSuffix = ".audit"
+        resValue("bool", "audit_solid_chrome",
+            (auditSandbox && providers.gradleProperty("auditSolidChrome").isPresent).toString())
         manifestPlaceholders["launcherLabel"] = "@string/app_name"
         versionName = "0.6.0-dev"
         ndk { abiFilters += "arm64-v8a" }

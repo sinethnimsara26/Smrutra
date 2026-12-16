@@ -60,7 +60,7 @@ internal fun Modifier.chromeBackdrop(): Modifier = sceneGlass(lens = false)
 internal fun Modifier.glassSurface(): Modifier = sceneGlass(lens = true)
 
 private fun Modifier.sceneGlass(lens: Boolean): Modifier = composed {
-    if (Build.VERSION.SDK_INT < 33) {
+    if (Build.VERSION.SDK_INT < 33 || androidx.compose.ui.res.booleanResource(R.bool.audit_solid_chrome)) {
         background(if (lens) Color(0xFF324B64) else Color(0xFF172B40),
             if (lens) RoundedCornerShape(50) else RoundedCornerShape(0.dp))
     } else {
