@@ -45,3 +45,9 @@ Release audit package, HONOR 720x1610, fresh isolated data per run, same Rust li
 Compared with c927c33, two-run mean endpoint PSS decreased 33.5% and CPU time decreased 9.8%. Against 7fea0dc CPU seconds slightly increased and PSS ranges overlap. No independent CPU gain attributed to this edit. Original and final renderer CPU still near eight seconds. Overall goal remains open. Check renderer workloads and GPU buffer lifetime next.
 
 34 unit tests and 19 offline instrumentation tests passed. Airplane mode off before and after. Main upgraded in place from 1d36bf4e to e5e8133d0de195491990316210e0623c3332440ff02f03f4719fa124f352d59a. Temporary audit packages removed. No personal answers submitted.
+
+## Vector evaluation
+
+Eight of eight drawable XML icons are already native Android vector paths. Scanning nontransparent RGBA pixels of the original artwork with FFmpeg found 43,148 distinct colors in wardrobe/1/lesson-cheer and 329,230 in idle/1. This is a complexity check, not a benchmark of every possible SVG representation. No lossy outline tracing or palette reduction.
+
+A separate trial shared one native vector outline for six finish stars and cached particle geometry. Two isolated release lessons verified 4/4. Settled crop x=0 y=80 width=720 height=740 was identical across 532800 RGB pixels against 7214ec7. The immediate prior run used 16.04 CPU seconds, 176077 KiB PSS, p95 19 ms. Trials used 15.66 and 15.59 CPU seconds, 199402 and 203104 KiB PSS, p95 20 and 24 ms. Timing and memory variance preclude attributing this to the paths. No convincing overall saving, so the trial was excluded. Main unchanged at 7214ec7, temporary package removed.
