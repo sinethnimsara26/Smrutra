@@ -1,5 +1,6 @@
 package com.smrutra.app
 
+import kotlinx.coroutines.flow.first
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -214,13 +215,14 @@ internal fun RachelCelebration(
             }
         }
     }
+    val idle = if (animate) rememberCheerLoop() else null
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
             val bitmap = frame
             if (bitmap != null) {
                 Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.size(86.dp).graphicsLayer {
                     val bounce = if (animate) lift.value else 0f
-                    translationY = -6.dp.toPx() * bounce
+                    translationY = -6.dp.toPx() * bounce - 2.dp.toPx() * (idle?.value?.let(::cheerBreath) ?: 0f)
                     scaleX = 1f + .06f * bounce
                     scaleY = scaleX
                 })
@@ -254,24 +256,57 @@ internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct
         return
     }
     val image = remember(bitmap) { bitmap.asImageBitmap() }
+    val follow = rememberCheerLoop(clock)
     androidx.compose.foundation.Canvas(Modifier.size(size.dp)) {
         val ms = clock.value
-        val cel = when {
-            ms < 65 -> 0
-            ms < SECOND_NOTE_MS -> 1
-            ms < 204 -> 2
-            ms < 380 -> 3
-            ms < 510 -> 4
-            ms < 640 -> 3
-            else -> 5
-        }
-        val flight = ((ms - SECOND_NOTE_MS) / 300f).coerceIn(0f, 1f)
-        val jump = 4f * flight * (1f - flight)
-        val bounce = ((ms - 415f) / 195f).coerceIn(0f, 1f)
-        val y = -12.dp.toPx() * jump - 14.dp.toPx() * bounce * (1f - bounce)
+        val tail = follow.value
+        val cel = victoryCel(ms, tail)
+        val jump = ms.arc(SECOND_NOTE_MS, 415)
+        val bounce = ms.arc(415, 650)
+        val lift = 12f * jump + 3.5f * bounce + 2.6f * cheerBreath(tail) +
+            5f * tail.arc(840, 1410) + 1.4f * tail.arc(1410, 1730)
         val cell = androidx.compose.ui.unit.IntSize(288, 288)
         drawImage(image, androidx.compose.ui.unit.IntOffset(cel % 3 * 288, cel / 3 * 288),
-            cell, androidx.compose.ui.unit.IntOffset(0, y.toInt()),
+            cell, androidx.compose.ui.unit.IntOffset(0, -lift.dp.roundToPx()),
             androidx.compose.ui.unit.IntSize(this.size.width.toInt(), this.size.height.toInt()))
     }
+}
+
+internal const val CHEER_LOOP_MS = 2400
+
+// The arm lowers through the open-eyed cel before bending. The second pump is
+// smaller and returns through the same cels. Both ends share a resting pose.
+internal fun victoryCel(ms: Float, tail: Float): Int = when {
+    ms < 65 -> 0
+    ms < SECOND_NOTE_MS -> 1
+    ms < 204 -> 2
+    ms < 390 -> 3
+    ms < 525 -> 4
+    tail < 760 -> 5
+    tail < 945 -> 4
+    tail < 1240 -> 3
+    tail < 1430 -> 4
+    else -> 5
+}
+
+internal fun cheerBreath(ms: Float): Float =
+    (.5 - .5 * kotlin.math.cos(4.0 * Math.PI * ms / CHEER_LOOP_MS)).toFloat()
+
+// Wait for the shared reward to finish. Only the portrait keeps ticking,
+// and only while visible. Never re-dispatch the answer or feedback events.
+@Composable
+private fun rememberCheerLoop(reward: androidx.compose.runtime.State<Float>? = null):
+    androidx.compose.runtime.State<Float> {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val loop = remember(reward) { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(loop, lifecycle) {
+        if (reward != null) androidx.compose.runtime.snapshotFlow { reward.value }
+            .first { it >= REWARD_END_MS }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            loop.animateTo(CHEER_LOOP_MS.toFloat(), androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(CHEER_LOOP_MS,
+                    easing = androidx.compose.animation.core.LinearEasing)))
+        }
+    }
+    return loop.asState()
 }
