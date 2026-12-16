@@ -105,3 +105,5 @@ User rejects installed 0.5.1-dev visuals. Screens show rounded-square faces in r
 2026-12-16 SM-JOURNEY-04 PR #10 correct-answer feedback verified at 89da602ff3245e5a4b0aa39da4cd0bf5756a3e9f. [Phone playback and vibration evidence](https://github.com/sinethnimsara26/Smrutra/tree/ae9adeaeb68ba38c81e4b45b5436fbf4e130f86d/evidence/SM-JOURNEY-04/feedback). Owner observed other apps play both under priority DND. Confirmed on Smrutra with unchanged media and touch settings.
 
 2026-12-16 SM-JOURNEY-04 PR #10 glass and demo reset at f25ddb9784ab21d833a5a70afd90cff704d07f6d. [Recording, timed frames and reset proof](https://github.com/sinethnimsara26/Smrutra/tree/6c784450774de73794fb3df8a1593b859f2049dd/evidence/SM-JOURNEY-04/glass). Owner requests glass microtiming and fresh demo activities after tests.
+
+2026-12-16 SM-JOURNEY-04 PR #10 Rachel follow-through at 11b75faac73f53981ac4fd029f7811ad5483f53c. [Held answer phone recording and reset](https://github.com/sinethnimsara26/Smrutra/tree/de191c94e6387b703c234b76b498a77acc7a3eb2/evidence/SM-JOURNEY-04/cheer). Owner flagged frozen pose. Tested an extended wait for Continue.
