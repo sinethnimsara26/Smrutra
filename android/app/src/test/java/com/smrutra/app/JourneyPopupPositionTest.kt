@@ -87,4 +87,21 @@ class JourneyPopupPositionTest {
             }
         }
     }
+    @Test fun expansionStartsAtPointerAndSettlesBeforeReflectionFinishes() {
+        assertEquals(0f, panelGrowth(0f), .001f)
+        assertEquals(1f, panelGrowth(1f), .001f)
+        assertEquals(true, panelGrowth(50f / PANEL_IN_MS) in .48f.. .6f)
+        assertEquals(true, panelGrowth(120f / PANEL_IN_MS) > .89f)
+        assertEquals(true, PANEL_OUT_MS < PANEL_IN_MS && PANEL_IN_MS < LIGHT_PASS_MS)
+        val samples = (0..PANEL_IN_MS).map { panelGrowth(it.toFloat() / PANEL_IN_MS) }
+        assertEquals(true, samples.zipWithNext().all { (a,b) -> a <= b && b <= 1f })
+    }
+
+    @Test fun unfinishedActivitiesHaveStaggeredBoundedCycles() {
+        val seeds = listOf(Int.MIN_VALUE, -47, 0, 71, Int.MAX_VALUE)
+        assertEquals(true, seeds.map { bubblePhase(0f, it) }.distinct().size > 3)
+        for (seed in seeds) {
+            assertEquals(true, (0..3000 step 15).all { bubblePhase(it.toFloat(), seed) in 0f..1f })
+        }
+    }
 }

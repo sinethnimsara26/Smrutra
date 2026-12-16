@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -359,6 +361,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
             tween(if (reducedMotion) 0 else 320), label = "Activity progress")
         val density = LocalDensity.current
         val margin = with(density) { 16.dp.roundToPx() }
+        val seed = node.plan.id.hashCode()
+        val motion = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
+        val phase = bubbleClock(motion && !finished && !scrolling, seed)
         var circleTop by remember { mutableIntStateOf(Int.MIN_VALUE) }
         val slot = if (scrolling || circleTop == Int.MIN_VALUE) null else guard?.slot(
             circleTop, with(density) { 98.dp.roundToPx() }, margin, with(density) { pointerDepth.roundToPx() })
@@ -370,7 +375,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
             .padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.size(98.dp).onGloballyPositioned {
+            Box(Modifier.size(98.dp).activityLight(phase, color, seed).onGloballyPositioned {
                 circleTop = it.positionInWindow().y.roundToInt()
             }.drawBehind {
                 val stroke = 8.dp.toPx()
@@ -387,7 +392,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
             }) {
                 GameSurface(color, shadow, pressed || expanded, reducedMotion,
                     Modifier.align(Alignment.Center).width(72.dp), androidx.compose.foundation.shape.CircleShape, lip = 6.dp) {
-                    Box(Modifier.height(72.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(72.dp).bubbleDome(phase), contentAlignment = Alignment.Center) {
                     Text(when {
                         finished -> "✓"
                         contextual -> "✦"
@@ -395,7 +400,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
                         recognition -> "≋"
                         else -> "↺"
                     }, fontSize = with(LocalDensity.current) { 30.dp.toSp() }, color = JourneyGlyphBackground,
-                        fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
+                        fontWeight = FontWeight.Black, modifier = Modifier.liveGlyph(phase).clearAndSetSemantics {})
                     }
                 }
                 val popupMotion = remember { androidx.compose.animation.core.MutableTransitionState(false) }
@@ -421,11 +426,23 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
                         }.padding(vertical = pointerDepth)) {
                             val transition = androidx.compose.animation.core.rememberTransition(popupMotion, label = "Activity popup")
                             val popupArrival = transition.animateFloat(
-                                transitionSpec = { tween(if (reducedMotion) 0 else 220) },
-                                label = "Activity popup scale",
+                                transitionSpec = {
+                                    tween(if (!motion) 0 else if (targetState) PANEL_IN_MS else PANEL_OUT_MS,
+                                        easing = androidx.compose.animation.core.LinearEasing)
+                                }, label = "Attached card"
+                            ) { if (it) 1f else 0f }
+                            val gleam = transition.animateFloat(
+                                transitionSpec = {
+                                    tween(if (motion && targetState) LIGHT_PASS_MS else 0,
+                                        easing = androidx.compose.animation.core.LinearEasing)
+                                }, label = "Action reflection"
                             ) { if (it) 1f else 0f }
                             Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp)
-                                .graphicsLayer { alpha = popupArrival.value; scaleX = .88f + .12f * popupArrival.value;
+                                .graphicsLayer {
+                                    val t = popupArrival.value
+                                    val growth = if (expanded) panelGrowth(t) else t * t
+                                    alpha = (growth * 4f).coerceAtMost(1f)
+                                    scaleX = .04f + .96f * growth
                                     scaleY = scaleX
                                     // Scale from the attached edge without crossing the waist.
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
@@ -455,7 +472,15 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
                                         if (finished) { if (review == null) "Close" else "Review" }
                                         else if (resolved == 0) "Start" else "Continue",
                                         if (finished) review ?: dismiss else start,
-                                        Modifier.fillMaxWidth(), enabled = dateAvailable || finished && review == null,
+                                        Modifier.fillMaxWidth().graphicsLayer {
+                                            val reveal = if (expanded) (popupArrival.value * PANEL_IN_MS).progress(94, 185) else 1f
+                                            alpha = reveal
+                                            scaleX = .82f + .18f * panelGrowth(reveal)
+                                            scaleY = scaleX
+                                        }.clip(RoundedCornerShape(17.dp)).drawWithContent {
+                                            drawContent()
+                                            glint((gleam.value * LIGHT_PASS_MS).progress(165, LIGHT_PASS_MS), .92f)
+                                        }, enabled = dateAvailable || finished && review == null,
                                         reducedMotion = reducedMotion, face = color, ink = JourneyActionText)
                                     if (finished && extra != null) {
                                         OutlinedButton(onClick = extra, enabled = dateAvailable,

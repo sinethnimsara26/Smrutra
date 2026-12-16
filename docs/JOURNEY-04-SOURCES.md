@@ -23,3 +23,11 @@ Rechecked the supplied local video at 7.5–9.5 s. At about 7.9 s the diagonal a
 The owner requested a single cheer, a smooth return and eye-only blinking while waiting. Sampling the supplied reference at 8 Hz and then 24–30 Hz across the release and blink shows one raised-arm hold, a return around 2.6 seconds after success and a blink about 1.3 seconds later. The previous repeat is retired.
 
 The original private nine-frame settle.png (1254 square, SHA-256 78123cd0f29b3e6dc8abf9f019fa2fb9d0f22c52ce9cc990f3251a2d9f77988a) was generated from Rachel’s own bent-arm and relaxed portraits. Keep it beside victory.png when running the existing exporter. The new 864-square lossless sheet costs 2,985,984 decoded ARGB bytes. At 2070 ms the return begins, reaching its final frame at 2690 ms. At rest, two registered eyelid paths change for 164 ms at a time. No moving body, looping victory, second sound or second haptic. Reduced motion skips this sequence. The recording and vibration log verify behavior, not subjective animation approval.
+
+## Unfinished activity motion
+
+Inspected the 54.109 s owner recording (720 by 1610, 3659 frames, variable cadence). A path overview located the idle section at 11–25 s, launch and dismissal cycles at 25–31 s and a course tray at 45–50 s. The tray slides from the header over a shaded path and was left unchanged in this pass.
+
+Sampled the green panel bounds at quarter resolution with decoded presentation timestamps. The first observed panel width was 76 px at 25.805 s, 120 at 25.866, 142 at 25.944 and 146 at 25.986. The second went from 95 at 27.895 to 146 at 28.045. The top stayed at crop row 62–63. At 30.720 the width was 145, at 30.771 it was 80 and at 30.870 it was 1. Timing precision is limited by frame cadence. The action arrives after the title. The idle symbol bobs under uneven bursts of pale light. No source video or reference artwork is shipped.
+
+Smrutra uses a 220 ms cubic expansion about the pointer and a 142 ms collapse. The action reveals from 94 to 185 ms with a reflected band from 165 to 710 ms. Each unfinished activity has a plan-dependent 1810–2342 ms period. A rim light, short angular flashes and a moving glyph share one draw clock per visible active bubble. Completed nodes have a static glass face. Idle motion pauses during scrolling and is omitted under reduced motion.
