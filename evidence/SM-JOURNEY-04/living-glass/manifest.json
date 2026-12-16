@@ -1,0 +1,149 @@
+{
+  "fontScale": 1.0,
+  "timing": "24 fps ambient and 60 fps lesson and navigation exports, fseq 1 Hz, ftime 8 Hz from 20s, nav 3 Hz, turn 12 Hz from 3.8s",
+  "test": "Living glass and reading contrast",
+  "files": [
+    {
+      "bytes": 649767,
+      "sha256": "BB813A26B71E32581B327F986744DE4D36A3A8FEDF63B269B520E84290165F33",
+      "utc": "2026-12-16T17:01:44.4462883Z",
+      "id": "ambient.mp4"
+    },
+    {
+      "bytes": 1624912,
+      "sha256": "E853A91B1863CA922FDA1C31DA38E07EB94FBFCE076FC3325FA6E05AF851F130",
+      "utc": "2026-12-16T17:04:28.1595735Z",
+      "id": "glassnav.mp4"
+    },
+    {
+      "bytes": 4851109,
+      "sha256": "CA9D813E38B48229B3C042BD53175B6D42F4A2B694700CB1F97420F22A225CE7",
+      "utc": "2026-12-16T17:02:55.2344299Z",
+      "id": "living.mp4"
+    },
+    {
+      "bytes": 70711,
+      "sha256": "4280859BD669B11AB4E03F42B410DEDB21F4D0AE13D039958AED6988EBEA6391",
+      "utc": "2026-12-16T17:02:56.4726362Z",
+      "id": "fseq.jpg"
+    },
+    {
+      "bytes": 98354,
+      "sha256": "6288449D67CBB289A21714FE9FB369BCFE916276BE13FB7ECE2EA92030E96FD5",
+      "utc": "2026-12-16T17:02:56.9833367Z",
+      "id": "ftime.jpg"
+    },
+    {
+      "bytes": 38775,
+      "sha256": "212C8BF12807CCCC9A29073FA3936CB60C473E705996C0D0FD5B91F57B06B4D5",
+      "utc": "2026-12-16T17:01:44.6676493Z",
+      "id": "idleGlass.jpg"
+    },
+    {
+      "bytes": 64476,
+      "sha256": "AD153195D7FEC97C6472F97755B07ADB8D646BC39FB7A71A8C55FCE6E16B1868",
+      "utc": "2026-12-16T17:04:28.6601704Z",
+      "id": "nav.jpg"
+    },
+    {
+      "bytes": 45204,
+      "sha256": "7E0DDEACFC9F638B86F19539A23DC02AAD5BD79B77982A7DF3C36B2D13CEF02E",
+      "utc": "2026-12-16T17:02:57.2353001Z",
+      "id": "questions.jpg"
+    },
+    {
+      "bytes": 68655,
+      "sha256": "966A6EA54D94191CF0082CF6DD12D7D0A239F1BE0FC1F1779733632620F7AD55",
+      "utc": "2026-12-16T17:02:57.6094467Z",
+      "id": "turn.jpg"
+    },
+    {
+      "bytes": 321792,
+      "sha256": "135D87D62E98FBB35474893FF5B97D854F7CC848F13FC3F4C3C71BF4966C4CB1",
+      "utc": "2026-12-16T17:06:25.8291778Z",
+      "id": "bigQ.png"
+    },
+    {
+      "bytes": 254331,
+      "sha256": "9F96E68D97DFF357C697D6AC829DC2194031AA0A030E0214EF153909E141DEBB",
+      "utc": "2026-12-16T17:06:26.3887202Z",
+      "id": "drawerLiving.png"
+    },
+    {
+      "bytes": 375352,
+      "sha256": "31C58E2198D65DE71DBA0D3D950CDCF10805BEF6B4C8AA0AD9F974300F20FB10",
+      "utc": "2026-12-16T17:06:26.5594494Z",
+      "id": "driftA.png"
+    },
+    {
+      "bytes": 375284,
+      "sha256": "946A89A8DC62AFC4F2BC9319D211EAF06B0B06E732585B7A555E98A2F47B4B51",
+      "utc": "2026-12-16T17:06:26.7331806Z",
+      "id": "driftB.png"
+    },
+    {
+      "bytes": 516203,
+      "sha256": "7944848C879A0910746858FCD467A8AB5F84206B223F0DC9D319D16005888D37",
+      "utc": "2026-12-16T17:06:25.4934393Z",
+      "id": "finalRatingStats.png"
+    },
+    {
+      "bytes": 530996,
+      "sha256": "085AE3AA333FC3F80F1776A80ADFFE8BF9C24278103C3CCDD097F75518DC9D97",
+      "utc": "2026-12-16T17:06:25.2680462Z",
+      "id": "finishNew.png"
+    },
+    {
+      "bytes": 375354,
+      "sha256": "8FA469C1E009BFC9924E9779A02708D65AC0523A5605FA9430569A02164AA91A",
+      "utc": "2026-12-16T17:06:25.0308394Z",
+      "id": "finishQ1.png"
+    },
+    {
+      "bytes": 318225,
+      "sha256": "5B81429B4F70510653947FE69579FB56AC3105A2B3A6969F812915769DFF1663",
+      "utc": "2026-12-16T17:06:27.2080472Z",
+      "id": "glassLibrary.png"
+    },
+    {
+      "bytes": 343780,
+      "sha256": "91EFAC8731D22FD3382407C17CAC988AE35340914AEEA2502385EF21C1244D0B",
+      "utc": "2026-12-16T17:06:27.3715901Z",
+      "id": "glassProgress.png"
+    },
+    {
+      "bytes": 302988,
+      "sha256": "6A62F797FC25E33B6DC72A50392BDB93F90F35DF19B84D2BB5DF84888F4AAC56",
+      "utc": "2026-12-16T17:06:27.0467882Z",
+      "id": "glassSettings.png"
+    },
+    {
+      "bytes": 506056,
+      "sha256": "F5DBE4E340CC68EB35C553E4736E7ACBFDCE792083D959B9DCE4D4BB9A21DE23",
+      "utc": "2026-12-16T17:06:26.2276533Z",
+      "id": "homeLiving.png"
+    },
+    {
+      "bytes": 417646,
+      "sha256": "CE742AD8DA9C3B77EC42869E00EE42DE3EFA4E572C205C67D0DAAB0EDE45A3AF",
+      "utc": "2026-12-16T17:06:26.0155416Z",
+      "id": "newPopup.png"
+    },
+    {
+      "bytes": 371285,
+      "sha256": "C4B02B903B9702D92CB70A4D79216B7686FB28EC2C17ACB4806D465F78683EBD",
+      "utc": "2026-12-16T17:06:25.6675698Z",
+      "id": "rates.png"
+    },
+    {
+      "bytes": 225350,
+      "sha256": "8503525460C41239D3FA09EC154DEE323BF8F812ACDE9EB1EC635DB4A12D34F6",
+      "utc": "2026-12-16T17:06:26.8959644Z",
+      "id": "stillA.png"
+    }
+  ],
+  "build": "8400ECEC831DDDD2C0818FC8B244CE81908BE15B3373215D32FCFB1085804DA5",
+  "commit": "c927c3329744221baf6454c3e87721c7c8ea4d50",
+  "bigQScale": 2.0,
+  "variant": "isolated debug API 34, build hash identifies matching release"
+}
