@@ -54,4 +54,13 @@ Reviewed the owner’s 68.01 s screen recording (19:39:17) locally. It shows rec
 - 6.png 13F34CEAF594C12DE28B247719D2804A3287094C210AFE3FBE5EFB336B53DDC8
 - 7.png D13DA8D446C4062A66AF71104E9CA3EBF968FE15ECED8DA8A12EA00E2DB2BAA2
 
-Each 1080 by 1520 WebP contains 30 cells at 180 by 304. The visible weekday loads on an IO dispatcher, about 6.26 MiB decoded ARGB. The animation shuffles seven standing phrases and varies their rests, then reaches, pulls in a chair, sits, dozes, stretches and stands. Adjacent drawings use a short opacity blend in an isolated layer. The timeline stops when focus or resumed lifecycle is lost. Reduced motion and disabled system animators use the still wardrobe. Invitations, greetings and milestone reactions take priority. Missing local artwork falls back to the existing still.
+Each 1080 by 1520 WebP contains 30 cells at 180 by 304. The visible weekday loads on an IO dispatcher, about 6.26 MiB decoded ARGB. The animation shuffles seven standing phrases and varies their rests, then reaches, pulls in a chair, sits, dozes, stretches and stands. Adjacent drawings play through seven precomputed motion frames. A reverse transition reads its strip backwards. The timeline stops when focus or resumed lifecycle is lost. Reduced motion and disabled system animators use the still wardrobe. Invitations, greetings and milestone reactions take priority. Missing local artwork falls back to the existing still.
+
+### In-between frames and sharpness
+Key poses use lossless WebP. The offline build uses [nihui/rife-ncnn-vulkan 20221029](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029) (MIT, Copyright 2020 nihui), model rife-v4.6, based on RIFE by Huang et al. No executable, weights, Vulkan dependency or inference is included in the Android app. From the repo root run the following with the extracted Windows package and an empty scratch folder after Export-Idle.ps1.
+
+    powershell.exe -NoProfile -File tools/Bake-IdleMotion.ps1 -RifeDirectory <package> -Scratch <work>
+
+The offline tool stages 24-bit RGB over a key color, samples eight frames per interval, restores transparency and packs the seven interior frames as one 1260 by 304 strip per unique edge. Use Windows PowerShell with System.Drawing and FFmpeg. The input walk and IdleCycle.kt must stay in sync. One day contains 30 original cells plus 41 strips of seven images, 317 frames per day. The active strip adds about 1.46 MiB decoded. The generated intermediates approximate occlusions, especially fingers and chair edges, and are not hand-drawn. Only reviewed synthetic screen recordings belong on visual-evidence.
+
+Android 13+ applies a bounded five-sample local contrast pass after scaling. Earlier versions display the lossless keys and the same motion strips without that pass.

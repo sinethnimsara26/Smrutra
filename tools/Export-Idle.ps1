@@ -24,6 +24,6 @@ foreach ($day in $Days) {
         $positions += "$($col*180)_$($row*304)"
     }
     $filter += "${tiles}xstack=inputs=30:layout=$($positions -join '|')"
-    & ffmpeg -v error -y -i $source -filter_complex $filter -frames:v 1 -c:v libwebp -quality 94 "$Destination/$day.webp"
+    & ffmpeg -v error -y -i $source -filter_complex $filter -frames:v 1 -c:v libwebp -pix_fmt bgra -lossless 1 "$Destination/$day.webp"
     if ($LASTEXITCODE) {throw "Cannot export day $day"}
 }

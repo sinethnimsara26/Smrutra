@@ -80,6 +80,25 @@ class OfflineFlowTest {
                     assertTrue("Day $day frame $frame coverage $filled", filled in 8000..41000)
                 }
             } finally { sheet.recycle() }
+            for ((a, b) in idleEdges) {
+                val path = "cast/idle/$day/$a-$b.webp"
+                val motion = assets.open(path).use {
+                    checkNotNull(android.graphics.BitmapFactory.decodeStream(it)) { path }
+                }
+                try {
+                    assertEquals(1260, motion.width)
+                    assertEquals(304, motion.height)
+                    assertTrue(motion.hasAlpha())
+                    val hashes = mutableSetOf<Int>()
+                    val pixels = IntArray(180 * 304)
+                    repeat(7) { step ->
+                        motion.getPixels(pixels, 0, 180, step * 180, 0, 180, 304)
+                        assertTrue(path, pixels.count { android.graphics.Color.alpha(it) > 128 } in 6500..44000)
+                        hashes.add(pixels.contentHashCode())
+                    }
+                    assertEquals(path, 7, hashes.size)
+                } finally { motion.recycle() }
+            }
         }
         val victory = assets.open("cast/motion/victory.webp").use {
             checkNotNull(android.graphics.BitmapFactory.decodeStream(it))

@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -461,47 +462,79 @@ internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolea
         } else androidx.compose.runtime.key(sheet) {
             val image = remember(sheet) { sheet.asImageBitmap() }
             var cell by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-            var before by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-            val blend = remember { androidx.compose.animation.core.Animatable(1f) }
+            var strip by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+            var tweenCell by remember { androidx.compose.runtime.mutableIntStateOf(0) }
             LaunchedEffect(lifecycle, active) {
                 if (!active) return@LaunchedEffect
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     val random = kotlin.random.Random.Default
                     var previous = -1
+                    cell = 0
+                    strip = null
                     while (true) {
                         val cycle = idleCycle(random, previous)
                         previous = cycle[1].cell
                         for (beat in cycle) {
                             if (cell != beat.cell) {
-                                before = cell
+                                val edge = idleEdge(cell, beat.cell)
+                                val bridge = withContext(Dispatchers.IO) {
+                                    try {
+                                        assets.open("cast/idle/$weekday/${edge.first}-${edge.second}.webp")
+                                            .use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                                    } catch (_: IOException) { null }
+                                }
+                                if (bridge != null) {
+                                    val reverse = edge.first != cell
+                                    val interval = if (cell >= 18 || beat.cell >= 18) 42L else 31L
+                                    for (step in 0..6) {
+                                        tweenCell = if (reverse) 6 - step else step
+                                        strip = bridge
+                                        delay(interval)
+                                    }
+                                }
                                 cell = beat.cell
-                                blend.snapTo(0f)
-                                blend.animateTo(1f, androidx.compose.animation.core.tween(
-                                    if (cell in 18..29 || before >= 18) 145 else 96))
+                                strip = null
                             }
                             delay(beat.holdMs)
                         }
                     }
                 }
             }
+            val crisp = if (android.os.Build.VERSION.SDK_INT >= 33) remember { idleLineDetail() } else null
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize().graphicsLayer {
-                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                renderEffect = crisp
             }) {
                 val width = minOf(this.size.width, this.size.height * 180f / 304f).toInt()
                 val height = width * 304 / 180
                 val target = androidx.compose.ui.unit.IntSize(width, height)
                 val origin = androidx.compose.ui.unit.IntOffset(
                     (this.size.width.toInt() - width) / 2, (this.size.height.toInt() - height) / 2)
-                fun frame(index: Int, opacity: Float) {
-                    drawImage(image, srcOffset = androidx.compose.ui.unit.IntOffset(index % 6 * 180, index / 6 * 304),
-                        srcSize = androidx.compose.ui.unit.IntSize(180, 304), dstOffset = origin,
-                        dstSize = target, alpha = opacity,
-                        blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
-                }
-                val mix = blend.value
-                if (mix < 1f) frame(before, 1f - mix)
-                frame(cell, mix)
+                val bridge = strip
+                val src = if (bridge == null) androidx.compose.ui.unit.IntOffset(cell % 6 * 180, cell / 6 * 304)
+                    else androidx.compose.ui.unit.IntOffset(tweenCell * 180, 0)
+                drawImage(bridge ?: image, srcOffset = src,
+                    srcSize = androidx.compose.ui.unit.IntSize(180, 304), dstOffset = origin, dstSize = target)
             }
         }
     }
+}
+
+// Recover local contrast after scaling the atlas to the handset. Keep alpha untouched
+// and cap the high-pass contribution to avoid bright outlines on hair and hands.
+@androidx.annotation.RequiresApi(33)
+private fun idleLineDetail(): androidx.compose.ui.graphics.RenderEffect {
+    val shader = android.graphics.RuntimeShader("""
+        uniform shader portrait;
+        half4 main(float2 p) {
+            half4 c = portrait.eval(p);
+            if (c.a < 0.95) return c;
+            float2 dx = float2(1.5,0.0);
+            float2 dy = dx.yx;
+            half4 mean = (portrait.eval(p+dx) + portrait.eval(p-dx)
+                       + portrait.eval(p+dy) + portrait.eval(p-dy)) * 0.25;
+            half3 detail = clamp((c.rgb - mean.rgb) * 0.85, -0.09, 0.09);
+            return half4(clamp(c.rgb + detail * mean.a * mean.a, 0.0, c.a), c.a);
+        }
+    """)
+    return android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "portrait").asComposeRenderEffect()
 }

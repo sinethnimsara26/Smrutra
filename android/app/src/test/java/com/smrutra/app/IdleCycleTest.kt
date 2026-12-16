@@ -18,6 +18,10 @@ class IdleCycleTest {
             assertTrue(beats.take(chair).sumOf { it.holdMs } > 18000)
             assertTrue(beats.all { it.holdMs > 0 })
             assertEquals((23 downTo 18).toList(), cells.takeLast(6))
+            (cells + 0).zipWithNext().forEach { (a, b) ->
+                assertTrue("Missing $a to $b", idleEdge(a, b) in idleEdges)
+            }
+            assertTrue(idleEdges.size * 7 > 30 * 6)
             orders += cells
             assertNotEquals(cells[1], idleCycle(Random(seed), cells[1])[1].cell)
         }

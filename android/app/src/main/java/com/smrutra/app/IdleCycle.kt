@@ -52,3 +52,11 @@ internal fun idleCycle(random: Random, previous: Int = -1): List<IdleBeat> = bui
     pose(24, 1000, 2400)
     for (cell in 23 downTo 18) pose(cell, 210, 395)
 }
+
+// Keep this walk in sync with tools/Bake-IdleMotion.ps1. Each edge is stored once.
+internal val idleEdges = listOf(0,1,2,3,2,4,5,0,6,7,8,9,10,11,0,12,13,14,0,15,16,17,0,17,12,
+    16,0,5,4,15,14,0,11,9,8,7,6,0,18,19,20,21,22,23,24,25,26,27,28,29,24,25,29)
+    .zipWithNext().distinctBy { (a,b) -> minOf(a,b) to maxOf(a,b) }.toSet()
+
+internal fun idleEdge(from: Int, target: Int): Pair<Int, Int> =
+    if ((from to target) in idleEdges) from to target else target to from
