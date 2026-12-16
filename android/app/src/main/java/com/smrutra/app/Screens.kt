@@ -653,17 +653,20 @@ private fun Study(app: AppController) {
             else if (card.hintLevel < 2) Alternative(if (card.hintLevel == 0) "Show word length" else "Show letter clues", !app.busy) { app.hint() }
             Alternative("Reveal answer", !app.busy) { keyboard?.hide(); app.checkAnswer(true) }
         } else {
-            val tone = if (correct) IdentitySuccess else MaterialTheme.colorScheme.error
-            Panel(tone) {
-                if (continuation == null) {
-                    Text(resultTitle, style = MaterialTheme.typography.titleLarge, color = tone,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium)
+            val examples = feedback.getJSONArray("examples")
+            if (continuation == null || !feedback.isNull("usage") ||
+                feedback.optBoolean("known_contrast") || examples.length() > 0) {
+                val tone = if (correct) IdentitySuccess else MaterialTheme.colorScheme.error
+                Panel(tone) {
+                    if (continuation == null) {
+                        Text(resultTitle, style = MaterialTheme.typography.titleLarge, color = tone,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium)
+                    }
+                    if (!feedback.isNull("usage")) Secondary(feedback.getString("usage"))
+                    if (feedback.optBoolean("known_contrast")) Secondary("That is a related word. This sense asks for the target shown above.")
+                    repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
                 }
-                if (!feedback.isNull("usage")) Secondary(feedback.getString("usage"))
-                if (feedback.optBoolean("known_contrast")) Secondary("That is a related word. This sense asks for the target shown above.")
-                val examples = feedback.getJSONArray("examples")
-                repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
             }
             if (card.saved && !card.rehearsal && (!correct || card.hintLevel > 0)) {
                 Alternative("Practice once more", !app.busy) { app.retryUnaided() }

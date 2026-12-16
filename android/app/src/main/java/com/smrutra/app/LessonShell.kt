@@ -45,38 +45,42 @@ internal fun LessonShell(
 ) {
     val target = (completed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
     val animated by animateFloatAsState(target, tween(if (reducedMotion) 0 else 280), label = "Lesson progress")
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconButton(onClick = onClose, enabled = closeEnabled, modifier = Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_close), closeLabel, Modifier.size(31.dp))
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        val footerLimit = (maxHeight * .53f).coerceAtLeast(90.dp)
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconButton(onClick = onClose, enabled = closeEnabled, modifier = Modifier.size(48.dp)) {
+                    Icon(painterResource(R.drawable.ic_close), closeLabel, Modifier.size(31.dp))
+                }
+                val progressColor = MaterialTheme.colorScheme.primary
+                val trackColor = MaterialTheme.colorScheme.surfaceVariant
+                androidx.compose.foundation.Canvas(Modifier.weight(1f).height(18.dp)
+                    .semantics {
+                        contentDescription = "$completed of $total completed"
+                        progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(target, 0f..1f)
+                    }) {
+                    val radius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
+                    drawRoundRect(trackColor, cornerRadius = radius)
+                    if (animated > 0f) drawRoundRect(progressColor,
+                        size = androidx.compose.ui.geometry.Size(size.width * animated, size.height),
+                        cornerRadius = radius)
+                }
             }
-            val progressColor = MaterialTheme.colorScheme.primary
-            val trackColor = MaterialTheme.colorScheme.surfaceVariant
-            androidx.compose.foundation.Canvas(Modifier.weight(1f).height(18.dp)
-                .semantics {
-                    contentDescription = "$completed of $total completed"
-                    progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(target, 0f..1f)
-                }) {
-                val radius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
-                drawRoundRect(trackColor, cornerRadius = radius)
-                if (animated > 0f) drawRoundRect(progressColor,
-                    size = androidx.compose.ui.geometry.Size(size.width * animated, size.height),
-                    cornerRadius = radius)
+            if (footer == null) {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(top = 12.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            } else {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val minContent = if (LocalDensity.current.fontScale <= 1.2f) maxHeight else 0.dp
+                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                        .heightIn(min = minContent).padding(top = 12.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+                }
+                Column(Modifier.fillMaxWidth().heightIn(max = footerLimit)
+                    .verticalScroll(rememberScrollState()).padding(bottom = 12.dp, top = 6.dp)) { footer() }
             }
-        }
-        if (footer == null) {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(top = 12.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
-        } else {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val minContent = if (LocalDensity.current.fontScale <= 1.2f) maxHeight else 0.dp
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                    .heightIn(min = minContent).padding(top = 12.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
-            }
-            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp, top = 6.dp)) { footer() }
         }
     }
 }
