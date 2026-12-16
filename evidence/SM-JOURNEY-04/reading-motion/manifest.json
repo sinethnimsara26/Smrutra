@@ -1,0 +1,119 @@
+{
+  "fontScale": 1.0,
+  "commit": "d8d52f7f899553f8a01aba9abdc61022f37b491c",
+  "test": "Finish and answer motion",
+  "timing": "60 fps export, fseq 1 Hz, ftime 8 Hz from 20s, nav 3 Hz, turn 12 Hz from 3.8s",
+  "files": [
+    {
+      "bytes": 1537192,
+      "id": "navigation.mp4",
+      "sha256": "9EB7900696E8AFE4034E9316BDDC0731EF3F8225A725032BB9BF320099DDC269",
+      "utc": "2026-12-16T16:37:27.1404110Z"
+    },
+    {
+      "bytes": 4956002,
+      "id": "reading.mp4",
+      "sha256": "7922C337669415129FD0A00DC0F98045DF4506E6CB5D01D520E53D94C80DC6D9",
+      "utc": "2026-12-16T16:35:56.2187912Z"
+    },
+    {
+      "bytes": 73294,
+      "id": "fseq.jpg",
+      "sha256": "720E0F7AE3B173E28F206068107BC2DDDE817090FA8DFCFF6FD6C109E71DF6C4",
+      "utc": "2026-12-16T16:35:57.4650689Z"
+    },
+    {
+      "bytes": 92621,
+      "id": "ftime.jpg",
+      "sha256": "4DF546959DC5485FA4F64DF855A57496D0E6D38317E30CAA0DA70BB801037E3F",
+      "utc": "2026-12-16T16:35:57.9312115Z"
+    },
+    {
+      "bytes": 50051,
+      "id": "nav.jpg",
+      "sha256": "686505C7164C305A03D50154B5D391E3C434E5D3D29427EE110D614C9A184446",
+      "utc": "2026-12-16T16:38:10.3436140Z"
+    },
+    {
+      "bytes": 43755,
+      "id": "questions.jpg",
+      "sha256": "7F54B1CF813E88E7DCE4899ED64D5EC6CC693191EEF887795519982D816701F9",
+      "utc": "2026-12-16T16:35:58.1422781Z"
+    },
+    {
+      "bytes": 67198,
+      "id": "turn.jpg",
+      "sha256": "45BDAE21D0965240BCFFBBC159FEC26AA2D3BE73435FEB23D76B32F457260663",
+      "utc": "2026-12-16T16:35:58.4434889Z"
+    },
+    {
+      "bytes": 357016,
+      "id": "bigQ.png",
+      "sha256": "8D08B75A3EE45087F80F176BE87A208EE972736D994D9F8410675EE018BB2FFC",
+      "utc": "2026-12-16T16:39:11.2902358Z"
+    },
+    {
+      "bytes": 252949,
+      "id": "drawerReading.png",
+      "sha256": "01CA5858885903715458B4034EA7426DBA8F25F68FC2C2AD8B2583DC2FB5B3BC",
+      "utc": "2026-12-16T16:39:11.8630704Z"
+    },
+    {
+      "bytes": 478858,
+      "id": "finalRatingStats.png",
+      "sha256": "AD57BAF499FC44E624620934E14D65A3EB0EB098657121A0CC9B506EE2BDFC4B",
+      "utc": "2026-12-16T16:39:10.9110053Z"
+    },
+    {
+      "bytes": 487188,
+      "id": "finishNew.png",
+      "sha256": "4AE4230DD0F89C7838A1AC6C6F397003F24209870F96F1605854E5D0D5D18096",
+      "utc": "2026-12-16T16:39:10.6966954Z"
+    },
+    {
+      "bytes": 403861,
+      "id": "finishQ1.png",
+      "sha256": "2DAB5DC2B11D9FF7AB96EEDEB6C9389AAB9ACBAFC4462B1521F58541F2DE566A",
+      "utc": "2026-12-16T16:39:10.4642886Z"
+    },
+    {
+      "bytes": 318860,
+      "id": "glassLibrary.png",
+      "sha256": "D378329FDE81FC3DF497B275D33CB1A1A7119543371BDC83E887BC6FEE713271",
+      "utc": "2026-12-16T16:39:12.1989769Z"
+    },
+    {
+      "bytes": 405191,
+      "id": "glassProgress.png",
+      "sha256": "98D191748692E0715E6BDEF8351F5C84DED7F3A3A19964B239DD8FE57400E1AC",
+      "utc": "2026-12-16T16:39:12.3913480Z"
+    },
+    {
+      "bytes": 339624,
+      "id": "glassSettings.png",
+      "sha256": "C4E672569B1F2EF539375AD176840AE445CC9FEF99CF745304200FFE6CA18BB3",
+      "utc": "2026-12-16T16:39:12.0296472Z"
+    },
+    {
+      "bytes": 510357,
+      "id": "homeReading.png",
+      "sha256": "96B9F01F6BEA244C76D1A63767E23FB0FAAD7D75A202B5E7B3B663B7BBB7D8F6",
+      "utc": "2026-12-16T16:39:11.7023799Z"
+    },
+    {
+      "bytes": 420763,
+      "id": "newPopup.png",
+      "sha256": "F252AB51828171F1DF84520960347F73031D7B3224E6009CC52EE5E69B220E85",
+      "utc": "2026-12-16T16:39:11.4929770Z"
+    },
+    {
+      "bytes": 418099,
+      "id": "rates.png",
+      "sha256": "F89871436029F890B864C4B5FD94B764899F934818B1E461C030059BA5EAFD06",
+      "utc": "2026-12-16T16:39:11.1168495Z"
+    }
+  ],
+  "bigQScale": 2.0,
+  "variant": "isolated debug API 34, build hash identifies matching release",
+  "build": "03449F723CE07499B8F302A7C8A237CCBDEF3E6D61B563464E54199AFB77B01B"
+}
