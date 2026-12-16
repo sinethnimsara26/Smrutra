@@ -56,9 +56,19 @@ internal fun AuxiliaryScreen(app: AppController) {
         if (session.journeySlot == null) "Back to library" else "Close lesson", app::stopAuxiliary,
         footer = action?.let { label ->
             {
-                GameButton(label, if (session.correct == null) submit else app::stopAuxiliary,
-                    Modifier.fillMaxWidth(), !app.busy && (session.correct != null || session.draft.isNotBlank()),
-                    reduced)
+                val correct = session.correct
+                if (correct != null) {
+                    val expected = when {
+                        recall -> session.item.form
+                        cloze -> exercise.getJSONArray("answers").getString(0)
+                        else -> exercise.getJSONArray("choices").getJSONObject(exercise.getInt("correct")).getString("text")
+                    }
+                    LessonResponseDock(correct, reduced, if (correct) "Correct" else "Not quite",
+                        if (correct) null else "Answer · $expected", !app.busy, app::stopAuxiliary)
+                } else {
+                    GameButton(label, submit, Modifier.fillMaxWidth(),
+                        !app.busy && session.draft.isNotBlank(), reduced)
+                }
             }
         }) {
         Text(if (recall) "Practice recall" else if (cloze) "Fill the blank" else "Compare words", style = MaterialTheme.typography.headlineMedium)
@@ -82,8 +92,23 @@ internal fun AuxiliaryScreen(app: AppController) {
             }
             return@LessonShell
         }
-        Text(if (recall) session.item.meaning else if (cloze) exercise.getString("before") + "＿＿" + exercise.getString("after")
-            else exercise.getString("prompt"), style = MaterialTheme.typography.titleLarge)
+        val prompt = when {
+            recall -> session.item.meaning
+            cloze -> exercise.getString("before") + "＿＿" + exercise.getString("after")
+            else -> exercise.getString("prompt")
+        }
+        val density = LocalDensity.current
+        if (density.fontScale <= 1.25f && WindowInsets.ime.getBottom(density) == 0) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                val pose = when (session.correct) {
+                    true -> Expressions.forFeedback(FeedbackEvent.Correct)
+                    false -> Expressions.forFeedback(FeedbackEvent.Missed)
+                    null -> Expressions.resolve("neutral")
+                }
+                CastPortrait(guides.first(), pose, reduced, 152)
+            }
+        }
+        Text(prompt, style = MaterialTheme.typography.titleLarge)
         if ((cloze || recall) && session.correct == null) {
             OutlinedTextField(session.draft, app::editAuxiliary, Modifier.fillMaxWidth(),
                 enabled = !app.busy, label = { Text("Your answer") }, singleLine = true,
@@ -99,7 +124,7 @@ internal fun AuxiliaryScreen(app: AppController) {
             }
         }
         if (session.correct != null) {
-            LessonAnswerFeedback(session.correct, reduced) {
+            DeckSurface(if (session.correct) 1 else 2) {
                 if (!session.correct && session.draft.isNotBlank()) Text("Your answer · " + session.draft)
                 if (recall) Text("Answer · " + session.item.form)
                 else if (cloze) Text("Answer · " + exercise.getJSONArray("answers").getString(0))
@@ -111,10 +136,7 @@ internal fun AuxiliaryScreen(app: AppController) {
                 session.scene?.optString("explanation")?.takeIf {
                     it.isNotBlank() && (recall || it != exercise.getString("explanation"))
                 }?.let { Text(it) }
-                if (session.correct) session.journeySlot?.let { slot ->
-                    RachelCelebration(app, "context:${slot.planId}:${slot.ordinal}",
-                        FeedbackEvent.Correct, reduced, "You found the answer in context.")
-                }
+
             }
 
         }

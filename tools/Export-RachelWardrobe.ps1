@@ -9,7 +9,8 @@ $grids = @(
     @{ File = 'thu-fri.png'; Days = @(4, 5); Split = 883 },
     @{ File = 'sat-sun.png'; Days = @(6, 7); Split = 861 },
     @{ File = 'mon-thu-lesson.png'; Days = @(1, 2, 3, 4); Split = 442; LessonOnly = $true },
-    @{ File = 'fri-sun-lesson.png'; Days = @(5, 6, 7); Split = 510; LessonOnly = $true }
+    @{ File = 'fri-sun-lesson.png'; Days = @(5, 6, 7); Split = 510; LessonOnly = $true },
+    @{ File = 'extra-tops.png'; Days = @('crop', 'v-neck', 'beach'); Split = 513; LessonOnly = $true; ExtraTops = $true }
 )
 $manifest = @()
 foreach ($grid in $grids) {
@@ -20,13 +21,15 @@ foreach ($grid in $grids) {
     $height = [int]$size[1]
     for ($column = 0; $column -lt $grid.Days.Count; $column++) {
         $day = $grid.Days[$column]
-        $dayDir = (New-Item -ItemType Directory -Force (Join-Path $AssetDirectory "$day")).FullName
+        $folder = if ($grid.ExtraTops) { Join-Path (Split-Path $AssetDirectory) "lesson-looks" }
+            else { Join-Path $AssetDirectory "$day" }
+        $dayDir = (New-Item -ItemType Directory -Force $folder).FullName
         $left = [int][Math]::Floor($column * $width / $grid.Days.Count)
         $right = [int][Math]::Floor(($column + 1) * $width / $grid.Days.Count)
-        $poses = if ($grid.LessonOnly) { @('think', 'support') } else { @('ready', 'cheer') }
+        $poses = if ($grid.ExtraTops) { @('plead','cheer') } elseif ($grid.LessonOnly) { @('think', 'support') } else { @('ready', 'cheer') }
         foreach ($pose in $poses) {
-            $top = if ($pose -in @('ready', 'think')) { 0 } else { $grid.Split }
-            $bottom = if ($pose -in @('ready', 'think')) { $grid.Split } else { $height }
+            $top = if ($pose -in @('ready', 'think', 'plead')) { 0 } else { $grid.Split }
+            $bottom = if ($pose -in @('ready', 'think', 'plead')) { $grid.Split } else { $height }
             $inputCell = "format=rgba,crop=$($right-$left):$($bottom-$top):${left}:${top}:exact=1"
             $stats = & ffmpeg -hide_banner -i $source -vf "$inputCell,alphaextract,bbox=min_val=100" -frames:v 1 -f null NUL 2>&1
             $bounds = [regex]::Match(($stats -join "`n"), 'x1:(\d+) x2:(\d+) y1:(\d+) y2:(\d+)')
@@ -40,7 +43,8 @@ foreach ($grid in $grids) {
             $trim = "$inputCell,crop=${w}:${h}:${x}:${y}:exact=1,lut=a='if(lt(val,96),0,min(255,(val-96)*255/159))'"
             $framings = if ($grid.LessonOnly) { @('lesson') } else { @('path','lesson') }
             foreach ($framing in $framings) {
-                $file = Join-Path $dayDir "$framing-$pose.webp"
+                $name = if ($grid.ExtraTops) { "$day-$pose.webp" } else { "$framing-$pose.webp" }
+                $file = Join-Path $dayDir $name
                 $frame = if ($framing -eq 'path') {
                     'scale=352:560:force_original_aspect_ratio=decrease,pad=352:560:(ow-iw)/2:(oh-ih)/2:color=black@0'
                 } elseif ($grid.LessonOnly) {
@@ -52,7 +56,9 @@ foreach ($grid in $grids) {
                 & ffmpeg -v error -y -i $source -vf "$trim,$frame" -frames:v 1 -c:v libwebp -lossless 1 $file
                 if ($LASTEXITCODE) { throw "Could not export $file" }
                 $manifest += @{
-                    weekday = $day; framing = $framing; pose = $pose; source = $grid.File
+                    weekday = if ($grid.ExtraTops) { $null } else { $day }
+                    look = if ($grid.ExtraTops) { $day } else { $null }
+                    framing = $framing; pose = $pose; source = $grid.File
                     sha256 = (Get-FileHash $file).Hash.ToLowerInvariant()
                 }
             }

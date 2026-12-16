@@ -78,6 +78,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 
+private val waterfrontPrompt = Regex("\\b(beach|swim|swimming|swimsuit|poolside)\\b", RegexOption.IGNORE_CASE)
+
 @Composable
 internal fun SmrutraScreen(
     app: AppController,
@@ -86,8 +88,19 @@ internal fun SmrutraScreen(
     export: () -> Unit,
 ) {
     MaterialTheme(colorScheme = IdentityColors, typography = IdentityTypography) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalRachelDay provides
-            (app.rachelLessonDay ?: localDay(app.now))) {
+        val lessonLook = when (app.page) {
+            Page.Rating -> if (app.meaningPlan?.plan?.mode == JourneyActivity.Recognition.name) "v-neck" else null
+            Page.Auxiliary -> {
+                val exercise = app.auxiliary?.exercise
+                val prompt = listOf("before", "after", "prompt").joinToString(" ") { exercise?.optString(it).orEmpty() }
+                if (waterfrontPrompt.containsMatchIn(prompt)) "beach" else "crop"
+            }
+            else -> null
+        }
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalRachelDay provides (app.rachelLessonDay ?: localDay(app.now)),
+            LocalRachelLook provides lessonLook,
+        ) {
         val library = app.library
         Scaffold(
             modifier = if (app.page in setOf(Page.Today, Page.Courses, Page.Extra, Page.Study,

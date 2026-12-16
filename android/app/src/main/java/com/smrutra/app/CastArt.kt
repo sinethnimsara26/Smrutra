@@ -35,6 +35,12 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 internal val LocalRachelDay = androidx.compose.runtime.staticCompositionLocalOf<Long?> { null }
+internal val LocalRachelLook = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+
+private fun rachelLessonLookPath(look: String, pose: String): String {
+    val gesture = if (pose == "cheer") "cheer" else "plead"
+    return "cast/lesson-looks/$look-$gesture.webp"
+}
 
 internal fun rachelWardrobePath(epochDay: Long, framing: String, pose: String): String {
     val day = java.time.LocalDate.ofEpochDay(epochDay).dayOfWeek.value
@@ -86,16 +92,17 @@ private fun CastPortraitForGuide(
     val assets = LocalContext.current.assets
     val sample = if (androidx.compose.ui.platform.LocalDensity.current.density <= 2.6f) 2 else 1
     val day = LocalRachelDay.current
+    val look = LocalRachelLook.current
     val wardrobePose = when (preset.face) {
         Expression.Happy -> "cheer"
         Expression.Encouraging -> "support"
         Expression.Ready -> "think"
     }
-    val art by produceState<Bitmap?>(null, assets, sample, guide.id, preset.id, day) {
+    val art by produceState<Bitmap?>(null, assets, sample, guide.id, preset.id, day, look) {
         val original = castPaths(guide.id, preset.id)
         val paths = if (guide.id == "recall" && day != null) {
             val requested = rachelWardrobePath(day, "lesson", wardrobePose)
-            listOf(requested) + original
+            listOfNotNull(look?.let { rachelLessonLookPath(it, wardrobePose) }, requested) + original
         } else original
         value = withContext(Dispatchers.IO) { CastCache.load(assets, paths, sample) }
     }
@@ -141,20 +148,22 @@ internal fun RachelCelebration(
 ) {
     val finalPose = Expressions.forFeedback(outcome)
     val day = LocalRachelDay.current
+    val look = LocalRachelLook.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val animate = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
     val assets = LocalContext.current.assets
     val sample = if (androidx.compose.ui.platform.LocalDensity.current.density <= 2.6f) 2 else 1
     var frame by remember(id) { mutableStateOf<Bitmap?>(null) }
     val lift = remember(id) { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(id, animate, lifecycle, day) {
+    LaunchedEffect(id, animate, lifecycle, day, look) {
         suspend fun load(pose: String) = withContext(Dispatchers.IO) {
             val wardrobe = when (pose) {
                 "neutral" -> "think"
                 "assisted", "try_again" -> "support"
                 else -> "cheer"
             }
-            val paths = listOfNotNull(day?.let { rachelWardrobePath(it, "lesson", wardrobe) }) +
+            val paths = listOfNotNull(look?.let { rachelLessonLookPath(it, wardrobe) },
+                day?.let { rachelWardrobePath(it, "lesson", wardrobe) }) +
                 castPaths("recall", pose)
             CastCache.load(assets, paths, sample)
         }
