@@ -3,10 +3,7 @@ package com.smrutra.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.*
@@ -86,7 +83,8 @@ internal fun MeaningRatingScreen(app: AppController) {
                             if (result) null else item?.meaning, !app.busy, continueLesson)
                     }
                 } else {
-                    GameButton(label, onClick = {
+                    val ready = label != "Check answer" || selectedChoice != null
+                    LessonAction(label, onClick = {
                         when (label) {
                             "Continue" -> continueLesson()
                             "Check answer" -> if (slot != null && selectedChoice != null)
@@ -94,8 +92,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                             "Show answer" -> revealed = true
                         }
                     }, modifier = Modifier.fillMaxWidth(),
-                        enabled = !app.busy && (label != "Check answer" || selectedChoice != null),
-                        reducedMotion = reduced)
+                        enabled = !app.busy && ready, ready = ready)
                 }
             }
         }) {
@@ -143,29 +140,20 @@ internal fun MeaningRatingScreen(app: AppController) {
         if (recognition) {
             if (choices != null) {
                 if (density.fontScale <= 1.15f && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 750) {
-                    Spacer(Modifier.height(36.dp))
+                    Spacer(Modifier.height(74.dp))
                 }
                 val result = slot.recognized
                 choices.forEach { choice ->
                     val correctChoice = result != null && choice == item.meaning
                     val incorrectChoice = result == false && choice == selectedChoice
                     val chosen = choice == selectedChoice
-                    val target = when {
-                        correctChoice -> Color(0xFF246244)
-                        incorrectChoice -> Color(0xFF793C4E)
-                        chosen -> Color(0xFF456E7C)
-                        else -> Color(0xFF273F51)
-                    }
-                    val tile by animateColorAsState(target, tween(if (reduced) 0 else 220),
-                        label = "Checked answer")
-                    GameButton(choice, { selection = choiceKey(choice) },
+                    RecognitionTile(choice, chosen, correctChoice, incorrectChoice,
+                        result == true && correctChoice && !reduced, !app.busy && result == null,
                         Modifier.fillMaxWidth().semantics {
                             selected = chosen
                             if (correctChoice) contentDescription = "Correct answer · $choice"
                             if (incorrectChoice) contentDescription = "Your answer · $choice"
-                        }, enabled = !app.busy || result != null, reducedMotion = reduced,
-                        face = tile, ink = JourneyGlyphForeground, selected = chosen || correctChoice,
-                        locked = result != null, celebrate = correctChoice && result == true)
+                        }) { selection = choiceKey(choice) }
                 }
             } else if (slot.recognized != null) {
                 LessonAnswerFeedback(slot.recognized, reduced) { Text(item.meaning) }

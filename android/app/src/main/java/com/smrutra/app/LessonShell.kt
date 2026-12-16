@@ -48,10 +48,10 @@ internal fun LessonShell(
 ) {
     val target = (completed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
     val animated by animateFloatAsState(target, tween(if (reducedMotion) 0 else 280), label = "Lesson progress")
-    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val footerLimit = (maxHeight * .53f).coerceAtLeast(90.dp)
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconButton(onClick = onClose, enabled = closeEnabled, modifier = Modifier.size(48.dp)) {
                     Icon(painterResource(R.drawable.ic_close), closeLabel, Modifier.size(31.dp))
@@ -72,17 +72,17 @@ internal fun LessonShell(
             }
             if (footer == null) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(top = 12.dp, bottom = 16.dp),
+                    .padding(18.dp, 12.dp, 18.dp, 16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
             } else {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val minContent = if (LocalDensity.current.fontScale <= 1.2f) maxHeight else 0.dp
                     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                        .heightIn(min = minContent).padding(top = 12.dp, bottom = 16.dp),
+                        .heightIn(min = minContent).padding(18.dp, 12.dp, 18.dp, 16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
                 }
                 Column(Modifier.fillMaxWidth().heightIn(max = footerLimit)
-                    .verticalScroll(rememberScrollState()).padding(bottom = 12.dp, top = 6.dp)) { footer() }
+                    .verticalScroll(rememberScrollState()).padding(18.dp, 6.dp, 18.dp, 12.dp)) { footer() }
             }
         }
     }
@@ -120,50 +120,53 @@ internal fun LessonResponseDock(
     onContinue: () -> Unit,
     action: String = "Continue",
 ) {
-    val animate = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
-    val tint = if (correct) Color(0xFF143F33) else Color(0xFF472331)
-    val accent = if (correct) Color(0xFF8DF079) else Color(0xFFFFB8BE)
-    val pulse = androidx.compose.runtime.remember(correct, animate) {
-        androidx.compose.animation.core.Animatable(if (animate) 0f else 1f)
-    }
-    androidx.compose.runtime.LaunchedEffect(pulse) {
-        if (animate) pulse.animateTo(1f, tween(580, easing = androidx.compose.animation.core.LinearEasing))
-    }
-    Column(Modifier.fillMaxWidth().padding(top = if (correct) 40.dp else 4.dp).graphicsLayer {
-        val remaining = (1f - pulse.value * 3.7f).coerceAtLeast(0f)
-        translationY = size.height * remaining * remaining
-    }.drawBehind {
-        val time = pulse.value
-        val edge = 18.dp.toPx()
-        val top = 0f
-        drawRect(tint, Offset(-edge, top), androidx.compose.ui.geometry.Size(
-            size.width + 2 * edge, size.height + 16.dp.toPx() - top))
-        if (correct && time < 1f) {
-            val wave = kotlin.math.sin(time * Math.PI).toFloat()
-            for (i in 0..5) {
-                val r = size.width / 9f
-                val x = size.width * i / 5f
-                val y = top + r - wave * (if (i % 2 == 0) 14.dp else 20.dp).toPx()
-                drawCircle(tint, r, Offset(x, y))
-                drawArc(accent.copy(alpha = .55f * wave), 208f, 124f, false,
-                    Offset(x - r, y - r), androidx.compose.ui.geometry.Size(r * 2, r * 2),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+    val tint = if (correct) Color(0xFF1D3929) else Color(0xFF472331)
+    val accent = if (correct) Lime else Color(0xFFFFB8BE)
+    val phase = responsePhase(correct && !reducedMotion)
+    Column(Modifier.fillMaxWidth().padding(top = if (correct) 34.dp else 4.dp)
+        .drawBehind {
+            val edge = 18.dp.toPx()
+            val width = size.width + 2 * edge
+            val t = phase.value
+            val rise = (1f - t * 3f).coerceAtLeast(0f)
+            val y = rise * rise * size.height
+            val crest = (minOf(t * 4f, (1f - t) * 1.6f, 1f)).coerceAtLeast(0f)
+            val h = crest * 32.dp.toPx()
+            val wave = androidx.compose.ui.graphics.Path().apply {
+                moveTo(-edge - 6.dp.toPx(), y)
+                lineTo(width * .13f - edge, y)
+                quadraticBezierTo(width * .22f - edge, y - h, width * .34f - edge, y - h * .32f)
+                quadraticBezierTo(width * .5f - edge, y - h * 1.65f, width * .66f - edge, y - h * .32f)
+                quadraticBezierTo(width * .78f - edge, y - h, width * .87f - edge, y)
+                lineTo(size.width + edge + 6.dp.toPx(), y)
+                lineTo(size.width + edge + 6.dp.toPx(), size.height + 18.dp.toPx())
+                lineTo(-edge - 6.dp.toPx(), size.height + 18.dp.toPx())
+                close()
             }
-            for (i in 1..9) {
-                val x = size.width * i / 10f + wave * (if (i % 2 == 0) 9.dp else (-9).dp).toPx()
-                val y = top - wave * (20 + (i * 13) % 20).dp.toPx()
-                drawCircle(accent, (2 + i % 3).dp.toPx() * wave, Offset(x, y), alpha = wave)
+            drawPath(wave, tint)
+            if (crest > 0f) drawPath(wave, accent.copy(alpha = .45f * crest),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
+        }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.heightIn(min = 54.dp).graphicsLayer {
+            translationY = size.height * (1f - phase.value * 2.4f).coerceAtLeast(0f)
+        }, verticalAlignment = Alignment.CenterVertically) {
+            if (correct) {
+                androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
+                    drawCircle(accent)
+                    val w = size.width
+                    val joint = Offset(w * .43f, w * .66f)
+                    drawLine(tint, Offset(w * .24f, w * .47f), joint, w * .12f, androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawLine(tint, joint, Offset(w * .76f, w * .32f), w * .12f, androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                Spacer(Modifier.width(8.dp))
             }
+            Text(headline, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.ExtraBold)
         }
-    }.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text((if (correct) "✓  " else "") + headline,
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.Bold)
         if (detail != null) Text(detail, color = Color(0xFFF4F8F6))
-        GameButton(action, onContinue, Modifier.fillMaxWidth(), enabled, reducedMotion, face = accent)
+        LessonAction(action, onContinue, Modifier.fillMaxWidth(), enabled, accent)
     }
 }
-
 @Composable
 internal fun PromptBubble(above: Boolean, content: @Composable () -> Unit) {
     val fill = Color(0xFF253F4A)
