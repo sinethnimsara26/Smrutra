@@ -75,3 +75,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-16 SM-JOURNEY-04 PR #10 reading and page motion at d8d52f7f899553f8a01aba9abdc61022f37b491c. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/7fef43fe5a70f3cfd71e752057ef083d19b34e7d/evidence/SM-JOURNEY-04/reading-motion).
 
 2026-12-16 SM-JOURNEY-04 PR #10 living glass at c927c3329744221baf6454c3e87721c7c8ea4d50. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/ab85417baf25d84b167a53d26cc67a69a7873f3c/evidence/SM-JOURNEY-04/living-glass).
+
+2026-12-16 SM-JOURNEY-04 PR #10 resource checkpoint 41d8bf59e0657ddec70c1ae38f86d01beb167028. Owner goal remains OPEN for half CPU and memory without quality cuts. See coordination/RESOURCE-04.md.
