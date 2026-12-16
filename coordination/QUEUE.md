@@ -61,3 +61,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-16 SM-JOURNEY-04 PR #10 visible card cutoff at 9237f4a18591da8b2437a42e47909376fff462d1. [Phone boundary proof](https://github.com/sinethnimsara26/Smrutra/tree/fb554486caf7bdf496985217387f9ae8f0084c83/evidence/SM-JOURNEY-04/waist).
 
 2026-12-16 SM-JOURNEY-04 PR #10 activity motion at 929b39016b9b7b9bb4d6eaf16ec4d211be5e1516. [Recording and timed frames](https://github.com/sinethnimsara26/Smrutra/tree/1793a64a95ad2a684d6a2b33b837579c1f6fa32a/evidence/SM-JOURNEY-04/path-light).
+
+2026-12-16 SM-JOURNEY-04 PR #10 navigation at 5732365a1ab156a2cb72fad4263fcde825df7f59. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/13e464c07addc88b52b58c889e3814e5dfd9bd7c/evidence/SM-JOURNEY-04/navigation).
