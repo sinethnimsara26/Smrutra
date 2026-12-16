@@ -1,0 +1,315 @@
+{
+  "files": [
+    {
+      "utc": "2026-12-16T09:42:07.8749341Z",
+      "bytes": 282567,
+      "variant": "audit debug",
+      "id": "day0",
+      "font": 1,
+      "sha256": "F1EBCCD58170DE25860A9E01F8ECB9C89CC4D283F3C8DED7E38EA198427BA148",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:42:13.0492931Z",
+      "bytes": 282511,
+      "variant": "audit debug",
+      "id": "day1",
+      "font": 1,
+      "sha256": "30081942F13231D9235AD1AA74390554E2AA79E6EFFDC4F3137C846AB30BD4EC",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:42:25.7377599Z",
+      "bytes": 294861,
+      "variant": "audit debug",
+      "id": "day2",
+      "font": 1,
+      "sha256": "6B6313AAA4E0CA97356A714FE2EB08B41F18396ED06843F48B57C12BA868F67E",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:42:31.0289537Z",
+      "bytes": 281024,
+      "variant": "audit debug",
+      "id": "day3",
+      "font": 1,
+      "sha256": "5360CF7FDAF38B273A96BEC0DE38CA2E520F30249D5C827A9F035597485DD501",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:42:36.3562633Z",
+      "bytes": 298640,
+      "variant": "audit debug",
+      "id": "day4",
+      "font": 1,
+      "sha256": "FCF05FA5F10A52E149BF0C66FB17E4E3D8E6324231BDA6176A851A8E39B45D3C",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:42:41.5778056Z",
+      "bytes": 301582,
+      "variant": "audit debug",
+      "id": "day5",
+      "font": 1,
+      "sha256": "87FF4B0423F717375D8DF3145BD36952BB47C2FF6A20C2311965F067E2B46655",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:42:46.7135603Z",
+      "bytes": 301582,
+      "variant": "audit debug",
+      "id": "day6",
+      "font": 1,
+      "sha256": "87FF4B0423F717375D8DF3145BD36952BB47C2FF6A20C2311965F067E2B46655",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:47:53.9936526Z",
+      "bytes": 279506,
+      "variant": "signed release",
+      "id": "delivery",
+      "font": 1,
+      "sha256": "A01A58146F535E2FEBD7BA437DE54D4C1DB3C2DE22C2E2D400C5205BBCFF69DA",
+      "result": "captured",
+      "build": "723ff51955707e44271fc9b24703da389aa7574d"
+    },
+    {
+      "utc": "2026-12-16T09:43:10.9812751Z",
+      "bytes": 289232,
+      "variant": "audit debug",
+      "id": "earliest",
+      "font": 1,
+      "sha256": "86A6989A86BF3A6EA8CA51E562313871485783E369ACF9B3723940F88513B0A4",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:42:57.5272512Z",
+      "bytes": 290321,
+      "variant": "audit debug",
+      "id": "english",
+      "font": 1,
+      "sha256": "B7A20324FC1D96012C5FED80DA5B7705E496EED735CD9C473E4AD5085B99C703",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:45:25.8799613Z",
+      "bytes": 188191,
+      "variant": "audit debug",
+      "id": "extra-easy",
+      "font": 1,
+      "sha256": "D5E2597258BC4C925A24814DACA2E9424B7C708CC708A6FD768AF7E7A273F960",
+      "result": "split word, corrected in extra-next",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:45:08.2465347Z",
+      "bytes": 187636,
+      "variant": "audit debug",
+      "id": "extra-grade",
+      "font": 1,
+      "sha256": "0F7BB3AC044737DA61FF8D91FD70378440312851B4EAD9B8AB40882357951CFB",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:46:55.9894320Z",
+      "bytes": 162477,
+      "variant": "audit debug",
+      "id": "extra-large",
+      "font": 2,
+      "sha256": "A029890BF5C80B6971D8AF07EBC710372BE2BBF03B4FE8702B335762BB3F987F",
+      "result": "captured",
+      "build": "723ff51955707e44271fc9b24703da389aa7574d"
+    },
+    {
+      "utc": "2026-12-16T09:46:45.0453464Z",
+      "bytes": 185879,
+      "variant": "audit debug",
+      "id": "extra-next",
+      "font": 1,
+      "sha256": "46181F5A08314B492BCDC844AF5C69F7EE4FC065B1D0F0E73591B23A381B8B4D",
+      "result": "captured",
+      "build": "723ff51955707e44271fc9b24703da389aa7574d"
+    },
+    {
+      "utc": "2026-12-16T09:45:35.7152503Z",
+      "bytes": 187717,
+      "variant": "audit debug",
+      "id": "extra-resumed",
+      "font": 1,
+      "sha256": "AEDA5D1CE5F9124BEC1B10DF1DF51E1A4C458B3BD93CEBB58485F4C42BDF7C72",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:45:16.1060478Z",
+      "bytes": 132652,
+      "variant": "audit debug",
+      "id": "extra-start",
+      "font": 1,
+      "sha256": "A47C9D95208920747CB344D330F1BC3CAC36AFBA1E2600EB7E22065A9ABA0171",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:44:50.0274234Z",
+      "bytes": 189341,
+      "variant": "audit debug",
+      "id": "grade-Good",
+      "font": 1,
+      "sha256": "C3A9E3BD47E36DF51BCC4FB6CCC44F7F1A34F5F179F9574C9973B6A18180131F",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:44:42.1796429Z",
+      "bytes": 194392,
+      "variant": "audit debug",
+      "id": "grade-Hard",
+      "font": 1,
+      "sha256": "6D6BD5370AE3418476B97AF87C7FAAFD9348DF6C1B29BE75A191597A0F9E0486",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:45:01.5837097Z",
+      "bytes": 171142,
+      "variant": "audit debug",
+      "id": "grade-return",
+      "font": 1,
+      "sha256": "EE42BF1E0DC9878E7DF9D0E46805FA30BE576399E5BDB35BD271969496E9DC0D",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:44:28.6348316Z",
+      "bytes": 223619,
+      "variant": "audit debug",
+      "id": "grades-again",
+      "font": 1,
+      "sha256": "DA327D646BC46A32E21E290FA68F1F7F2ED7FBE7D4B6C5BF8E57C25483B257DE",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:44:08.0124916Z",
+      "bytes": 193331,
+      "variant": "audit debug",
+      "id": "grades-menu",
+      "font": 1,
+      "sha256": "34F6CA3AED4A46A52430C870FFC3D93419D1B59C15C69E220950039AE96E3058",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:44:14.5302395Z",
+      "bytes": 178881,
+      "variant": "audit debug",
+      "id": "grades-open",
+      "font": 1,
+      "sha256": "648A9E2B4418F1CC40C3B32C0A27BB3B434DC1B872CA7835712C6FAE3D1B75C1",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:44:22.0076020Z",
+      "bytes": 238447,
+      "variant": "audit debug",
+      "id": "grades-shown",
+      "font": 1,
+      "sha256": "952BAD74E51D6BA2D32425F685E55DFB05C80B18EAEFF1FD8ED6E1CE4EF687E9",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:44:53.5983654Z",
+      "bytes": 93435,
+      "variant": "audit debug",
+      "id": "grades-summary",
+      "font": 1,
+      "sha256": "281E9039D69FFCB861E9CC4594BDFAE00686304A22F17614A02A0C8527516E73",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:46:31.4286891Z",
+      "bytes": 292906,
+      "variant": "audit debug",
+      "id": "history",
+      "font": 1,
+      "sha256": "C4AAAE70FB26978C44285204B1F54DFDA340B48160757740221B2EE4BAB57172",
+      "result": "captured",
+      "build": "723ff51955707e44271fc9b24703da389aa7574d"
+    },
+    {
+      "utc": "2026-12-16T09:44:01.2855618Z",
+      "bytes": 289668,
+      "variant": "audit debug",
+      "id": "landing",
+      "font": 1,
+      "sha256": "89AA98FBE9F4A59783995B0FA4E931D928452E3DC164A5BCAF39D99E49CF26D1",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:43:34.2589331Z",
+      "bytes": 192159,
+      "variant": "audit debug",
+      "id": "rate-popup",
+      "font": 1,
+      "sha256": "D9A224D9C01A38D4B54E6897B167F98FAE93C616A00E82C9AB37FA8D6E50089D",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:43:40.8730244Z",
+      "bytes": 207269,
+      "variant": "audit debug",
+      "id": "rate-start",
+      "font": 1,
+      "sha256": "2922A0897B85C6EF5655AD884B66339B2AFB3876392DFB6FB303BFBDF780F2FE",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:46:21.6230765Z",
+      "bytes": 290321,
+      "variant": "audit debug",
+      "id": "reopened",
+      "font": 1,
+      "sha256": "B7A20324FC1D96012C5FED80DA5B7705E496EED735CD9C473E4AD5085B99C703",
+      "result": "captured",
+      "build": "723ff51955707e44271fc9b24703da389aa7574d"
+    },
+    {
+      "utc": "2026-12-16T09:43:52.4918876Z",
+      "bytes": 192159,
+      "variant": "audit debug",
+      "id": "returned",
+      "font": 1,
+      "sha256": "D9A224D9C01A38D4B54E6897B167F98FAE93C616A00E82C9AB37FA8D6E50089D",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    },
+    {
+      "utc": "2026-12-16T09:43:22.8505985Z",
+      "bytes": 291713,
+      "variant": "audit debug",
+      "id": "thursday",
+      "font": 1,
+      "sha256": "5E63622758A525BEBB923B07ED97F506D322082F4D802D5C84C58AD3F8D948CE",
+      "result": "captured",
+      "build": "b4b4ab8fe45fbb6222238137205f8c5cb7ae06b0"
+    }
+  ],
+  "viewport": "720x1610 cropped 74 top 32 bottom"
+}
