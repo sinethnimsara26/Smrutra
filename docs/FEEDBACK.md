@@ -101,3 +101,5 @@ User rejects installed 0.5.1-dev visuals. Screens show rounded-square faces in r
 2026-12-16 Owner flagged successive successes as unlike supplied video. Revisited the 7.5–9.5 second sequence, added six original recognition frames, a timed dip, fist pump, bounce, diagonal sweep, wave and rising Continue panel. Captured consecutive answers and a correction on the handset. Await owner assessment.
 
 2026-12-16 Owner rejected the prior correct-answer wave, button and sound. 2026-12-16 SM-JOURNEY-04 success revision on PR #10 at 0ff36e4cdbeeada3bbb1edf7ebb6fc47802a56f2. [Two wins and wave frames](https://github.com/sinethnimsara26/Smrutra/tree/e52f06b42dfc65478fac6279deaed63d9539fbfb/evidence/SM-JOURNEY-04/success). Owner visual and listening acceptance pending.
+
+2026-12-16 SM-JOURNEY-04 PR #10 correct-answer feedback verified at 89da602ff3245e5a4b0aa39da4cd0bf5756a3e9f. [Phone playback and vibration evidence](https://github.com/sinethnimsara26/Smrutra/tree/ae9adeaeb68ba38c81e4b45b5436fbf4e130f86d/evidence/SM-JOURNEY-04/feedback). Owner observed other apps play both under priority DND. Confirmed on Smrutra with unchanged media and touch settings.

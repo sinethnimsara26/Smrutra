@@ -45,3 +45,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-16: U031 user rejects installed visual quality; SM-JOURNEY-03 continues unresolved 01/02 gates and supersedes conflicting header placement; safe installed demo required.
 
 2026-12-16: U032 rejects 03 visual acceptance. Continue under SM-JOURNEY-04; 03 engineering delivery historical, remaining gates open.
+
+2026-12-16 SM-JOURNEY-04 PR #10 correct-answer feedback verified at 89da602ff3245e5a4b0aa39da4cd0bf5756a3e9f. [Phone playback and vibration evidence](https://github.com/sinethnimsara26/Smrutra/tree/ae9adeaeb68ba38c81e4b45b5436fbf4e130f86d/evidence/SM-JOURNEY-04/feedback).
