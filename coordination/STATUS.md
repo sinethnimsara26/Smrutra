@@ -87,3 +87,5 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 2026-12-16 SM-JOURNEY-04 PR #10 ratings at 724cb3f93e6910a3174b24ae3c59f5027970ead0. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/74182f7548228e535cc088ddb8af9c49a6a6e7ba/evidence/SM-JOURNEY-04/ratings).
 
 2026-12-16 SM-JOURNEY-04 PR #10 ratings at b9b75f7c3aca0f978c78dc8981fd89facf2659e1. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/aaaef984ecd9a40e8b066c7a5d19c124e78c491e/evidence/SM-JOURNEY-04/rating-poses).
+
+2026-12-16 SM-JOURNEY-04 PR #10 idle animation at 5e6a6f38ceb765cca5f9d1ced0e9f1979f9360de. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/7409bd20d2bb5b1a4090358d07da6bf89a454c37/evidence/SM-JOURNEY-04/idle).

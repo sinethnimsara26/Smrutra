@@ -123,3 +123,5 @@ User rejects installed 0.5.1-dev visuals. Screens show rounded-square faces in r
 2026-12-16 SM-JOURNEY-04 PR #10 ratings at 724cb3f93e6910a3174b24ae3c59f5027970ead0. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/74182f7548228e535cc088ddb8af9c49a6a6e7ba/evidence/SM-JOURNEY-04/ratings). Owner wants four distinct encouraging rating animations and liquid glass for the revealed meaning.
 
 2026-12-16 SM-JOURNEY-04 PR #10 ratings at b9b75f7c3aca0f978c78dc8981fd89facf2659e1. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/aaaef984ecd9a40e8b066c7a5d19c124e78c491e/evidence/SM-JOURNEY-04/rating-poses). Owner requested varied outfits including cobalt micro bikini, individual reactions and a polished integrated rating in liquid glass.
+
+2026-12-16 SM-JOURNEY-04 PR #10 idle animation at 5e6a6f38ceb765cca5f9d1ced0e9f1979f9360de. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/7409bd20d2bb5b1a4090358d07da6bf89a454c37/evidence/SM-JOURNEY-04/idle). Owner requested more than six times the initial frames and sharper home art. New motion uses seven intermediate frames per edge and contrast recovery on API 33+.
