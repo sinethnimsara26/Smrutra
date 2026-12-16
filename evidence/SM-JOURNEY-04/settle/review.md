@@ -1,0 +1,1 @@
+One celebration. Return sampled at 4.11 seconds, eyelids at 5.93 seconds. Two idle blinks, no further fist pumps. One sound and one 170 ms vibration. Cropped system bars and held the final stationary frame to the end of the captured audio. Fresh demo after testing.
