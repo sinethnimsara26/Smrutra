@@ -1,0 +1,94 @@
+{
+  "fontScale": 1.0,
+  "test": "All four self ratings",
+  "build": "BBB135C345739557E5F9BB0B2DE6FC2BE6E5E89066F7BC2C8D46A9EE285F8924",
+  "timing": "60 fps export and 5 fps sheet",
+  "files": [
+    {
+      "id": "Again.mp4",
+      "sha256": "B120B7D94CB9F2F8682256D8BAD5EAD3389FFFE358936DD5819057F003C6E8C5",
+      "bytes": 344090,
+      "utc": "2026-12-16T14:04:39.1984747Z"
+    },
+    {
+      "id": "Easy.mp4",
+      "sha256": "147ABAD8C5B511314ED89FD759E2929FBF3BC57163B39569C994FC3BDABAB026",
+      "bytes": 371821,
+      "utc": "2026-12-16T14:05:17.3701192Z"
+    },
+    {
+      "id": "Good.mp4",
+      "sha256": "3CC333EC7A81621493421FE0DC7E9C80FCB53EFFE14D9551E3F7D359E3493047",
+      "bytes": 376208,
+      "utc": "2026-12-16T14:05:04.8978024Z"
+    },
+    {
+      "id": "Hard.mp4",
+      "sha256": "9246E59A6173414BBBC6CDE105E08F7CD8B5F4F87537C456DCE301C4B927519B",
+      "bytes": 409951,
+      "utc": "2026-12-16T14:04:52.3823974Z"
+    },
+    {
+      "id": "Again.jpg",
+      "sha256": "1FE6AB388FD7D8DAF180948BBBECBEFE075A640994406AA2C76A1697C97A9E8B",
+      "bytes": 54585,
+      "utc": "2026-12-16T14:04:39.4401163Z"
+    },
+    {
+      "id": "Easy.jpg",
+      "sha256": "A7D78F2B909C787BF0E38D120D9927F83C00C5096396F3E341E066206C3BB20F",
+      "bytes": 48988,
+      "utc": "2026-12-16T14:05:17.6377826Z"
+    },
+    {
+      "id": "Good.jpg",
+      "sha256": "2277907222D9E0F8CB746017C8C18580744CEAFF7AC6C26F18AD756A71212762",
+      "bytes": 54216,
+      "utc": "2026-12-16T14:05:05.1709154Z"
+    },
+    {
+      "id": "Hard.jpg",
+      "sha256": "44D672029CC88FE76FD45DBDDB1951265FA625C8BAF14970187F9F0ADD4CF09A",
+      "bytes": 67285,
+      "utc": "2026-12-16T14:04:52.7319933Z"
+    },
+    {
+      "id": "rateAgain.png",
+      "sha256": "FC461CBB6568015E0ABF179209BC9A3C44BF6D710CFBF536F4DD9F5D81A72484",
+      "bytes": 299037,
+      "utc": "2026-12-16T14:05:51.4088992Z"
+    },
+    {
+      "id": "rateChoices.png",
+      "sha256": "0971D56212A56F5187FF299D262CCA8DC56E9030B09CC8EFA1D4240DB87AFCD8",
+      "bytes": 278326,
+      "utc": "2026-12-16T14:05:51.2513352Z"
+    },
+    {
+      "id": "rateEasy.png",
+      "sha256": "760A1BE32A4ED38B6DFDB63114441CE17E0F6ED8E168C21316310DD01F558D6E",
+      "bytes": 275805,
+      "utc": "2026-12-16T14:05:51.8987026Z"
+    },
+    {
+      "id": "rateGood.png",
+      "sha256": "BD3F255CA210076D7F1FA9814C2DCC3CCB82E1D75EB27F6CC2D75D7A6CF1529B",
+      "bytes": 273765,
+      "utc": "2026-12-16T14:05:51.7493054Z"
+    },
+    {
+      "id": "rateHard.png",
+      "sha256": "D16DE3C2395F57DDF8036829F3052CDA9AE14200D96A2E22091238EBE8948DD1",
+      "bytes": 292612,
+      "utc": "2026-12-16T14:05:51.5971247Z"
+    },
+    {
+      "id": "ratingsRecap.png",
+      "sha256": "E23D68270ADE6E4878169DED5B2B92187EBB20A125FC3B9A239F9C09CC9DE5BC",
+      "bytes": 106228,
+      "utc": "2026-12-16T14:05:51.1041651Z"
+    }
+  ],
+  "variant": "audit debug API 34, build hash identifies matching signed release",
+  "commit": "b9b75f7c3aca0f978c78dc8981fd89facf2659e1"
+}

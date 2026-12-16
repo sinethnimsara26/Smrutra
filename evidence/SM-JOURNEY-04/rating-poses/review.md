@@ -1,0 +1,1 @@
+Four independent audit demo cards. Observe the matching color, gentle nod, fist lift, wink, double bounce, integrated rating and Continue. Muted crops exclude system chrome. No correctness labels. DND retained.
