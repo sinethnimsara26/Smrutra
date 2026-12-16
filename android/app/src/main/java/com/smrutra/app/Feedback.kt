@@ -6,6 +6,10 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.SoundPool
 import android.os.Build
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -30,6 +34,10 @@ internal class FeedbackDispatcher {
 }
 
 internal class FeedbackPlayer(context: Context, soundEnabled: Boolean) : AutoCloseable {
+    @Suppress("DEPRECATION")
+    private val motor = if (Build.VERSION.SDK_INT >= 31)
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    else context.getSystemService(Vibrator::class.java)
     private val audio = context.getSystemService(AudioManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
     private val pool = if (soundEnabled) SoundPool.Builder().setMaxStreams(1).setAudioAttributes(
@@ -49,14 +57,35 @@ internal class FeedbackPlayer(context: Context, soundEnabled: Boolean) : AutoClo
 
     fun play(event: FeedbackEvent, view: View, volume: Float, haptics: Boolean) {
         if (!view.hasWindowFocus()) return
-        if (haptics && event !in setOf(FeedbackEvent.Hint, FeedbackEvent.Next, FeedbackEvent.Preview)) {
-            view.performHapticFeedback(haptic(event))
+        if (haptics) {
+            when (event) {
+                FeedbackEvent.Correct, FeedbackEvent.Preview -> successPulse(view)
+                FeedbackEvent.Hint, FeedbackEvent.Next -> Unit
+                else -> view.performHapticFeedback(haptic(event))
+            }
         }
         val player = pool ?: return
         val sound = samples[event.sound] ?: return
         if (shouldPlaySound(volume, audio?.ringerMode, notifications?.currentInterruptionFilter, sound in ready)) {
             if (stream != 0) player.stop(stream)
             stream = player.play(sound, volume, volume, 1, 0, 1f)
+        }
+    }
+
+    // The reward is part of game playback. Android applies the media vibration policy.
+    @Suppress("DEPRECATION")
+    private fun successPulse(view: View) {
+        val vibrator = motor
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            view.performHapticFeedback(haptic(FeedbackEvent.Correct))
+            return
+        }
+        val effect = VibrationEffect.createWaveform(successTimings(), intArrayOf(155, 0, 230), -1)
+        if (Build.VERSION.SDK_INT >= 33) {
+            vibrator.vibrate(effect, VibrationAttributes.Builder()
+                .setUsage(VibrationAttributes.USAGE_MEDIA).build())
+        } else {
+            vibrator.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build())
         }
     }
 
@@ -76,5 +105,12 @@ internal class FeedbackPlayer(context: Context, soundEnabled: Boolean) : AutoClo
 }
 
 internal fun shouldPlaySound(volume: Float, ringer: Int?, interruption: Int?, loaded: Boolean): Boolean =
-    volume > 0f && loaded && ringer == AudioManager.RINGER_MODE_NORMAL &&
-        interruption == NotificationManager.INTERRUPTION_FILTER_ALL
+    volume > 0f && loaded && when (interruption) {
+        // Priority DND can expose a silent external ringer while permitting media.
+        // Let the OS apply its media policy to the game stream.
+        NotificationManager.INTERRUPTION_FILTER_PRIORITY -> true
+        NotificationManager.INTERRUPTION_FILTER_ALL -> ringer == AudioManager.RINGER_MODE_NORMAL
+        else -> false
+    }
+// Match the 115 ms interval in generate-feedback-audio.ps1.
+internal fun successTimings() = longArrayOf(32, 83, 48)

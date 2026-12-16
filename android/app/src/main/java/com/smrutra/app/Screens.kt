@@ -518,7 +518,9 @@ private fun Preferences(app: AppController, library: Library?, importPack: () ->
                 Text("Sound volume · ${(app.soundVolume * 100).toInt()}%")
                 androidx.compose.material3.Slider(value = app.soundVolume, onValueChange = app::updateSoundVolume,
                     modifier = Modifier.semantics { contentDescription = "Sound volume" }, steps = 9)
-                Alternative("Preview success sound") { app.feedback.send(null, FeedbackEvent.Preview) }
+            }
+            if (app.soundEnabled || settings.haptics) {
+                Alternative("Preview success feedback") { app.feedback.send(null, FeedbackEvent.Preview) }
             }
         }
         PreferencesSection.Data -> {

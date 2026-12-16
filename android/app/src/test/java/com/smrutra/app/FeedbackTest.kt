@@ -38,8 +38,25 @@ class FeedbackTest {
         assertFalse(shouldPlaySound(0f, normal, all, true))
         assertFalse(shouldPlaySound(.5f, normal, all, false))
         assertFalse(shouldPlaySound(.5f, android.media.AudioManager.RINGER_MODE_SILENT, all, true))
-        assertFalse(shouldPlaySound(.5f, normal, android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY, true))
+        assertTrue(shouldPlaySound(.5f, normal, android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY, true))
+        assertFalse(shouldPlaySound(.5f, normal, android.app.NotificationManager.INTERRUPTION_FILTER_NONE, true))
+        assertFalse(shouldPlaySound(.5f, normal, android.app.NotificationManager.INTERRUPTION_FILTER_ALARMS, true))
         assertFalse(shouldPlaySound(.5f, normal, null, true))
+    }
+
+    @Test fun priorityModeWithSilentExternalRingerUsesMediaPolicy() {
+        val silent = android.media.AudioManager.RINGER_MODE_SILENT
+        val priority = android.app.NotificationManager.INTERRUPTION_FILTER_PRIORITY
+        assertTrue(shouldPlaySound(.65f, silent, priority, true))
+        assertFalse(shouldPlaySound(0f, silent, priority, true))
+        assertFalse(shouldPlaySound(.65f, silent, priority, false))
+    }
+
+    @Test fun pulseFollowsBothNotes() {
+        val timings = successTimings()
+        assertEquals(115L, timings[0] + timings[1])
+        assertTrue(timings[2] > timings[0])
+        assertTrue(timings.sum() < 200)
     }
 
     @Test fun expressionContractHasCoverageAndFallback() {
