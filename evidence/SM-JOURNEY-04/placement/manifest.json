@@ -1,0 +1,52 @@
+{
+  "build": "534b4065739b1107b670d597fe7aac6a2af18f327588219de0f2243e4a01d382",
+  "files": [
+    {
+      "sha256": "9001BE285AF30F0A80323EC3EE299759FFF665FB5FD877A34A1E46B294ECFA3B",
+      "id": "placement.mp4",
+      "bytes": 611886,
+      "utc": "2026-12-16T12:24:54.2190507Z"
+    },
+    {
+      "sha256": "E2BB3271F4152B690E290197A137AEA2FAA8DB26368FEACEFA28DD61E30F89F0",
+      "id": "cards.jpg",
+      "bytes": 65036,
+      "utc": "2026-12-16T12:24:54.5512358Z"
+    },
+    {
+      "sha256": "7C4081AE40DD1D2F99D7C4D9998B86A44D38C415E47AA73A7E90FDB43AD53CB7",
+      "id": "A.png",
+      "bytes": 311576,
+      "utc": "2026-12-16T12:25:15.8670677Z"
+    },
+    {
+      "sha256": "E638AC6D7D231F559239A894CC5DE82AE495437B3454968A5756A48A6DA3A9E7",
+      "id": "B.png",
+      "bytes": 328336,
+      "utc": "2026-12-16T12:25:16.0232841Z"
+    },
+    {
+      "sha256": "838B5E72E8DA136F5AFC7BC32BD50DC12949A01A60FCE58F0E6A3381E9F0FB5F",
+      "id": "C.png",
+      "bytes": 300012,
+      "utc": "2026-12-16T12:25:16.2234931Z"
+    },
+    {
+      "sha256": "DCC453D794A54E1DF9E2C4AA1A75A824802B9B77E4720DDD5835AD5368E60335",
+      "id": "D.png",
+      "bytes": 310087,
+      "utc": "2026-12-16T12:25:16.3790542Z"
+    },
+    {
+      "sha256": "BDF8443AB63E274E0E677AB0EDC0179201F14ECEE7EBC1D2825AAC364DED0A2E",
+      "id": "E.png",
+      "bytes": 322156,
+      "utc": "2026-12-16T12:25:16.5254644Z"
+    }
+  ],
+  "commit": "7021d8f66001ac4dd2d08353234eac48b19790dc",
+  "variant": "arm64 release API 34",
+  "fontScale": 1.0,
+  "test": "English demo activity card clearance",
+  "timing": "60 fps export and 8 fps sheet"
+}

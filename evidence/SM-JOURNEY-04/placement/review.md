@@ -1,0 +1,1 @@
+English path with system bars cropped. A and D show recognition at two scroll offsets, B rating, C recall and E context. The card may cover the lower skirt or header. The protected region includes the head and waist throughout the entrance. No questions answered.
