@@ -34,6 +34,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
+internal val LocalRachelDay = androidx.compose.runtime.staticCompositionLocalOf<Long?> { null }
+
+internal fun rachelWardrobePath(epochDay: Long, framing: String, pose: String): String {
+    val day = java.time.LocalDate.ofEpochDay(epochDay).dayOfWeek.value
+    return "cast/wardrobe/$day/$framing-$pose.webp"
+}
 internal fun castPaths(guide: String, expression: String): List<String> {
     if (guide !in setOf("context", "recall") || !expression.matches(Regex("[a-z][a-z0-9_.]*"))) return emptyList()
     return listOf(expression, "neutral").distinct().map { "cast/$guide/$it.webp" }
@@ -79,8 +85,19 @@ private fun CastPortraitForGuide(
 ): String? {
     val assets = LocalContext.current.assets
     val sample = if (androidx.compose.ui.platform.LocalDensity.current.density <= 2.6f) 2 else 1
-    val art by produceState<Bitmap?>(null, assets, sample, guide.id, preset.id) {
-        value = withContext(Dispatchers.IO) { CastCache.load(assets, castPaths(guide.id, preset.id), sample) }
+    val day = LocalRachelDay.current
+    val wardrobePose = when (preset.face) {
+        Expression.Happy -> "cheer"
+        Expression.Encouraging -> "support"
+        Expression.Ready -> "think"
+    }
+    val art by produceState<Bitmap?>(null, assets, sample, guide.id, preset.id, day) {
+        val original = castPaths(guide.id, preset.id)
+        val paths = if (guide.id == "recall" && day != null) {
+            val requested = rachelWardrobePath(day, "lesson", wardrobePose)
+            listOf(requested) + original
+        } else original
+        value = withContext(Dispatchers.IO) { CastCache.load(assets, paths, sample) }
     }
     val bitmap = art
     if (bitmap == null) return null
@@ -94,30 +111,30 @@ private fun CastPortraitForGuide(
 }
 
 @Composable
-internal fun JourneyRachel(reducedMotion: Boolean, fallbackSize: Int, reacting: Boolean = false) {
+internal fun JourneyRachel(reducedMotion: Boolean, fallbackSize: Int, reacting: Boolean = false,
+    day: Long? = null) {
     val assets = LocalContext.current.assets
-    val art by produceState<Pair<Bitmap?, Bitmap?>>(null to null, assets) {
-        value = withContext(Dispatchers.IO) {
-            CastCache.load(assets, listOf("cast/recall/journey.full.webp"), 1) to
-                CastCache.load(assets, listOf("cast/recall/journey.reaction.webp"), 1)
-        }
+    val pose = if (reacting) "cheer" else "ready"
+    val oldPath = if (reacting) "cast/recall/journey.reaction.webp" else "cast/recall/journey.full.webp"
+    val art by produceState<Bitmap?>(null, assets, day, pose) {
+        val paths = listOfNotNull(day?.let { rachelWardrobePath(it, "path", pose) },
+            oldPath, "cast/recall/journey.full.webp")
+        value = withContext(Dispatchers.IO) { CastCache.load(assets, paths, 1) }
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val bitmap = if (reacting) art.second ?: art.first else art.first
+        val bitmap = art
         if (bitmap == null) CastPortrait(guides.first(), Expressions.authored("relationship.teasing"),
             reducedMotion, fallbackSize)
         else {
-            val lift by androidx.compose.animation.core.animateFloatAsState(
-                if (reacting && !reducedMotion && art.second == null) 1f else 0f, label = "Rachel response")
-            Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.fillMaxSize().clipToBounds()
-                .graphicsLayer {
-                    translationY = -8.dp.toPx() * lift
-                    rotationZ = 2f * lift
-                }, contentScale = ContentScale.FillHeight)
+            val image = remember(bitmap) { bitmap.asImageBitmap() }
+            if (reducedMotion) Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else androidx.compose.animation.Crossfade(image, Modifier.fillMaxSize(),
+                animationSpec = androidx.compose.animation.core.tween(170), label = "Rachel wardrobe") { frame ->
+                Image(frame, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            }
         }
     }
 }
-
 @Composable
 internal fun RachelCelebration(
     app: AppController, id: String, outcome: FeedbackEvent, reducedMotion: Boolean, message: String? = null,

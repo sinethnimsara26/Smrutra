@@ -19,6 +19,24 @@ import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class OfflineFlowTest {
+    @Test fun populatedDemoIsIdempotentAndIsolated() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        assertTrue(context.packageName.endsWith(".audit"))
+        val personal = Store(SmrutraDb.get(context))
+        val demo = Store(SmrutraDb.get(context, demo = true))
+        val before = personal.library()
+        val now = java.time.Instant.now().epochSecond
+        demo.populateJourneyDemo(context, now)
+        val seeded = demo.library()
+        demo.populateJourneyDemo(context, now)
+        assertEquals(54, seeded.items.size)
+        assertEquals(seeded.events.map(Event::eventId), demo.library().events.map(Event::eventId))
+        assertEquals(before.items, personal.library().items)
+        assertEquals(before.events.map(Event::eventId), personal.library().events.map(Event::eventId))
+        val monday = java.time.LocalDate.of(2026, 12, 14).toEpochDay()
+        assertEquals((1..7).map { "cast/wardrobe/$it/lesson-support.webp" },
+            (0L..6L).map { rachelWardrobePath(monday + it, "lesson", "support") })
+    }
     @Test fun seedJourneyVisualFixture() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         if (InstrumentationRegistry.getArguments().getString("seedJourneyVisualFixture") != "true") return@runBlocking

@@ -235,11 +235,16 @@ internal abstract class SmrutraDb : RoomDatabase() {
             }
         }
 
-        @Volatile private var instance: SmrutraDb? = null
-        fun get(context: Context): SmrutraDb = instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext, SmrutraDb::class.java, "smrutra.db")
-                .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION, CHECKPOINT_MIGRATION, RATING_MIGRATION, RECOGNITION_MIGRATION, RECOGNITION_CHOICES_MIGRATION, WORKLOAD_MIGRATION)
-                .build().also { instance = it }
+        private val instances = mutableMapOf<String, SmrutraDb>()
+
+        fun get(context: Context, demo: Boolean = false): SmrutraDb = synchronized(instances) {
+            val file = if (demo) "smrutra-demo.db" else "smrutra.db"
+            instances.getOrPut(file) {
+                Room.databaseBuilder(context.applicationContext, SmrutraDb::class.java, file)
+                    .addMigrations(DECK_MIGRATION, JOURNEY_MIGRATION, CHECKPOINT_MIGRATION,
+                        RATING_MIGRATION, RECOGNITION_MIGRATION, RECOGNITION_CHOICES_MIGRATION, WORKLOAD_MIGRATION)
+                    .build()
+            }
         }
     }
 }
@@ -309,7 +314,7 @@ internal class Store(private val db: SmrutraDb) {
 
 
     suspend fun populateJourneyDemo(context: android.content.Context, now: Long) {
-        check(context.packageName == "com.smrutra.app.demo")
+        check(db === SmrutraDb.get(context, demo = true))
         db.withTransaction {
             if (library().items.isNotEmpty()) return@withTransaction
             for (asset in listOf("learning-demo.smrpack", "recognition-demo.smrpack", "journey-hindi.smrpack")) {

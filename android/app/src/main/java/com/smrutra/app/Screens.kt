@@ -72,6 +72,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
@@ -84,6 +86,8 @@ internal fun SmrutraScreen(
     export: () -> Unit,
 ) {
     MaterialTheme(colorScheme = IdentityColors, typography = IdentityTypography) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalRachelDay provides
+            (app.rachelLessonDay ?: localDay(app.now))) {
         val library = app.library
         Scaffold(
             modifier = if (app.page in setOf(Page.Today, Page.Courses, Page.Extra, Page.Study,
@@ -111,7 +115,7 @@ internal fun SmrutraScreen(
                         Page.Rating -> androidx.compose.runtime.key(app.meaningPlan?.plan?.id) {
                             MeaningRatingScreen(app)
                         }
-                        Page.Study -> androidx.compose.runtime.key(app.card?.eventId, app.card?.feedback != null) { Study(app) }
+                        Page.Study -> androidx.compose.runtime.key(app.card?.eventId) { Study(app) }
                         Page.Summary -> Summary(app)
                         Page.Auxiliary -> AuxiliaryScreen(app)
                     }
@@ -124,11 +128,12 @@ internal fun SmrutraScreen(
         app.pendingRestore?.let { preview ->
             AlertDialog(
                 onDismissRequest = { if (!app.busy) app.pendingRestore = null },
-                title = { Text("Replace local library?") },
+                title = { Text(if (app.isJourneyDemo) "Replace demo library?" else "Replace personal library?") },
                 text = { Text("This verified backup contains ${preview.events.size} reviews. Restoring replaces the current content, review history and settings on this device.") },
                 confirmButton = { TextButton(onClick = { app.restore(preview) }, enabled = !app.busy) { Text("Replace and restore") } },
                 dismissButton = { TextButton(onClick = { app.pendingRestore = null }, enabled = !app.busy) { Text("Keep current data") } },
             )
+        }
         }
     }
 }
@@ -553,14 +558,43 @@ private fun Study(app: AppController) {
     val valid = if (mask == null) answer.isNotBlank() else completeLetterClue(mask, answer) != null
     val submit = { keyboard?.hide(); app.checkAnswer() }
     val ready = card.letterClueReady || card.rehearsal || card.fullAnswer
+    val feedback = card.feedback
+    val correct = feedback?.optBoolean("correct") == true && !card.revealed
+    val reaction = when {
+        feedback == null -> Expressions.resolve("neutral")
+        !correct -> Expressions.forFeedback(FeedbackEvent.Missed)
+        card.hintLevel > 0 || card.rehearsal -> Expressions.forFeedback(FeedbackEvent.Assisted)
+        else -> Expressions.forFeedback(FeedbackEvent.Correct)
+    }
+    val resultTitle = when {
+        card.revealed -> "Answer revealed"
+        !correct -> "Not quite"
+        card.rehearsal -> "Practice complete"
+        card.hintLevel > 0 -> "Correct with a clue"
+        else -> "Correct"
+    }
+    val continuation = when {
+        feedback == null -> null
+        card.saved -> if (app.queue.size == 1) "Finish session" else "Next item"
+        !correct || card.hintLevel > 0 || card.rehearsal -> "Save and continue"
+        else -> null
+    }
     LessonShell(completed, app.sessionSize, reduced, !app.busy, "Close lesson", app::leaveStudy,
-        footer = if (card.feedback == null && ready) ({
-            GameButton("Check answer", submit, Modifier.fillMaxWidth(), valid && !app.busy, reduced)
-        }) else null) {
+        footer = when {
+            feedback == null && ready -> ({
+                GameButton("Check answer", submit, Modifier.fillMaxWidth(), valid && !app.busy, reduced)
+            })
+            feedback != null && continuation != null -> ({
+                LessonResponseDock(correct, reduced, resultTitle, "Answer · " + feedback.getString("answer"),
+                    !app.busy, onContinue = {
+                        if (card.saved) app.advance() else app.rate(if (correct) "good" else "again")
+                    }, action = continuation)
+            })
+            else -> null
+        }) {
         Heading(if (card.rehearsal) "Practice the word" else if (mask != null) "Fill the letters" else "Recall the word")
-        Secondary("Item ${app.sessionSize - app.queue.size + 1} of ${app.sessionSize} · ${card.item.language}")
         val density = LocalDensity.current
-        val roomForPortrait = card.feedback == null && density.fontScale <= 1.25f &&
+        val roomForPortrait = density.fontScale <= 1.25f &&
             WindowInsets.ime.getBottom(density) == 0
         val prompt: @Composable () -> Unit = {
             Panel {
@@ -577,17 +611,28 @@ private fun Study(app: AppController) {
             }
         }
         if (roomForPortrait) {
+            val measurer = rememberTextMeasurer()
+            val style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val portrait = (maxWidth.value * .5f).toInt().coerceIn(112, 182)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CastPortrait(guides.first(), Expressions.resolve("neutral"), reduced, portrait)
-                    Box(Modifier.weight(1f)) { prompt() }
+                val portrait = (maxWidth.value * .45f).toInt().coerceIn(104, 170)
+                val remaining = with(density) { (maxWidth - portrait.dp - 38.dp).roundToPx() }.coerceAtLeast(1)
+                val measured = measurer.measure(card.item.meaning, style,
+                    maxLines = 3, constraints = Constraints(maxWidth = remaining))
+                if (measured.hasVisualOverflow) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CastPortrait(guides.first(), reaction, reduced, portrait)
+                        prompt()
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CastPortrait(guides.first(), reaction, reduced, portrait)
+                        Box(Modifier.weight(1f)) { prompt() }
+                    }
                 }
             }
         } else {
             prompt()
         }
-        val feedback = card.feedback
         if (feedback == null) {
             if (!ready) return@LessonShell
             OutlinedTextField(answer, { input ->
@@ -608,51 +653,28 @@ private fun Study(app: AppController) {
             else if (card.hintLevel < 2) Alternative(if (card.hintLevel == 0) "Show word length" else "Show letter clues", !app.busy) { app.hint() }
             Alternative("Reveal answer", !app.busy) { keyboard?.hide(); app.checkAnswer(true) }
         } else {
-            val correct = feedback.getBoolean("correct") && !card.revealed
-            val tone = if (!correct) MaterialTheme.colorScheme.error else if (card.hintLevel > 0) IdentityAmber else IdentitySuccess
-            var settled by remember { mutableStateOf(false) }
-            androidx.compose.runtime.LaunchedEffect(Unit) { settled = true }
-            val edge = if (app.library?.settings?.reducedMotion == true) tone else
-                androidx.compose.animation.animateColorAsState(if (settled) tone else GlassEdge, label = "Feedback accent").value
-            Panel(edge) {
-                Text(if (card.revealed) "Answer revealed" else if (!correct) "Not quite" else if (card.rehearsal) "Practice complete" else if (card.hintLevel > 0) "Correct with a clue" else "Correct",
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                    color = tone,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            val tone = if (correct) IdentitySuccess else MaterialTheme.colorScheme.error
+            Panel(tone) {
+                if (continuation == null) {
+                    Text(resultTitle, style = MaterialTheme.typography.titleLarge, color = tone,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium)
+                }
                 if (!feedback.isNull("usage")) Secondary(feedback.getString("usage"))
                 if (feedback.optBoolean("known_contrast")) Secondary("That is a related word. This sense asks for the target shown above.")
                 val examples = feedback.getJSONArray("examples")
                 repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
-                if (WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
-                    val event = when {
-                        !correct -> FeedbackEvent.Missed
-                        card.hintLevel > 0 || card.rehearsal -> FeedbackEvent.Assisted
-                        else -> FeedbackEvent.Correct
-                    }
-                    val reduced = app.library?.settings?.reducedMotion == true
-                    if (correct) RachelCelebration(app, card.eventId, event, reduced)
-                    else GuideNote(guides[0], Expressions.forFeedback(event), reduced,
-                        "You can try this word again in review.")
-                }
             }
-            when {
-                card.saved && !card.rehearsal && (!correct || card.hintLevel > 0) -> {
-                    Alternative("Practice once more", !app.busy) { app.retryUnaided() }
-                    Action("Next item", !app.busy) { app.advance() }
-                }
-                card.saved -> Action(if (app.queue.size == 1) "Finish session" else "Next item", !app.busy) { app.advance() }
-                !correct || card.hintLevel > 0 || card.rehearsal -> Action("Save and continue", !app.busy) { app.rate(if (correct) "good" else "again") }
-                else -> {
-                    Secondary("How easily did you recall it?")
-                    listOf(listOf("Again", "Hard"), listOf("Good", "Easy")).forEach { ratings ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ratings.forEach { rating ->
-                                Button(onClick = {
-                                    app.rate(rating.lowercase(java.util.Locale.ROOT))
-                                }, enabled = !app.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(rating) }
-                            }
+            if (card.saved && !card.rehearsal && (!correct || card.hintLevel > 0)) {
+                Alternative("Practice once more", !app.busy) { app.retryUnaided() }
+            }
+            if (continuation == null) {
+                Secondary("How easily did you recall it?")
+                listOf(listOf("Again", "Hard"), listOf("Good", "Easy")).forEach { ratings ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ratings.forEach { rating ->
+                            GameButton(rating, { app.rate(rating.lowercase(java.util.Locale.ROOT)) },
+                                Modifier.weight(1f), enabled = !app.busy, reducedMotion = reduced)
                         }
                     }
                 }

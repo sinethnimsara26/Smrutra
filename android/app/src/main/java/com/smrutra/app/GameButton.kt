@@ -1,5 +1,7 @@
 package com.smrutra.app
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -13,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -20,6 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +44,7 @@ internal fun GameSurface(
     shape: Shape = RoundedCornerShape(17.dp),
     lip: Dp = 6.dp,
     edge: Color = Color.White.copy(alpha = .19f),
+    celebrate: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val travel by animateDpAsState(if (pressed) lip else 0.dp,
@@ -45,10 +53,30 @@ internal fun GameSurface(
     val shine = remember(face) { Brush.verticalGradient(listOf(
         androidx.compose.ui.graphics.lerp(face, Color.White, .12f), face, journeyFaceShade(face),
     )) }
-    Box(modifier.background(base, shape)) {
+    val sweep = remember { Animatable(-.4f) }
+    LaunchedEffect(celebrate, reducedMotion) {
+        sweep.snapTo(-.4f)
+        if (celebrate && !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            sweep.animateTo(1.4f, tween(470))
+        }
+    }
+    Box(modifier) {
+        Box(Modifier.matchParentSize().padding(top = lip).background(base, shape))
         Box(Modifier.fillMaxWidth().padding(bottom = lip)
             .graphicsLayer { translationY = travel.toPx() }
-            .background(shine, shape).border(1.dp, edge, shape),
+            .background(shine, shape).border(1.dp, edge, shape)
+            .clip(shape).drawWithContent {
+                drawContent()
+                val position = sweep.value
+                if (celebrate && position > -.39f && position < 1.39f) {
+                    val x = position * size.width
+                    val band = size.width * .32f
+                    drawRect(Brush.linearGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = .22f), Color.Transparent),
+                        Offset(x - band, size.height), Offset(x + band, 0f)),
+                        size = Size(size.width, size.height))
+                }
+            },
             contentAlignment = Alignment.Center, content = content)
     }
 }
@@ -63,15 +91,17 @@ internal fun GameButton(
     face: Color = Color(0xFFB6EFDA),
     ink: Color = JourneyGlyphBackground,
     selected: Boolean = false,
+    locked: Boolean = false,
+    celebrate: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val tint = if (enabled) face else Color(0xFF40545A)
     val base = androidx.compose.ui.graphics.lerp(tint, Color.Black, .45f)
-    GameSurface(tint, base, pressed && enabled, reducedMotion,
-        modifier.clickable(interactionSource = interaction, indication = null,
-            enabled = enabled, role = Role.Button, onClick = onClick),
-        edge = if (selected) Color(0xFFE5FFEF) else Color.White.copy(alpha = .19f)) {
+    val control = if (locked) modifier else modifier.clickable(interactionSource = interaction,
+        indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
+    GameSurface(tint, base, pressed && enabled, reducedMotion, control,
+        edge = if (selected) Color(0xFFE5FFEF) else Color.White.copy(alpha = .19f), celebrate = celebrate) {
         Box(Modifier.heightIn(min = 51.dp).padding(horizontal = 16.dp, vertical = 10.dp),
             contentAlignment = Alignment.Center) {
             Text(label, color = if (enabled) ink else Color(0xFFD3E1E3),

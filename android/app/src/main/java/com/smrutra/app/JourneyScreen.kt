@@ -2,6 +2,7 @@ package com.smrutra.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.res.painterResource
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -132,7 +134,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
     }
     BackHandler(menu) { menu = false }
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp),
+        Box(Modifier.fillMaxWidth().chromeBackdrop().heightIn(min = 64.dp).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center) {
             Text("स्मृत्र", Modifier.align(Alignment.CenterStart), color = JourneyCaption,
                 fontFamily = WordmarkFont, fontWeight = FontWeight.Bold,
@@ -149,19 +151,19 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                 }
             }
             FilledTonalButton(onClick = { app.navigate(Page.Courses) },
-                modifier = Modifier.widthIn(min = 108.dp, max = 160.dp).heightIn(min = 48.dp),
+                modifier = Modifier.widthIn(min = 108.dp, max = 160.dp).heightIn(min = 48.dp).glassSurface(),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = Color(0xFF29464E), contentColor = JourneyGlyphForeground)) {
+                    containerColor = Color.Transparent, contentColor = JourneyGlyphForeground)) {
                 Text(app.course.label, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
                 Text("⌄", modifier = Modifier.clearAndSetSemantics {})
             }
         }
-        Surface(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
-            shape = RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp),
-            color = Color(0xFF29464E)) {
+        Surface(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).glassSurface(),
+            shape = RoundedCornerShape(50),
+            color = Color.Transparent) {
             val date = LocalDate.ofEpochDay(visibleDay).format(DateTimeFormatter.ofPattern("MMM d, uuuu"))
-            Text(if (app.isJourneyDemo) "Demo · $date" else date,
+            Text(date,
                 Modifier.padding(horizontal = 18.dp, vertical = 7.dp), color = JourneyCaption,
                 style = MaterialTheme.typography.labelLarge)
         }
@@ -170,7 +172,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
                 val total = candidates.size
-                Box(Modifier.width(146.dp).height(276.dp)) { JourneyRachel(reduced, 146) }
+                Box(Modifier.width(146.dp).height(276.dp)) { JourneyRachel(reduced, 146, day = today) }
                 Text(when {
                     snapshot == null -> "Opening your course…"
                     total == 0 -> "Start your ${app.course.label} journey"
@@ -197,9 +199,6 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     itemsIndexed(plans, key = { _, node -> node.plan.id }) { index, node ->
                         Column(Modifier.fillMaxWidth()) {
-                            val previousDay = plans.getOrNull(index - 1)?.plan?.day
-                            val gap = previousDay?.let { node.plan.day - it - 1 } ?: 0
-                            if (gap > 0) UnrecordedDays(gap)
                             Box(Modifier.fillMaxWidth(), contentAlignment =
                                 when (index % 8) {
                                     0, 4 -> Alignment.Center
@@ -217,8 +216,6 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                             }
                         }
                     }
-                    val gap = today - plans.last().plan.day - 1
-                    if (gap > 0) item(key = "gap-before-today") { UnrecordedDays(gap) }
                 }
                 Box(Modifier.align(Alignment.CenterStart)
                     .width(portraitSize.dp).height(portraitHeight)
@@ -230,9 +227,11 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                             highlightRequest++
                         }
                     }) {
-                    val todayPlans = plans.filter { it.plan.day == today }
-                    val finishedToday = todayPlans.isNotEmpty() && todayPlans.all { it.resolved == it.plan.plannedTotal }
-                    JourneyRachel(reduced, portraitSize, reacting = mascotReacting != finishedToday)
+                    val visiblePlans = plans.filter { it.plan.day == visibleDay }
+                    val resolved = visiblePlans.sumOf { it.resolved }
+                    val total = visiblePlans.sumOf { it.plan.plannedTotal }
+                    val celebratory = total > 0 && resolved * 4 >= total * 3
+                    JourneyRachel(reduced, portraitSize, reacting = mascotReacting != celebratory, day = visibleDay)
                 }
             }
         }
@@ -280,14 +279,6 @@ private fun DrawerRoute(label: String, icon: Int, active: Boolean = false, open:
     }
 }
 @Composable
-private fun UnrecordedDays(days: Long) {
-    Text(if (days == 1L) "1 day without a recorded plan" else "$days days without recorded plans",
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        style = MaterialTheme.typography.labelMedium, color = JourneyCaption,
-        textAlign = TextAlign.Center)
-}
-
-@Composable
 private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit, dismiss: () -> Unit,
     start: () -> Unit, review: (() -> Unit)? = null, extra: (() -> Unit)? = null,
     dateAvailable: Boolean = true, highlighted: Boolean = false, reducedMotion: Boolean = false) {
@@ -324,8 +315,8 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
             .padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.size(114.dp).drawBehind {
-                val stroke = 6.dp.toPx()
+            Box(Modifier.size(130.dp).drawBehind {
+                val stroke = 9.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
                 val topLeft = Offset(inset, inset)
@@ -338,8 +329,8 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                     alpha = halo.value, style = Stroke(2.dp.toPx()))
             }) {
                 GameSurface(color, shadow, pressed || expanded, reducedMotion,
-                    Modifier.align(Alignment.Center).width(94.dp), RoundedCornerShape(46), lip = 8.dp) {
-                    Box(Modifier.height(78.dp), contentAlignment = Alignment.Center) {
+                    Modifier.align(Alignment.Center).width(99.dp), androidx.compose.foundation.shape.CircleShape, lip = 8.dp) {
+                    Box(Modifier.height(99.dp), contentAlignment = Alignment.Center) {
                     Text(when {
                         finished -> "✓"
                         contextual -> "✦"
@@ -350,7 +341,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                         fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
                     }
                 }
-                if (expanded) {
+                val popupMotion = remember { androidx.compose.animation.core.MutableTransitionState(false) }
+                popupMotion.targetState = expanded
+                if (popupMotion.currentState || popupMotion.targetState) {
                     val margin = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
                     val position = remember(margin) { JourneyPopupPosition(margin) }
                     Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
@@ -369,7 +362,18 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                                 close()
                             }, panel)
                         }.padding(vertical = 10.dp)) {
-                            Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp),
+                            val transition = androidx.compose.animation.core.rememberTransition(popupMotion, label = "Activity popup")
+                            val popupArrival by transition.animateFloat(
+                                transitionSpec = { tween(if (reducedMotion) 0 else 220) },
+                                label = "Activity popup scale",
+                            ) { if (it) 1f else 0f }
+                            Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp)
+                                .graphicsLayer { alpha = popupArrival; scaleX = .88f + .12f * popupArrival;
+                                    scaleY = scaleX
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
+                                        (position.pointer?.x?.toFloat()?.div(size.width) ?: .5f).coerceIn(0f, 1f),
+                                        if (position.pointer?.pointsUp != false) 0f else 1f)
+                                },
                                 shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .6f)),
                                 color = panel, shadowElevation = 8.dp) {
                                 Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -478,7 +482,7 @@ internal fun ExtraRecallScreen(app: AppController) {
                     val index = if (current >= 0) current else packs.lastIndex
                     if (reduced) list.scrollToItem(index) else list.animateScrollToItem(index)
                 }
-            }) { JourneyRachel(reduced, portraitSize, reacting) }
+            }) { JourneyRachel(reduced, portraitSize, reacting, day = origin?.day) }
         }
     }
 }
@@ -506,18 +510,39 @@ internal class JourneyPopupPosition(private val margin: Int) : PopupPositionProv
 
 @Composable
 internal fun CoursePicker(app: AppController) {
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TextButton(onClick = { app.navigate(Page.Today) }) { Text("Back") }
         Text("Courses", style = MaterialTheme.typography.headlineLarge)
+        Text(if (app.isJourneyDemo) "Demo library" else "Personal library",
+            style = MaterialTheme.typography.titleMedium, color = JourneyCaption)
         journeyCourses.forEachIndexed { index, course ->
-            DeckSurface(index) {
-                val count = app.library?.items?.count { course.includes(it.language) } ?: 0
-                Text(course.label, style = MaterialTheme.typography.titleLarge)
-                Text("$count vocabulary senses")
-                FilledTonalButton(onClick = { app.chooseCourse(course) }) {
-                    Text(if (course == app.course) "✓ Selected" else "Open course")
+            val selected = course == app.course
+            val interaction = remember(course.id) { MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            val face = if (index == 0) Color(0xFF544486) else Color(0xFF235A64)
+            GameSurface(face, journeyFaceShade(journeyFaceShade(face)), pressed,
+                app.library?.settings?.reducedMotion == true,
+                Modifier.fillMaxWidth().clickable(interaction, indication = null, role = Role.Button) {
+                    app.chooseCourse(course)
+                }) {
+                Row(Modifier.fillMaxWidth().padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(if (index == 0) "A" else "अ", style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val count = app.library?.items?.count { course.includes(it.language) } ?: 0
+                        Text(course.label, style = MaterialTheme.typography.titleLarge)
+                        Text("$count vocabulary senses")
+                    }
+                    if (selected) Text("✓", Modifier.semantics { contentDescription = "Selected course" })
                 }
             }
+        }
+        OutlinedButton(onClick = app::switchProfile, enabled = !app.busy,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+            Text(if (app.isJourneyDemo) "Open personal library" else "Open demo library")
         }
     }
 }

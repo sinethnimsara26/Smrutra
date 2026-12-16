@@ -3,7 +3,10 @@ package com.smrutra.app
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.*
@@ -75,16 +78,24 @@ internal fun MeaningRatingScreen(app: AppController) {
         onClose = close,
         footer = footerLabel?.let { label ->
             {
-                GameButton(label, onClick = {
-                    when (label) {
-                        "Continue" -> continueLesson()
-                        "Check answer" -> if (slot != null && selectedChoice != null)
-                            app.recognizeMeaning(slot, selectedChoice)
-                        "Show answer" -> revealed = true
+                val result = slot?.recognized
+                if (label == "Continue" && result != null) {
+                    androidx.compose.runtime.key(slot?.ordinal) {
+                        LessonResponseDock(result, reduced, if (result) "Correct" else "Not quite",
+                            if (result) null else item?.meaning, !app.busy, continueLesson)
                     }
-                }, modifier = Modifier.fillMaxWidth(),
-                    enabled = !app.busy && (label != "Check answer" || selectedChoice != null),
-                    reducedMotion = reduced)
+                } else {
+                    GameButton(label, onClick = {
+                        when (label) {
+                            "Continue" -> continueLesson()
+                            "Check answer" -> if (slot != null && selectedChoice != null)
+                                app.recognizeMeaning(slot, selectedChoice)
+                            "Show answer" -> revealed = true
+                        }
+                    }, modifier = Modifier.fillMaxWidth(),
+                        enabled = !app.busy && (label != "Check answer" || selectedChoice != null),
+                        reducedMotion = reduced)
+                }
             }
         }) {
         if (slot == null) {
@@ -103,7 +114,7 @@ internal fun MeaningRatingScreen(app: AppController) {
         Text(if (recognition) "Choose the meaning" else "Recall the meaning",
             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (slot.recognized != true) CastPortrait(guides.first(), Expressions.resolve(pose), reduced,
+            CastPortrait(guides.first(), Expressions.resolve(pose), reduced,
                 if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f) 92 else 170)
             Text(item.form, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
         }
@@ -113,36 +124,23 @@ internal fun MeaningRatingScreen(app: AppController) {
                 choices.forEach { choice ->
                     val correctChoice = result != null && choice == item.meaning
                     val incorrectChoice = result == false && choice == selectedChoice
-                    val border = when {
-                        correctChoice -> BorderStroke(2.dp, IdentitySuccess)
-                        incorrectChoice -> BorderStroke(2.dp, MaterialTheme.colorScheme.error)
-                        choice == selectedChoice -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-                        else -> null
+                    val chosen = choice == selectedChoice
+                    val target = when {
+                        correctChoice -> Color(0xFF246244)
+                        incorrectChoice -> Color(0xFF793C4E)
+                        chosen -> Color(0xFF456E7C)
+                        else -> Color(0xFF273F51)
                     }
-                    if (result == null) {
-                        GameButton(choice, { selection = choiceKey(choice) },
-                            Modifier.fillMaxWidth().semantics { selected = choice == selectedChoice },
-                            enabled = !app.busy, reducedMotion = reduced,
-                            face = if (choice == selectedChoice) androidx.compose.ui.graphics.Color(0xFF62867F)
-                                else androidx.compose.ui.graphics.Color(0xFF345057),
-                            ink = JourneyGlyphForeground, selected = choice == selectedChoice)
-                    } else {
-                        Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, border = border,
-                            color = MaterialTheme.colorScheme.surfaceVariant) {
-                            Text(when {
-                                correctChoice -> "Correct answer · $choice"
-                                incorrectChoice -> "Your answer · $choice"
-                                else -> choice
-                            }, Modifier.padding(14.dp))
-                        }
-                    }
-                }
-                if (result != null) {
-                    LessonAnswerFeedback(result, reduced) {
-                        if (result) RachelCelebration(app, "meaning:${plan.plan.id}:${slot.ordinal}",
-                            FeedbackEvent.Correct, reduced, "You matched the word to its meaning.")
-                        else Text("Meaning · ${item.meaning}")
-                    }
+                    val tile by animateColorAsState(target, tween(if (reduced) 0 else 220),
+                        label = "Checked answer")
+                    GameButton(choice, { selection = choiceKey(choice) },
+                        Modifier.fillMaxWidth().semantics {
+                            selected = chosen
+                            if (correctChoice) contentDescription = "Correct answer · $choice"
+                            if (incorrectChoice) contentDescription = "Your answer · $choice"
+                        }, enabled = !app.busy || result != null, reducedMotion = reduced,
+                        face = tile, ink = JourneyGlyphForeground, selected = chosen || correctChoice,
+                        locked = result != null, celebrate = correctChoice)
                 }
             } else if (slot.recognized != null) {
                 LessonAnswerFeedback(slot.recognized, reduced) { Text(item.meaning) }

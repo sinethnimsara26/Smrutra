@@ -81,15 +81,31 @@ internal class AppController(
 ) : AndroidViewModel(application) {
     private val context = application.applicationContext
     private val scope = viewModelScope
-    private val store = Store(SmrutraDb.get(context))
+    private val profiles = context.getSharedPreferences("profiles", Context.MODE_PRIVATE)
+    val isJourneyDemo = profiles.getBoolean("demo", false)
+    private val store = Store(SmrutraDb.get(context, demo = isJourneyDemo))
+
+    private fun profilePreferences(name: String) =
+        context.getSharedPreferences(if (isJourneyDemo) "demo_${name}" else name, Context.MODE_PRIVATE)
+
+    fun switchProfile() {
+        if (busy || page != Page.Courses) return
+        if (!profiles.edit().putBoolean("demo", !isJourneyDemo).commit()) {
+            notice("Could not switch study profile.")
+            return
+        }
+        val intent = android.content.Intent(context, MainActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        context.startActivity(intent)
+    }
     val snackbar = SnackbarHostState()
     val feedback = FeedbackDispatcher()
-    private val soundPrefs = context.getSharedPreferences("device_feedback", Context.MODE_PRIVATE)
+    private val soundPrefs = profilePreferences("device_feedback")
     var soundEnabled by mutableStateOf(soundPrefs.getBoolean("enabled", false))
         private set
     var soundVolume by mutableStateOf(soundPrefs.getFloat("volume", 0.65f).coerceIn(0f, 1f))
         private set
-    private val studyPrefs = context.getSharedPreferences("device_study", Context.MODE_PRIVATE)
+    private val studyPrefs = profilePreferences("device_study")
     var startWithoutClues by mutableStateOf(studyPrefs.getBoolean("without_clues", false))
         private set
 
@@ -108,7 +124,7 @@ internal class AppController(
         soundPrefs.edit().putFloat("volume", soundVolume).apply()
     }
     var page by mutableStateOf(Page.Today)
-    private val journeyPrefs = context.getSharedPreferences("journey", Context.MODE_PRIVATE)
+    private val journeyPrefs = profilePreferences("journey")
     var course by mutableStateOf(journeyCourses.first { it.id == journeyPrefs.getString("course", "en") })
         private set
     var recallPath by mutableStateOf<List<PlannedJourney>>(emptyList())
@@ -157,6 +173,9 @@ internal class AppController(
 
     fun leaveSummary() { page = studyOrigin }
     private var sessionPlanId: String? = null
+    var rachelLessonDay by mutableStateOf<Long?>(null)
+        private set
+
     var meaningPlan by mutableStateOf<PlannedJourney?>(null)
         private set
 
@@ -256,6 +275,7 @@ internal class AppController(
 
     fun startJourney(plan: PlannedJourney, restoring: Boolean = false) {
         if (busy) return
+        val outfitDay = extraOrigin?.day?.takeIf { plan.plan.activity.startsWith("Extra") } ?: plan.plan.day
         auxiliaryExtraOriginId = extraOrigin?.id?.takeIf { plan.plan.activity.startsWith("Extra") }
         if (plan.plan.mode == JourneyActivity.Context.name) {
             val slot = plan.slots.singleOrNull()?.takeUnless { it.resolved && !restoring } ?: return
@@ -267,6 +287,7 @@ internal class AppController(
                 return
             }
             val checkpoint = plan.checkpoint
+            rachelLessonDay = outfitDay
             auxiliary = AuxiliarySession(item, content.first, content.second,
                 turn = checkpoint?.missing?.toIntOrNull() ?: 0,
                 draft = checkpoint?.answer.orEmpty(), correct = slot.recognized, journeySlot = slot)
@@ -276,6 +297,7 @@ internal class AppController(
         }
         if (plan.plan.mode == JourneyActivity.MeaningRating.name ||
             plan.plan.mode == JourneyActivity.Recognition.name) {
+            rachelLessonDay = outfitDay
             meaningPlan = plan
             if (!restoring) {
                 val slot = plan.checkpoint?.let { plan.slots.getOrNull(it.ordinal) }
@@ -318,6 +340,7 @@ internal class AppController(
         if (page != origin || busy) return
         val remaining = if (item == null) items else items.dropWhile { it != item }
         start(remaining, origin, rehearsal, plan.plan.id)
+        rachelLessonDay = extraOrigin?.day?.takeIf { origin == Page.Extra } ?: plan.plan.day
         if (checkpoint != null && item != null) {
             card = card?.copy(eventId = checkpoint.eventId, answer = checkpoint.answer,
                 missingLetters = checkpoint.missing, hintLevel = checkpoint.hintLevel,
@@ -359,8 +382,6 @@ internal class AppController(
         libraryFailed = false
         now = Instant.now().epochSecond
     }
-
-    val isJourneyDemo: Boolean get() = context.packageName == "com.smrutra.app.demo"
 
     suspend fun openLibrary() {
         if (library != null) return
@@ -410,6 +431,7 @@ internal class AppController(
             card = restoredCard
             sessionSize = data.getInt("size")
             sessionPlanId = data.optString("planId").ifBlank { null }
+            rachelLessonDay = if (data.has("outfitDay")) data.getLong("outfitDay") else null
             sessionId = data.getString("session")
             sessionWithoutClues = data.optBoolean("withoutClues")
             sessionRehearsal = data.optBoolean("sessionRehearsal")
@@ -445,6 +467,7 @@ internal class AppController(
             .put("withoutClues", sessionWithoutClues)
             .put("sessionRehearsal", sessionRehearsal)
             .put("finishedSession", finishedSession)
+            .put("outfitDay", rachelLessonDay ?: localDay(now))
             .put("planId", sessionPlanId.orEmpty())
             .put("extraOriginId", extraOrigin?.id.orEmpty())
             .put("origin", studyOrigin.name).put("correct", results.correct).put("assisted", results.assisted)
@@ -698,6 +721,7 @@ internal class AppController(
         feedback.startSession()
         celebrated.clear()
         studyOrigin = origin
+        rachelLessonDay = localDay(now)
         sessionPlanId = planId
         queue = if (planId == null) items.take(12) else items
         sessionSize = queue.size
