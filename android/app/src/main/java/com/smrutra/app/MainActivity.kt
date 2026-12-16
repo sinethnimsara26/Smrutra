@@ -224,7 +224,11 @@ internal class AppController(
         val plan = meaningPlan ?: return@run
         val day = localDay(Instant.now().epochSecond)
         withContext(Dispatchers.IO) { store.rateMeaning(plan.plan.id, slot.ordinal, rating, day) }
-        feedback.send("rating:${plan.plan.id}:${slot.ordinal}", FeedbackEvent.Correct)
+        feedback.send("rating:${plan.plan.id}:${slot.ordinal}", when (rating) {
+            "Again" -> FeedbackEvent.Next
+            "Hard" -> FeedbackEvent.Assisted
+            else -> FeedbackEvent.Correct
+        })
         meaningPlan = plan.copy(slots = plan.slots.map {
             if (it.ordinal == slot.ordinal) it.copy(completionDay = day, selfRating = rating) else it
         })

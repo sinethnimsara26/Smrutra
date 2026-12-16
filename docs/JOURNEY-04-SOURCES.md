@@ -31,3 +31,14 @@ Inspected the 54.109 s owner recording (720 by 1610, 3659 frames, variable caden
 Sampled the green panel bounds at quarter resolution with decoded presentation timestamps. The first observed panel width was 76 px at 25.805 s, 120 at 25.866, 142 at 25.944 and 146 at 25.986. The second went from 95 at 27.895 to 146 at 28.045. The top stayed at crop row 62–63. At 30.720 the width was 145, at 30.771 it was 80 and at 30.870 it was 1. Timing precision is limited by frame cadence. The action arrives after the title. The idle symbol bobs under uneven bursts of pale light. No source video or reference artwork is shipped.
 
 Smrutra uses a 220 ms cubic expansion about the pointer and a 142 ms collapse. The action reveals from 94 to 185 ms with a reflected band from 165 to 710 ms. Each unfinished activity has a plan-dependent 1810–2342 ms period. A rim light, short angular flashes and a moving glyph share one draw clock per visible active bubble. Completed nodes have a static glass face. Idle motion pauses during scrolling and is omitted under reduced motion.
+
+## Self-rating reaction set
+
+The five looks rotate by plan day plus slot ordinal. A four-question plan shows four of five looks, with the next day rotating the starting look. The reveal and saved reaction stay in the same outfit. Again rests a hand on the heart, Hard lifts a fist, Good winks with a thumb up and Easy laughs with two raised fists. Reduced motion shows the final still. The recognition victory sheet remains separate.
+
+Generate the 30 private 320px WebP portraits before assembling with tools/Export-RatingArt.ps1 -SourceDirectory <private-rating-art> from the repo root. This uses three original imagegen atlases based on the existing adult Rachel portraits. As with the weekday wardrobe, retain the source PNGs locally. The connected wardrobe test now verifies the rating set too. SHA-256 source checksums follow.
+- cobalt.png 8D5FBA845C3DC05019A00F010A401A31FAC658BAA13EEDDF0FFB954F36FEE80B
+- prompts.png 5BD766B8C1D2C5515FD40BF9F12B9E526BEB594F0727E92A5AF1BA4D8731CD93
+- reactions.png 8C2100C6A35FA24FC6D815EC47A400738C4AC8DAC3B7445E66FBE198510B122F
+
+AnswerGlass is an original Android RuntimeShader using rounded distance, a bent light field and directional edge reflections. It renders behind live text. API levels below 33 and the solid audit variant use a high-contrast opaque fallback.

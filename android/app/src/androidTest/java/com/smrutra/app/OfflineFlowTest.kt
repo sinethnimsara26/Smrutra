@@ -61,6 +61,8 @@ class OfflineFlowTest {
         } + listOf("crop", "beach", "v-neck").flatMap { look ->
             listOf("think", "plead", "support", "cheer").map { "cast/lesson-looks/$look-$it.webp" }
         }
+        val portraits = ratingLooks.flatMap { look -> ratingPoses.map { "cast/ratings/$look-$it.webp" } }
+        assertEquals(30, portraits.toSet().size)
         val victory = assets.open("cast/motion/victory.webp").use {
             checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
         }
@@ -93,7 +95,7 @@ class OfflineFlowTest {
             settle.recycle()
         }
         assertEquals(124, paths.toSet().size)
-        val timings = paths.map { path ->
+        val timings = (paths + portraits).map { path ->
             val start = System.nanoTime()
             val image = assets.open(path).use { checkNotNull(android.graphics.BitmapFactory.decodeStream(it)) { path } }
             val elapsed = System.nanoTime() - start
@@ -105,7 +107,7 @@ class OfflineFlowTest {
             }
             elapsed
         }.sorted()
-        android.util.Log.i("WardrobeAudit", "n=${paths.size} decodeNs median=${timings[timings.size / 2]} p95=${timings[(timings.size * 95 - 1) / 100]}")
+        android.util.Log.i("WardrobeAudit", "n=${timings.size} decodeNs median=${timings[timings.size / 2]} p95=${timings[(timings.size * 95 - 1) / 100]}")
     }
 
     @Test fun seedJourneyVisualFixture() = runBlocking {

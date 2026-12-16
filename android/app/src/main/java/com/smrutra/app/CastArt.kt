@@ -370,3 +370,64 @@ private fun DrawScope.drawRestingLids(closed: Float) {
         cubicTo(172f, 80f, 154f, 86f, 150f, 71f)
     })
 }
+
+internal val ratingLooks = listOf("cobalt", "v-neck", "coral", "beach", "crop")
+internal val ratingPoses = listOf("think", "ready", "again", "hard", "good", "easy")
+
+// Hold the outfit across reveal, response and process recreation. Decode off the UI thread.
+@Composable
+internal fun rememberRatingArt(day: Long, ordinal: Int): Map<String, Bitmap> {
+    val assets = LocalContext.current.assets
+    val look = ratingLooks[Math.floorMod(day + ordinal, ratingLooks.size.toLong()).toInt()]
+    return androidx.compose.runtime.key(look) {
+        val frames by produceState<Map<String, Bitmap>>(emptyMap(), assets, look) {
+            value = withContext(Dispatchers.IO) {
+                ratingPoses.mapNotNull { pose ->
+                    CastCache.load(assets, listOf("cast/ratings/$look-$pose.webp"), 1)?.let { pose to it }
+                }.toMap()
+            }
+        }
+        frames
+    }
+}
+
+@Composable
+internal fun RatingGuide(frames: Map<String, Bitmap>, rating: String?, revealed: Boolean,
+                         clock: androidx.compose.runtime.State<Float>, size: Int, reduced: Boolean, fallback: String) {
+    val ms = clock.value
+    val pose = when (rating) {
+        "Again" -> if (ms < 110f) "ready" else "again"
+        "Hard" -> if (ms < 135f) "think" else "hard"
+        "Good" -> if (ms < 95f) "ready" else "good"
+        "Easy" -> if (ms < 108f) "hard" else "easy"
+        else -> if (revealed) "ready" else "think"
+    }
+    val bitmap = frames[pose]
+    if (bitmap == null) {
+        CastPortrait(guides.first(), Expressions.authored(fallback), reduced, size)
+        return
+    }
+    Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.size(size.dp).graphicsLayer {
+        when (rating) {
+            "Again" -> {
+                val nod = ms.arc(50, 615)
+                translationY = 5.dp.toPx() * nod
+                rotationZ = -4f * nod
+            }
+            "Hard" -> {
+                translationY = 4.dp.toPx() * ms.arc(0, 135) - 7.dp.toPx() * ms.arc(135, 370)
+                translationX = 5.dp.toPx() * ms.arc(135, 435)
+            }
+            "Good" -> {
+                rotationZ = 7f * ms.arc(80, 326) - 2f * ms.arc(326, 540)
+                scaleX = 1f + .065f * ms.arc(95, 445)
+                scaleY = scaleX
+            }
+            "Easy" -> {
+                translationY = 6.dp.toPx() * ms.arc(0, 108) - 17.dp.toPx() * ms.arc(108, 380) -
+                    6.dp.toPx() * ms.arc(380, 608)
+                rotationZ = -6f * ms.arc(108, 380) + 3f * ms.arc(380, 608)
+            }
+        }
+    })
+}

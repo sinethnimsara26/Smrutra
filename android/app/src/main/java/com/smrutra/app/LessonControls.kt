@@ -151,23 +151,15 @@ internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wro
 
 @Composable
 internal fun AnswerLens(accent: Color?, clock: State<Float>, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
-    val light = accent ?: Color(0xFF99E6FF)
-    val edge = Brush.linearGradient(listOf(Color.White.copy(.78f), light.copy(.21f),
-        Color.White.copy(.05f), light.copy(.68f)))
+    val shape = RoundedCornerShape(28.dp)
+    val light = accent ?: Color(0xFF7EDBE4)
     Column(Modifier.fillMaxWidth().graphicsLayer {
-        val lift = clock.value.arc(0, 310)
-        scaleX = 1f + .018f * lift
-        scaleY = 1f + .032f * lift
-    }.shadow(9.dp, shape).clip(shape)
-        .panelGlass { clock.value.progress(0, 460) }
-        .drawBehind {
-            drawRect(Brush.verticalGradient(listOf(Color.White.copy(.10f), Color.Black.copy(.15f),
-                Color.Black.copy(.24f), light.copy(.08f))))
-            drawRect(Brush.radialGradient(listOf(light.copy(.22f), Color.Transparent),
-                center = Offset(size.width * .93f, size.height * 1.3f), radius = size.width * .57f))
-            glint(clock.value.progress(45, 535), .23f)
-        }.border(1.25.dp, edge, shape).padding(horizontal = 20.dp, vertical = 18.dp),
+        val lift = clock.value.arc(0, 370)
+        scaleX = 1f + .012f * lift
+        scaleY = 1f + .018f * lift
+    }.shadow(12.dp, shape).clip(shape)
+        .answerGlass(light) { clock.value.progress(0, 575) }
+        .padding(horizontal = 23.dp, vertical = 21.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }
 

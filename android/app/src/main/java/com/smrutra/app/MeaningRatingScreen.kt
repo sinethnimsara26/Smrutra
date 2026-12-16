@@ -13,13 +13,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.util.UUID
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 
 private fun choiceKey(choice: String): String = UUID.nameUUIDFromBytes(choice.toByteArray()).toString()
 
 internal data class RatingStyle(val accent: Color, val cheer: String)
 internal val ratingStyles = linkedMapOf(
-    "Again" to RatingStyle(Color(0xFFFF898D), "Keep going!"),
+    "Again" to RatingStyle(Color(0xFFFF898D), "Let’s revisit it"),
     "Hard" to RatingStyle(Color(0xFFFFBC63), "Great effort!"),
     "Good" to RatingStyle(Color(0xFF65CCFF), "Looking good!"),
     "Easy" to RatingStyle(Color(0xFF89ED72), "You’re flying!")
@@ -54,6 +57,7 @@ internal fun MeaningRatingScreen(app: AppController) {
         app.library?.items?.firstOrNull { it.id == saved.itemId && it.revision == saved.itemRevision }
     }
     val reduced = app.library?.settings?.reducedMotion == true
+    val frames = if (!recognition && slot != null) rememberRatingArt(plan.plan.day, ordinal) else emptyMap()
     val rating = slot?.selfRating?.let(ratingStyles::get)
     val celebrate = slot?.recognized == true || rating != null
     val reward = key(plan.plan.id, ordinal) {
@@ -93,7 +97,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                 val result = slot?.recognized
                 if (label == "Continue" && rating != null) {
                     LessonResponseDock(true, reduced, rating.cheer, null, !app.busy, continueLesson,
-                        rewardClock = reward, ratingAccent = rating.accent)
+                        rewardClock = reward, ratingAccent = rating.accent, selfRating = slot?.selfRating)
                 } else if (label == "Continue" && result != null) {
                     androidx.compose.runtime.key(slot?.ordinal) {
                         LessonResponseDock(result, reduced, if (result) listOf("Nicely done!", "You got it!", "Excellent!")[slot.ordinal % 3] else "Not quite",
@@ -139,14 +143,16 @@ internal fun MeaningRatingScreen(app: AppController) {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     key(slot.ordinal) {
-                        RecognitionGuide(pose, portraitSize, reduced, celebrate, reward)
+                        if (recognition) RecognitionGuide(pose, portraitSize, reduced, celebrate, reward)
+                        else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
                     }
                     PromptBubble(false) { Text(item.form, style = style) }
                 }
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     key(slot.ordinal) {
-                        RecognitionGuide(pose, portraitSize, reduced, celebrate, reward)
+                        if (recognition) RecognitionGuide(pose, portraitSize, reduced, celebrate, reward)
+                        else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
                     }
                     PromptBubble(true) {
                         Text(item.form, style = style, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -180,6 +186,27 @@ internal fun MeaningRatingScreen(app: AppController) {
                 Text(item.meaning, style = MaterialTheme.typography.titleLarge)
                 val examples = org.json.JSONArray(item.examples)
                 if (examples.length() > 0) Text(examples.getString(0))
+                if (rating != null && slot.selfRating != null) {
+                    Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(.19f)))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("YOUR RATING", fontSize = 12.sp, letterSpacing = 1.6.sp,
+                                fontWeight = FontWeight.Bold, color = Color(0xFFD5E5F0))
+                            Text(slot.selfRating, fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.headlineMedium, color = rating.accent)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.Bottom) {
+                            repeat(4) { i ->
+                                val filled = i <= grades.indexOf(slot.selfRating)
+                                val height = if (filled) 12 + 6 * i else 7
+                                Box(Modifier.width(12.dp).height(height.dp)
+                                    .background(if (filled) rating.accent else Color.White.copy(.24f),
+                                        RoundedCornerShape(6.dp)))
+                            }
+                        }
+                    }
+                }
             }
             if (slot.selfRating == null) {
                 Text("How easily did the meaning come to mind?")
@@ -192,9 +219,6 @@ internal fun MeaningRatingScreen(app: AppController) {
                         }
                     }
                 }
-            } else {
-                Text("Your rating · ${slot.selfRating}", color = rating?.accent ?: Color.White,
-                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             }
         }
     }

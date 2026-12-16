@@ -121,7 +121,9 @@ internal fun LessonResponseDock(
     action: String = "Continue",
     rewardClock: androidx.compose.runtime.State<Float>? = null,
     ratingAccent: Color? = null,
+    selfRating: String? = null,
 ) {
+    val quiet = selfRating == "Again" || selfRating == "Hard"
     val tint = if (ratingAccent != null) androidx.compose.ui.graphics.lerp(Color(0xFF101B25), ratingAccent, .14f)
         else if (correct) Color(0xFF1D3929) else Color(0xFF472331)
     val accent = ratingAccent ?: if (correct) Lime else Color(0xFFFFB8BE)
@@ -135,7 +137,7 @@ internal fun LessonResponseDock(
             val rise = (1f - t * 3f).coerceAtLeast(0f)
             val y = rise * rise * size.height
             val crest = (minOf(t * 4f, (1f - t) * 1.6f, 1f)).coerceAtLeast(0f)
-            val h = crest * 32.dp.toPx()
+            val h = crest * (if (quiet) 6.dp else 32.dp).toPx()
             val wave = androidx.compose.ui.graphics.Path().apply {
                 moveTo(-edge - 6.dp.toPx(), y)
                 lineTo(width * .13f - edge, y)
@@ -157,7 +159,7 @@ internal fun LessonResponseDock(
                 drawPath(wave, Color.White.copy(alpha = .24f + .38f * glow),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
             }
-            if (ratingAccent != null) ratingSparks(ms, accent)
+            if (ratingAccent != null && !quiet) ratingSparks(ms, accent)
             if (crest > 0f) drawPath(wave, accent.copy(alpha = .45f * crest),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
         }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -165,7 +167,7 @@ internal fun LessonResponseDock(
             translationY = size.height * (1f - phase.value.progress(0, 148)) -
                 4.dp.toPx() * phase.value.arc(148, 271)
         }, verticalAlignment = Alignment.CenterVertically) {
-            if (correct) {
+            if (correct && !quiet) {
                 androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
                     val pulse = phase.value.arc(68, 229)
                     drawCircle(accent.copy(alpha = .22f * pulse), radius = size.width * (.5f + pulse * .38f))
@@ -181,7 +183,7 @@ internal fun LessonResponseDock(
                 style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.ExtraBold)
         }
         if (detail != null) Text(detail, color = Color(0xFFF4F8F6))
-        LessonAction(action, onContinue, Modifier.fillMaxWidth(), enabled, accent, reward = if (correct) phase else null)
+        LessonAction(action, onContinue, Modifier.fillMaxWidth(), enabled, accent, reward = if (correct && !quiet) phase else null)
     }
 }
 @Composable

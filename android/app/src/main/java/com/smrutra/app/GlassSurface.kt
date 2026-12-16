@@ -103,3 +103,62 @@ private fun Modifier.glassShader(lens: Boolean, panel: Boolean, origin: () -> Of
         }
     }
 }
+
+// Rounded distance field bends an app-owned light field around the perimeter.
+// Text is composed after the lens and stays sharp.
+private const val AnswerGlass = """
+    uniform float2 size;
+    uniform float radius;
+    uniform float phase;
+    uniform float3 accent;
+    half4 main(float2 p) {
+        float2 c = p - size * 0.5;
+        float2 q = abs(c) - size * 0.5 + radius;
+        float d = max(0.0, radius - length(max(q, 0.0)) - min(max(q.x,q.y),0.0));
+        float2 normal = normalize((max(q,0.0)+0.001)*sign(c) + float2(0.0001));
+        float lens = 1.0 - smoothstep(0.0, radius*0.55, d);
+        float2 uv = (p - normal * radius * lens * lens * 0.62) / size;
+        float x = uv.x + 0.13 * (phase - 1.0);
+        float curve = uv.y - 0.58 - 0.43*cos(x*4.8);
+        float caustic = exp(-curve*curve*21.0);
+        float3 base = mix(float3(0.102,0.188,0.232),float3(0.057,0.114,0.15),uv.y);
+        base += float3(0.055,0.073,0.10)*caustic;
+        base += accent*(0.12*smoothstep(0.42,1.15,uv.x + 0.34*uv.y) + 0.08*caustic*lens);
+        float arc = uv.y + 0.56*uv.x - 0.32*uv.x*uv.x;
+        float sheen = 1.0 - smoothstep(0.20,0.32,arc);
+        float blue = length((uv-float2(1.03,0.05))*float2(1.4,1.0));
+        float teal = length((uv-float2(0.02,1.1))*float2(1.0,1.1));
+        base += float3(0.21,0.17,0.49)*exp(-blue*blue*5.0);
+        base += float3(0.01,0.30,0.32)*exp(-teal*teal*5.0);
+        base += float3(0.11,0.14,0.15)*sheen;
+        float facing = dot(normal,float2(-0.54,-0.84));
+        float spec = pow(abs(facing), 5.0);
+        float bevel = 1.0 - smoothstep(0.0,radius*0.07,d);
+        float bounce = 1.0 - smoothstep(0.0,radius*0.17,abs(d-radius*0.18));
+        base += (0.10+0.65*spec)*bevel + (0.04+0.12*spec)*lens*lens;
+        float rim = 1.0 - smoothstep(0.0, radius*0.038, d);
+        base += (0.38+0.50*spec)*rim + accent*bounce*0.15*(1.0-facing);
+        float opacity = 0.82 + 0.18*lens;
+        return half4(min(base,float3(1.0))*opacity,opacity);
+    }
+"""
+
+internal fun Modifier.answerGlass(light: Color, phase: () -> Float): Modifier = composed {
+    if (Build.VERSION.SDK_INT < 33 || androidx.compose.ui.res.booleanResource(R.bool.audit_solid_chrome)) {
+        background(Color(0xFF223946))
+    } else answerShader(light, phase)
+}
+
+@RequiresApi(33)
+private fun Modifier.answerShader(light: Color, phase: () -> Float) = drawWithCache {
+    val shader = RuntimeShader(AnswerGlass).apply {
+        setFloatUniform("size", size.width, size.height)
+        setFloatUniform("radius", minOf(28.dp.toPx(), size.height / 2f))
+        setFloatUniform("accent", light.red, light.green, light.blue)
+    }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
+    onDrawBehind {
+        shader.setFloatUniform("phase", phase())
+        drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+    }
+}
