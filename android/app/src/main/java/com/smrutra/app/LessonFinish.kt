@@ -206,16 +206,15 @@ internal fun QuestionTitle(label: String, id: String, reduced: Boolean) {
 @Composable
 internal fun QuestionRachel(pose: String, size: Int, reduced: Boolean, correct: Boolean,
                             reward: State<Float>, interlude: State<Float>, variant: Int, active: Boolean, art: VictoryArt) {
-    val ms = interlude.value
-    if (active && ms < 1580f && !reduced) {
-        val art = rememberRatingArt(1L, 0)
+    if (active && !reduced && remember(interlude) { derivedStateOf { interlude.value < 1580f } }.value) {
         val grade = listOf("Good", "Easy", "Hard")[variant]
+        val art = rememberRatingArt(1L, 0, grade)
         val motion = remember(interlude) { derivedStateOf {
             minOf(interlude.value, 1580f - interlude.value).coerceIn(0f, 680f)
         } }
         Box(Modifier.size(size.dp)) {
             RatingGuide(art, grade, true, motion, size, reduced, pose)
-            Canvas(Modifier.fillMaxSize()) { ratingSparks(ms, Gold) }
+            Canvas(Modifier.fillMaxSize()) { ratingSparks(interlude.value, Gold) }
         }
         return
     }

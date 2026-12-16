@@ -438,16 +438,25 @@ internal val ratingLooks = listOf("cobalt", "v-neck", "coral", "beach", "crop")
 internal val ratingPoses = listOf("think", "ready", "again", "hard", "good", "easy")
 
 // Hold the outfit across reveal, response and process recreation. Decode off the UI thread.
+// The halfway cameo has a known reaction, unlike an unanswered rating.
+internal fun ratingAssets(grade: String?): Pair<List<String>, List<String>> = when (grade) {
+    "Good" -> listOf("ready", "good") to listOf("good")
+    "Hard" -> listOf("ready", "think", "hard") to listOf("hard")
+    "Easy" -> listOf("ready", "hard", "easy") to listOf("easy")
+    else -> ratingPoses to ratingPoses.filter { it != "ready" }
+}
+
 @Composable
-internal fun rememberRatingArt(day: Long, ordinal: Int): Map<String, Bitmap> {
+internal fun rememberRatingArt(day: Long, ordinal: Int, cameo: String? = null): Map<String, Bitmap> {
     val assets = LocalContext.current.assets
     val look = ratingLooks[Math.floorMod(day + ordinal, ratingLooks.size.toLong()).toInt()]
-    return androidx.compose.runtime.key(look) {
+    return androidx.compose.runtime.key(look, cameo) {
         val frames by produceState<Map<String, Bitmap>>(emptyMap(), assets, look) {
             value = withContext(Dispatchers.IO) {
-                ratingPoses.mapNotNull { pose ->
+                val (poses, transitions) = ratingAssets(cameo)
+                poses.mapNotNull { pose ->
                     CastCache.load(assets, listOf("cast/ratings/$look-$pose.webp"), 1)?.let { pose to it }
-                }.toMap() + ratingPoses.filter { it != "ready" }.mapNotNull { pose ->
+                }.toMap() + transitions.mapNotNull { pose ->
                     CastCache.load(assets, listOf("cast/bridges/$look-$pose.webp"), 1)?.let { "to-$pose" to it }
                 }.toMap()
             }
@@ -459,7 +468,11 @@ internal fun rememberRatingArt(day: Long, ordinal: Int): Map<String, Bitmap> {
 @Composable
 internal fun RatingGuide(frames: Map<String, Bitmap>, rating: String?, revealed: Boolean,
                          clock: androidx.compose.runtime.State<Float>, size: Int, reduced: Boolean, fallback: String) {
-    val ms = clock.value
+    // Pose and strip selection are finished by 240 ms. Only the transform
+    // continues afterwards. The reverse pass uses the same clock and frames.
+    val ms by remember(clock) {
+        androidx.compose.runtime.derivedStateOf { clock.value.coerceAtMost(240f) }
+    }
     val pose = when (rating) {
         "Again" -> if (ms < 110f) "ready" else "again"
         "Hard" -> if (ms < 135f) "think" else "hard"
@@ -480,6 +493,7 @@ internal fun RatingGuide(frames: Map<String, Bitmap>, rating: String?, revealed:
     val display = if (strip != null && step in 0..6 && (rating != null || revealed)) strip else bitmap
     val image = remember(display) { display.asImageBitmap() }
     androidx.compose.foundation.Canvas(Modifier.size(size.dp).graphicsLayer {
+        val ms = clock.value
         when (rating) {
             "Again" -> {
                 val nod = ms.arc(50, 615)

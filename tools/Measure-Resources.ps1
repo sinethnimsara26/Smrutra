@@ -1,14 +1,31 @@
 # Start with the same course, activity state, screen brightness and device settings.
-# Runs on the foreground app. Does not grade, import, uninstall or clear data.
+# Runs on the foreground app. DemoLesson grades only the isolated audit fixture.
 param([ValidateSet('com.smrutra.app','com.smrutra.app.audit')][string]$Package='com.smrutra.app',
     [ValidateRange(5,300)][int]$Seconds=25,
-    [ValidateSet('Idle','Scroll')][string]$Workload='Idle')
+    [ValidateSet('Idle','Scroll','DemoLesson')][string]$Workload='Idle')
 $ErrorActionPreference='Stop'
 function Assert-Foreground {
     $focus = (adb shell dumpsys window | Select-String mCurrentFocus) -join ' '
     if (!$focus.Contains("$Package/")) {throw 'Expected app not in foreground'}
 }
+function Assert-DemoScreen([string[]]$labels) {
+    if ($Package -ne 'com.smrutra.app.audit') {throw 'DemoLesson requires the isolated audit package'}
+    Assert-Foreground
+    if ((adb shell wm size) -notcontains 'Physical size: 720x1610') {throw 'Unexpected screen size'}
+    $file = '/data/local/tmp/smrutra-bench-' + [guid]::NewGuid().ToString('N') + '.xml'
+    try {
+        adb shell uiautomator dump $file | Out-Null
+        [xml]$tree = adb shell cat $file
+        $nodes = $tree.SelectNodes('//node') | Where-Object { $_.package -eq $Package }
+        foreach ($label in $labels) {
+            if ($label -notin $nodes.text -and $label -notin $nodes.'content-desc') {
+                throw "Invalid demo screen, expected $label"
+            }
+        }
+    } finally { adb shell rm -f $file | Out-Null }
+}
 Assert-Foreground
+if ($Workload -eq 'DemoLesson') { Assert-DemoScreen @('Compass','An instrument that indicates direction.') }
 $appPid = (adb shell pidof -s $Package).Trim()
 if ($appPid -notmatch '^\d+$') {throw 'Missing process'}
 $hz = [int](adb shell getconf CLK_TCK)
@@ -38,6 +55,16 @@ adb shell dumpsys gfxinfo $Package reset | Out-Null
 $start=Get-ProcessTicks
 $timer=[Diagnostics.Stopwatch]::StartNew()
 if ($Workload -eq 'Idle') { Start-Sleep -Seconds $Seconds }
+elseif ($Workload -eq 'DemoLesson') {
+    # Wait for each complete cheer, including the settling frames.
+    foreach ($y in 822,1156,1188,1156) {
+        Assert-Foreground
+        adb shell "input tap 360 $y; sleep .5; input tap 360 1495; sleep 3.2"
+        Assert-Foreground
+        adb shell "input tap 360 1495; sleep 1.8"
+    }
+    Start-Sleep -Seconds 4
+}
 else {
     # HONOR 720x1610, Home. Use the same number of gestures for each build.
     foreach ($i in 1..4) {
@@ -51,6 +78,7 @@ $ticks=$end.total-$start.total
 $gfx=adb shell dumpsys gfxinfo $Package
 $memory=adb shell dumpsys meminfo $Package
 Assert-Foreground
+if ($Workload -eq 'DemoLesson') { Assert-DemoScreen @('Correct 4/4','Accuracy 100%') }
 if ((adb shell pidof -s $Package).Trim() -ne $appPid) {throw 'App restarted'}
 [pscustomobject]@{
     sha256=$sha; workload=$Workload; seconds=$elapsed; cpuSeconds=$ticks/$hz
