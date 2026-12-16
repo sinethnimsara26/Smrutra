@@ -1,0 +1,1 @@
+Unfinished activities show staggered motion. In the 25 ms launch samples the body starts expanding in row two, Continue emerges at the end of row two and the light crosses it in rows three and four. Cropped system bars, no audio. Two path crops with animator scale zero were pixel identical and Continue remained accessible.

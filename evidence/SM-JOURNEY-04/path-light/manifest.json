@@ -1,0 +1,40 @@
+{
+  "fontScale": 1.0,
+  "build": "1e4ee676403f4720e6bb768a7a82308bd481bb12fb72ac130ca4e75e4b7d6f2b",
+  "timing": "60 fps export, idle 9 fps, launch 40 fps at 3.02 s, exit 35 fps at 4.82 s",
+  "test": "English idle, two launches, dismissals, scroll",
+  "commit": "929b39016b9b7b9bb4d6eaf16ec4d211be5e1516",
+  "files": [
+    {
+      "utc": "2026-12-16T12:57:07.1533814Z",
+      "id": "path-light.mp4",
+      "bytes": 1633402,
+      "sha256": "665E32107EFCE74DC93EC541B7F60346CEDA7C1B7FAA568B0505ED0F9D81A513"
+    },
+    {
+      "utc": "2026-12-16T12:57:15.4253609Z",
+      "id": "exit.jpg",
+      "bytes": 28554,
+      "sha256": "19288286818C89D6E41143941734291112600D6D047B1B8D8A7B9AE8D94BFC9F"
+    },
+    {
+      "utc": "2026-12-16T12:57:07.7950790Z",
+      "id": "idlenow.jpg",
+      "bytes": 35067,
+      "sha256": "45785D45F234AAF251426A2DC382803EA87A64ABAD6D73ADD6ADDC0071F34307"
+    },
+    {
+      "utc": "2026-12-16T12:57:15.2958284Z",
+      "id": "launch.jpg",
+      "bytes": 63679,
+      "sha256": "EE4119B87C8A5948ABA987B35C2D733C4EE9FDAE5A181BCD3D2464E39F21C55F"
+    },
+    {
+      "utc": "2026-12-16T12:57:26.3273683Z",
+      "id": "openlight.jpg",
+      "bytes": 20684,
+      "sha256": "E70942A48E23996299F507934E8B69EA5DDF63B2B53E4CA052C9F7BF5821A33F"
+    }
+  ],
+  "variant": "arm64 release API 34"
+}
