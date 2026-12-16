@@ -1,0 +1,29 @@
+{
+  "fontScale": 1.0,
+  "viewport": "physical Android API 34, 720x1610, viewport crop 720x1504",
+  "result": "personal and demo portal and course switch passed",
+  "baseCommit": "9c3228ee98ab09591dc69b98e8f6cd43d4c2febf",
+  "artifacts": [
+    {
+      "path": "images/audit-demo-courses.png",
+      "sha256": "d3a6c62c86bf865c2d6f03ab2afb2b60a64538de8e3bc169e58b1eb337949392"
+    },
+    {
+      "path": "images/audit-demo-hindi.png",
+      "sha256": "789c3d5a9c0a80b0a66f71303421adc71f0ac941f304f8f75763de4940b39173"
+    },
+    {
+      "path": "images/audit-demo-home.png",
+      "sha256": "fbd3b785802fa4718810568f1bb63b8a99fe1af503c31996e27a80b9c6021905"
+    },
+    {
+      "path": "images/audit-personal-courses.png",
+      "sha256": "a1806d977d1f89d370f0bd46151f5cda1823bab4a410ab5a56d20e534f8afcd8"
+    },
+    {
+      "path": "images/audit-personal-empty.png",
+      "sha256": "4ddf1dc399b6fadbd14dc71e87e3ddcc660f3f080b5f7b3d90a0f76b6435b39c"
+    }
+  ],
+  "build": "intermediate audit build from uncommitted changes"
+}

@@ -1,0 +1,180 @@
+{
+  "clips": "30 fps silent 9s, lesson starts at 8s, path at 0",
+  "viewport": "720x1610 cropped 74 top 32 bottom",
+  "variant": "signed release 0.6.0-dev 10",
+  "files": [
+    {
+      "id": "beach",
+      "sha256": "402BFCA430F3B75F1AA889539ACD7A2970156E82BB0BD3DA00BD6603D840A897",
+      "source_saved": "2026-12-16T09:24:35.6955567Z",
+      "bytes": 193629,
+      "font": "1.0",
+      "file": "images/beach.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "crop-question",
+      "sha256": "8B6DD995C2075D14AE21F07C36A5F7778A28868BA1260AE59CA99031D33A3856",
+      "source_saved": "2026-12-16T09:25:57.7591548Z",
+      "bytes": 190748,
+      "font": "1.0",
+      "file": "images/crop-question.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "crop",
+      "sha256": "761C722D4D5CAFDB0C885D62DA8C51DB403785F721496DC064B83376A350F3F9",
+      "source_saved": "2026-12-16T09:25:10.0818216Z",
+      "bytes": 108859,
+      "font": "1.0",
+      "file": "images/crop.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "delivered",
+      "sha256": "0B50686A53F3038339A470D8C389D35B6DFB0A76B4F86C7D93F384651EBA0193",
+      "source_saved": "2026-12-16T09:25:28.1399461Z",
+      "bytes": 221997,
+      "font": "1.0",
+      "file": "images/delivered.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "demo-offline",
+      "sha256": "D3A6C62C86BF865C2D6F03AB2AFB2B60A64538DE8E3BC169E58B1EB337949392",
+      "source_saved": "2026-12-16T09:21:41.0459647Z",
+      "bytes": 87209,
+      "font": "1.0",
+      "file": "images/demo-offline.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "hindi-1.0",
+      "sha256": "02CCB0B15A0B4A6EC4DD23DF992527521753E116520B366A38062F8E93667651",
+      "source_saved": "2026-12-16T09:22:26.7949709Z",
+      "bytes": 193069,
+      "font": "1.0",
+      "file": "images/hindi-1.0.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "hindi-1.5",
+      "sha256": "82F2E18B45A516139AEFBE34B3CC622F82D451A5C554D461A208CF21BC87E785",
+      "source_saved": "2026-12-16T09:22:31.3235323Z",
+      "bytes": 119845,
+      "font": "1.5",
+      "file": "images/hindi-1.5.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "hindi-2.0",
+      "sha256": "75D8E1A4CD56FD51E3BEA6710C54E1B515E5478E227B9670A57D5BBE81BE2F67",
+      "source_saved": "2026-12-16T09:22:35.8710920Z",
+      "bytes": 145255,
+      "font": "2.0",
+      "file": "images/hindi-2.0.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "hindi-action",
+      "sha256": "46DB9CBFBD4E49CC50CD5ECF1C6DC88E33B13B6A3EE69EE7911404A4C6FB249E",
+      "source_saved": "2026-12-16T09:22:15.2593731Z",
+      "bytes": 219485,
+      "font": "1.0",
+      "file": "images/hindi-action.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "hindi-home",
+      "sha256": "7083D79B3477E32C7F3B3253FF26E1D6695187B43D54737B4FFFA47E5B366DFE",
+      "source_saved": "2026-12-16T09:22:07.8543907Z",
+      "bytes": 221107,
+      "font": "1.0",
+      "file": "images/hindi-home.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "library",
+      "sha256": "F9F36E9D179BEC0F592FDEAED08BCB2E7126322107669D35A944B0D22A8268CD",
+      "source_saved": "2026-12-16T09:25:24.6523368Z",
+      "bytes": 135723,
+      "font": "1.0",
+      "file": "images/library.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "recognition-before",
+      "sha256": "11D81610CB255CB40DF9FCA89DAF97E789FF9B00E23B876A5810779090A7D800",
+      "source_saved": "2026-12-16T09:17:03.2897492Z",
+      "bytes": 221865,
+      "font": "1.0",
+      "file": "images/recognition-before.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "recognition-correct",
+      "sha256": "995FFD96E6FDE596FBE6F403CD682CA6B457CD6375C44A63866FA921A4EAF560",
+      "source_saved": "2026-12-16T09:17:20.1458582Z",
+      "bytes": 238950,
+      "font": "1.0",
+      "file": "images/recognition-correct.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "recognition-popup-after-ring",
+      "sha256": "29098E4A01B638E0663160F287B8734664AF9019A87B5329E4C9C3ECB9D507FE",
+      "source_saved": "2026-12-16T09:16:44.0861800Z",
+      "bytes": 212743,
+      "font": "1.0",
+      "file": "images/recognition-popup-after-ring.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "recognition-popup",
+      "sha256": "0B50686A53F3038339A470D8C389D35B6DFB0A76B4F86C7D93F384651EBA0193",
+      "source_saved": "2026-12-16T09:16:17.1705359Z",
+      "bytes": 221997,
+      "font": "1.0",
+      "file": "images/recognition-popup.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "recognition-selected",
+      "sha256": "F14BB247B3B9F4FBD1A35751A59439434265E68FE4BC70BD1E88702F68530FD8",
+      "source_saved": "2026-12-16T09:17:13.5988900Z",
+      "bytes": 221538,
+      "font": "1.0",
+      "file": "images/recognition-selected.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "recognition-wrong",
+      "sha256": "B097171DE6527A8EB4774BA876ABF2249CA2FF2ACC0FA07CE6DC50AB6D48DD51",
+      "source_saved": "2026-12-16T09:17:35.4892960Z",
+      "bytes": 229499,
+      "font": "1.0",
+      "file": "images/recognition-wrong.png",
+      "result": "captured for review"
+    },
+    {
+      "id": "lesson",
+      "sha256": "B2497F3FB8A8C0024DFFE465CD5910F7F1F7FC197EB0CE1480A527C76A0D97DD",
+      "source_saved": "2026-12-16T09:17:36.1795134Z",
+      "bytes": 101651,
+      "font": "1.0",
+      "file": "clips/lesson.mp4",
+      "result": "captured for review"
+    },
+    {
+      "id": "path",
+      "sha256": "715BBD12B328C1992CD796E4C2AEAF1099EBA1D9279C381C693FCBE35CAF3937",
+      "source_saved": "2026-12-16T09:14:36.0291920Z",
+      "bytes": 634535,
+      "font": "1.0",
+      "file": "clips/path.mp4",
+      "result": "captured for review"
+    }
+  ],
+  "implementation": "c70f05ef4f5689f347ab849349ecf38ff457e7d6",
+  "apk": "55fe7921e84b50a0e62ad90c82077284a299c1c603585f86425ffadc9d642c32"
+}

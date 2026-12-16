@@ -1,0 +1,4 @@
+# Physical single-app release
+ADB screenrecord and screencap on isolated demo data. Tap the recognition ring, review, choose a meaning and check it. The lesson clip shows the correct transition. The wrong result is a still only. Recognition p95 32 ms, 11/110 janky vs prior 42 ms, 8/62. Library repeated four up/down swipes 360 ms each gave 9 ms p95, 0/686. This warm scroll is not comparable to the earlier Library workload. Path timing in migration review. No isolated shader or decode attribution.
+
+Switch profiles offline from Courses. Select Hindi and resume historical Recall. The three scales show reflow before keyboard activation. Library > apprehensive > Fill the blank > Skip scene shows the crop top. Import the beach fixture in demo and repeat with tide pool for the swim top. See delivered for final home. New artwork awaits user review.

@@ -1,0 +1,25 @@
+{
+  "files": [
+    {
+      "sha256": "59a589cefe15c4a6296dfbdb5619ed82d9787cd417f2020c98d15950853f79f7",
+      "path": "images/final-populated-before-migration.png"
+    },
+    {
+      "sha256": "0b50686a53f3038339a470d8c389d35b6dfb0a76b4f86c7d93f384651eba0193",
+      "path": "images/migrated-home.png"
+    },
+    {
+      "sha256": "7455574b32281b3af645689d1bea7c438736877cacd5c8d18d85c7dc1dcbda13",
+      "path": "images/path-keyframes.jpg"
+    },
+    {
+      "sha256": "da8b82d938d5654d1fb941de0aebc4a87113e2efbab4613b0822dfb383e0cad1",
+      "path": "clips/path-press-and-scroll.mp4"
+    }
+  ],
+  "apkSha256": "d81d973593aa43db1aa6b39e86bc7bb44de78a64a966cdf457f52aa2d4388c27",
+  "fontScale": 1.0,
+  "commit": "a8fa33b9da0595c104717c08684363d05401c130",
+  "result": "Migrated demo opens and path is usable",
+  "viewport": "720x1610 before chrome crop"
+}
