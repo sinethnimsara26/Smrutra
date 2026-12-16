@@ -103,10 +103,11 @@ internal fun SmrutraScreen(
         ) {
         val library = app.library
         Scaffold(
-            modifier = if (app.page in setOf(Page.Today, Page.Courses, Page.Extra, Page.Study,
-                Page.Rating, Page.Auxiliary, Page.Summary)) {
-                Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(JourneyBackgroundStops))
-            } else Modifier.dashboardBackground(),
+            modifier = when (app.page) {
+                Page.Study, Page.Rating, Page.Auxiliary, Page.Summary ->
+                    Modifier.background(Color(0xFF102333))
+                else -> Modifier.appLight()
+            },
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             snackbarHost = { SnackbarHost(app.snackbar) },
@@ -176,8 +177,10 @@ private fun Secondary(text: String) {
 
 @Composable
 private fun Panel(edge: Color = GlassEdge, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), border = androidx.compose.foundation.BorderStroke(1.dp, edge), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.glassHighlight().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+    Card(Modifier.fillMaxWidth(), shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, edge.copy(alpha = .24f)),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent)) {
+        Column(Modifier.fillMaxWidth().appLight(1).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
@@ -334,7 +337,7 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item {
             Spacer(Modifier.heightIn(min = 12.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().glassSurface().padding(start = 16.dp, end = 6.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Heading("Library") }
                 androidx.compose.material3.IconButton(onClick = {
                     if (searching) closeSearch() else { searching = true; focusSearch = true }
@@ -479,8 +482,8 @@ private fun Preferences(app: AppController, library: Library?, importPack: () ->
     val settings = library?.settings ?: return@PaddedPage
     when (section) {
         null -> PreferencesSection.entries.forEach { option ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 70.dp).clickable(enabled = !app.busy,
-                role = Role.Button, onClick = { section = option }).padding(horizontal = 8.dp, vertical = 8.dp),
+            Row(Modifier.fillMaxWidth().glassSurface().heightIn(min = 70.dp).clickable(enabled = !app.busy,
+                role = Role.Button, onClick = { section = option }).padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Icon(painterResource(option.icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
                 Column(Modifier.weight(1f)) {
@@ -490,7 +493,6 @@ private fun Preferences(app: AppController, library: Library?, importPack: () ->
                 }
                 Text("›", style = MaterialTheme.typography.headlineSmall)
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
         }
         PreferencesSection.Study -> Panel {
             Text("Course workload", style = MaterialTheme.typography.titleLarge)

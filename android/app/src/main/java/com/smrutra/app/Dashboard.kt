@@ -60,7 +60,7 @@ private val deckColors = listOf(
 internal fun DeckSurface(index: Int, content: @Composable ColumnScope.() -> Unit) {
     val (top, bottom) = deckColors[index % deckColors.size]
     val shape = RoundedCornerShape(26.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(top, bottom)))
+    Column(Modifier.fillMaxWidth().clip(shape).appLight(1).background(Brush.verticalGradient(listOf(top.copy(.25f), bottom.copy(.38f))))
         .border(1.dp, top.copy(red = (top.red + .18f).coerceAtMost(1f),
             green = (top.green + .18f).coerceAtMost(1f), blue = (top.blue + .18f).coerceAtMost(1f)), shape)
         .padding(horizontal = 17.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp),

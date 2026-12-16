@@ -164,7 +164,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
     }
     BackHandler(picking) { picking = false }
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }.chromeBackdrop().heightIn(min = 64.dp).padding(horizontal = 12.dp),
+        Box(Modifier.fillMaxWidth().onSizeChanged { headerHeight = it.height }.heightIn(min = 64.dp).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center) {
             Text("स्मृत्र", Modifier.align(Alignment.CenterStart), color = JourneyCaption,
                 fontFamily = WordmarkFont, fontWeight = FontWeight.Bold,
@@ -387,7 +387,7 @@ internal fun JourneyDrawer(app: AppController, importPack: () -> Unit, dismiss: 
                 translationX = (1f - slide.value) * size.width
             }, color = JourneyPopupBackground,
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
+                Column(Modifier.appLight().verticalScroll(rememberScrollState()).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.glassSurface().padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("स्मृत्र", Modifier.weight(1f), fontFamily = WordmarkFont,
@@ -418,7 +418,7 @@ internal fun JourneyDrawer(app: AppController, importPack: () -> Unit, dismiss: 
 private fun DrawerRoute(label: String, icon: Int, active: Boolean = false, open: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     Row(Modifier.fillMaxWidth().heightIn(min = 58.dp)
-        .background(if (active) Color(0xFF39565F) else Color.Transparent, shape)
+        .then(if (active) Modifier.glassSurface() else Modifier.clip(shape))
         .clickable(role = Role.Button, onClick = open).padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(15.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(25.dp), tint = JourneyCaption)

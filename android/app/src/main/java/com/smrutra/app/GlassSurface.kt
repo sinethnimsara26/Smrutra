@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -21,89 +22,17 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
 
-private const val ChromeScene = """
-    half4 main(float2 p) {
-        float wave = sin(p.x / 122.0 + p.y / 46.0);
-        float ribbon = smoothstep(0.78, 1.0, wave);
-        float glow = exp(-pow((p.x - 240.0) / 210.0, 2.0));
-        return half4(0.055 + glow * 0.06 + ribbon * 0.06,
-            0.095 + glow * 0.11 + ribbon * 0.105,
-            0.16 + glow * 0.115 + ribbon * 0.15, 1.0);
+internal fun Modifier.appLight(kind: Int = 0, phase: () -> Float = { 1f }): Modifier = composed {
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val viewport = with(androidx.compose.ui.platform.LocalDensity.current) {
+        Offset(config.screenWidthDp.dp.toPx(), config.screenHeightDp.dp.toPx())
     }
-"""
-
-// Bounded sampling of the app-owned chrome scene. Lens height and displacement are
-// separate controls, following the Apache-licensed AndroidLiquidGlass Lens effect.
-private const val ChromeLens = """
-    uniform shader scene;
-    uniform float2 size;
-    uniform float2 origin;
-    uniform float radius;
-    uniform float height;
-    uniform float amount;
-    half4 main(float2 p) {
-        float2 normalized = (p - size * 0.5) / (size * 0.5);
-        float2 q = abs(p - size * 0.5) - (size * 0.5 - radius);
-        float signedDistance = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-        float rim = 1.0 - smoothstep(0.0, height, -signedDistance);
-        float2 samplePoint = origin + p - normalized * rim * amount;
-        half4 blurred = (scene.eval(samplePoint) * 2.0
-          + scene.eval(samplePoint + float2(2.0, 0.0))
-          + scene.eval(samplePoint - float2(2.0, 0.0))
-          + scene.eval(samplePoint + float2(0.0, 2.0))
-          + scene.eval(samplePoint - float2(0.0, 2.0))) / 6.0;
-        half glint = half(rim * (0.08 + 0.13 * (1.0 - p.y / size.y)));
-        return half4(blurred.rgb * 0.88 + half3(0.05, 0.085, 0.10) + glint, 1.0);
-    }
-"""
-
-internal fun Modifier.chromeBackdrop(): Modifier = sceneGlass(lens = false)
-internal fun Modifier.glassSurface(): Modifier = sceneGlass(lens = true)
-
-internal fun Modifier.panelGlass(arrival: () -> Float): Modifier =
-    sceneGlass(lens = true, panel = true, arrival = arrival)
-
-private fun Modifier.sceneGlass(lens: Boolean, panel: Boolean = false, arrival: () -> Float = { 1f }): Modifier = composed {
-    if (Build.VERSION.SDK_INT < 33 || androidx.compose.ui.res.booleanResource(R.bool.audit_solid_chrome)) {
-        background(if (lens) Color(0xFF324B64) else Color(0xFF172B40),
-            if (panel) RoundedCornerShape(22.dp) else if (lens) RoundedCornerShape(50) else RoundedCornerShape(0.dp))
-    } else {
-        var origin by remember { mutableStateOf(Offset.Zero) }
-        onGloballyPositioned { coordinates -> origin = coordinates.positionInWindow() }
-            .glassShader(lens, panel) { origin + Offset(0f, (1f - arrival()) * 36f) }
-    }
+    finishLight(kind, viewport, phase)
 }
 
-@RequiresApi(33)
-private fun Modifier.glassShader(lens: Boolean, panel: Boolean, origin: () -> Offset): Modifier = drawWithCache {
-    val radius = if (panel) 22.dp.toPx() else size.height / 2
-    val scene = RuntimeShader(ChromeScene)
-    val shader = if (lens) RuntimeShader(ChromeLens).apply {
-        setInputShader("scene", scene)
-        setFloatUniform("size", size.width, size.height)
-        setFloatUniform("radius", radius)
-        setFloatUniform("height", 9.dp.toPx())
-        setFloatUniform("amount", 13.dp.toPx())
-    } else scene
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
-    onDrawBehind {
-        val start = origin()
-        drawIntoCanvas { canvas ->
-            val native = canvas.nativeCanvas
-            if (lens) {
-                shader.setFloatUniform("origin", start.x, start.y)
-                native.drawRoundRect(0f, 0f, size.width, size.height,
-                    radius, radius, paint)
-            } else {
-                native.save()
-                native.translate(-start.x, -start.y)
-                native.drawRect(start.x, start.y, start.x + size.width, start.y + size.height, paint)
-                native.restore()
-            }
-        }
-    }
-}
+internal fun Modifier.glassSurface(): Modifier = clip(RoundedCornerShape(28.dp)).appLight(1)
 
+internal fun Modifier.panelGlass(arrival: () -> Float): Modifier = appLight(1, arrival)
 // Rounded distance field bends an app-owned light field around the perimeter.
 // Text is composed after the lens and stays sharp.
 private const val AnswerGlass = """
@@ -164,6 +93,30 @@ private fun Modifier.answerShader(light: Color, phase: () -> Float) = drawWithCa
 }
 
 // Every lens samples the same window-space light field, including during a press.
+// Only low-frequency light is sampled. All edges, glyphs and portraits stay at device resolution.
+// A single 72 KiB texture replaces three exponentials and a sine per shaded pixel.
+private val illumination by lazy {
+    val pixels = IntArray(96 * 192)
+    for (col in 0 until 96) {
+        val x = (col + .5) / 96
+        val ridge = .68 + .092 * kotlin.math.sin(x * 3.6 + .42)
+        val intensity = .18 + .72 * kotlin.math.abs(2 * x - 1)
+        for (row in 0 until 192) {
+            val y = (row + .5) / 192
+            val dy = (y - .29) * 1.83
+            val halo = kotlin.math.exp(-5.4 * ((x - .5) * (x - .5) + dy * dy))
+            val arc = intensity * kotlin.math.exp(-135 * (y - ridge) * (y - ridge))
+            val offset = y - .95 + x * .09
+            val mist = kotlin.math.exp(-90 * offset * offset)
+            pixels[row * 96 + col] = android.graphics.Color.rgb(
+                (.037 + .13 * halo + (.05 + .25 * x) * arc + .04 * mist).toFloat(),
+                (.074 + .22 * halo + (.46 - .32 * x) * arc + .19 * mist).toFloat(),
+                (.119 + .27 * halo + (.48 + .18 * x) * arc + .30 * mist).toFloat())
+        }
+    }
+    android.graphics.Bitmap.createBitmap(pixels, 96, 192, android.graphics.Bitmap.Config.ARGB_8888)
+}
+
 private const val FinishLight = """
     uniform float2 origin;
     uniform float2 bounds;
@@ -172,20 +125,11 @@ private const val FinishLight = """
     uniform float phase;
     uniform float kind;
     uniform float pressure;
+    uniform shader illumination;
     float3 field(float2 q) {
         float2 uv = q/viewport;
-        float y = uv.y + 0.036 * (1.0-phase);
-        float x = uv.x;
-        float2 halo = (uv-float2(0.50,0.29))*float2(1.0,1.83);
-        float3 ink = float3(0.037,0.074,0.119);
-        ink += float3(0.13,0.22,0.27)*exp(-dot(halo,halo)*5.4);
-        float arc = y - 0.68 - 0.092*sin(x*3.6+0.42);
-        float fall = exp(-arc*arc*135.0);
-        ink += mix(float3(0.05,0.46,0.48),float3(0.30,0.14,0.66),x) *
-            fall * (0.18+0.72*abs(2.0*x-1.0));
-        float mist = y - 0.95 + x*.09;
-        ink += float3(0.04,0.19,0.30)*exp(-mist*mist*90.0);
-        return ink;
+        uv.y += 0.036 * (1.0-phase);
+        return float3(illumination.eval(uv * float2(96.0,192.0)).rgb);
     }
     half4 main(float2 p) {
         if (kind < 0.5) return half4(field(origin+p),1.0);
@@ -198,10 +142,11 @@ private const val FinishLight = """
         float3 rgb = field(src)*0.62 + float3(0.048,0.074,0.10);
         float2 uv = p/bounds;
         float shine = dot(n, normalize(float2(-0.75+0.92*phase,-0.8)));
-        float spec = pow(abs(shine), 6.0);
+        float square = shine*shine;
+        float spec = square*square*square;
         float edge = 1.0-smoothstep(0.0, radius*.048,d);
         float x = uv.x - mix(-0.38,1.38,phase) + uv.y*.16;
-        float glimmer = exp(-x*x*68.0);
+        float glimmer = phase < .999 ? exp(-x*x*68.0) : 0.0;
         if(kind > 1.5) {
             rgb = mix(float3(.24,.73,1.0),float3(.36,.93,.89),uv.x);
             rgb += (field(src)-.18)*.29 + pressure*.09;
@@ -218,6 +163,8 @@ internal fun Modifier.finishLight(kind: Int, viewport: Offset, phase: () -> Floa
                                   pressure: () -> Float = { 0f }): Modifier = composed {
     if (Build.VERSION.SDK_INT < 33 || androidx.compose.ui.res.booleanResource(R.bool.audit_solid_chrome)) {
         background(when (kind) { 0 -> Color(0xFF102333); 1 -> Color(0xFF23394E); else -> Color(0xFF65D8FA) })
+    } else if (kind == 0) {
+        finishShader(kind, viewport, { Offset.Zero }, phase, pressure)
     } else {
         var origin by remember { mutableStateOf(Offset.Zero) }
         onGloballyPositioned { origin = it.positionInWindow() }
@@ -229,6 +176,10 @@ internal fun Modifier.finishLight(kind: Int, viewport: Offset, phase: () -> Floa
 private fun Modifier.finishShader(kind: Int, viewport: Offset, origin: () -> Offset,
                                   phase: () -> Float, pressure: () -> Float) = drawWithCache {
     val shader = RuntimeShader(FinishLight).apply {
+        val clamp = android.graphics.Shader.TileMode.CLAMP
+        setInputShader("illumination", android.graphics.BitmapShader(illumination, clamp, clamp).apply {
+            setFilterMode(android.graphics.BitmapShader.FILTER_MODE_LINEAR)
+        })
         setFloatUniform("bounds", size.width, size.height)
         setFloatUniform("viewport", viewport.x, viewport.y)
         setFloatUniform("radius", minOf(28.dp.toPx(), size.height*.5f))
