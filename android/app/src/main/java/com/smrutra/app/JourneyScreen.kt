@@ -177,10 +177,25 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                     }
                 }
             }
+            val picker = remember { MutableInteractionSource() }
+            val held by picker.collectIsPressedAsState()
+            val depth = animateFloatAsState(if (held && !reduced) .94f else 1f,
+                tween(if (reduced) 0 else 100), label = "Course press")
             FilledTonalButton(onClick = { app.navigate(Page.Courses) },
-                modifier = Modifier.widthIn(min = 108.dp, max = 160.dp).heightIn(min = 48.dp).glassSurface(),
+                interactionSource = picker, contentPadding = PaddingValues(horizontal = 12.dp),
+                modifier = Modifier.widthIn(min = 108.dp, max = 174.dp).heightIn(min = 48.dp)
+                    .graphicsLayer { scaleX = depth.value; scaleY = depth.value }.glassSurface(),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = Color.Transparent, contentColor = JourneyGlyphForeground)) {
+                if (LocalDensity.current.fontScale <= 1.3f) {
+                    Box(Modifier.size(25.dp).background(
+                        if (app.course.id == "hi") Color(0xFF266675) else Color(0xFF674FA2),
+                        androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                        Text(if (app.course.id == "hi") "अ" else "A", color = Color.White,
+                            fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
+                    }
+                    Spacer(Modifier.width(7.dp))
+                }
                 Text(app.course.label, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
                 Text("⌄", modifier = Modifier.clearAndSetSemantics {})
@@ -340,8 +355,8 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
             .padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.size(94.dp).drawBehind {
-                val stroke = 6.dp.toPx()
+            Box(Modifier.size(98.dp).drawBehind {
+                val stroke = 8.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
                 val topLeft = Offset(inset, inset)
@@ -395,6 +410,8 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                             Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp)
                                 .graphicsLayer { alpha = popupArrival.value; scaleX = .88f + .12f * popupArrival.value;
                                     scaleY = scaleX
+                                    translationY = (1f - popupArrival.value) * 12.dp.toPx() *
+                                        (if (position.pointer?.pointsUp == false) 1f else -1f)
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
                                         (position.pointer?.x?.toFloat()?.div(size.width) ?: .5f).coerceIn(0f, 1f),
                                         if (position.pointer?.pointsUp != false) 0f else 1f)
