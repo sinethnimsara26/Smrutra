@@ -257,6 +257,14 @@ internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct
     val bitmap = sheet
     val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
 
+    val bridges by produceState<Map<Int, androidx.compose.ui.graphics.ImageBitmap>>(emptyMap(), assets, animate) {
+        if (animate) withContext(Dispatchers.IO) {
+            for (index in (0..4) + (6..13)) {
+                val frame = CastCache.load(assets, listOf("cast/bridges/v$index.webp"), if (size > 185) 1 else 2)
+                if (frame != null) value = value + (index to frame.asImageBitmap())
+            }
+        }
+    }
     if (bitmap == null || !correct || !animate) {
         CastPortrait(guides.first(), Expressions.authored(pose), reduced, size)
         return
@@ -279,10 +287,11 @@ internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct
         androidx.compose.runtime.snapshotFlow { clock.value }.first { it >= REWARD_END_MS }
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
-                for (at in settleMarks) {
-                    if (at <= tail) continue
-                    delay((at - tail).toLong())
-                    tail = at
+                if (tail < SETTLED_MS) {
+                    delay(1170)
+                    androidx.compose.animation.core.animate(1850f, SETTLED_MS.toFloat(),
+                        animationSpec = androidx.compose.animation.core.tween(SETTLED_MS - 1850,
+                            easing = androidx.compose.animation.core.LinearEasing)) { value, _ -> tail = value.toInt() }
                 }
                 delay(1260)
                 var pause = 3100L
@@ -307,7 +316,15 @@ internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct
         val ms = maxOf(clock.value, if (tail > REWARD_END_MS) tail.toFloat() else 0f)
         val cel = victoryCel(ms)
         val target = androidx.compose.ui.unit.IntSize(this.size.width.toInt(), this.size.height.toInt())
-        if (cel >= FIRST_RETURN && idle != null) {
+        val bridge = bridges[cel]
+        val step = victoryStep(cel, ms)
+        val lift = 12f * ms.arc(SECOND_NOTE_MS, 415) + 3.5f * ms.arc(415, 650)
+        if (bridge != null && step in 0..6) {
+            val edge = bridge.height
+            drawImage(bridge, androidx.compose.ui.unit.IntOffset(step * edge, 0),
+                androidx.compose.ui.unit.IntSize(edge, edge),
+                androidx.compose.ui.unit.IntOffset(0, -lift.dp.roundToPx()), target)
+        } else if (cel >= FIRST_RETURN && idle != null) {
             val frame = cel - FIRST_RETURN
             drawImage(idle, androidx.compose.ui.unit.IntOffset(frame % 3 * 288, frame / 3 * 288),
                 androidx.compose.ui.unit.IntSize(288, 288), dstSize = target)
@@ -316,7 +333,6 @@ internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct
             }
         } else {
             val frame = if (cel >= FIRST_RETURN) 0 else cel
-            val lift = 12f * ms.arc(SECOND_NOTE_MS, 415) + 3.5f * ms.arc(415, 650)
             drawImage(image, androidx.compose.ui.unit.IntOffset(frame % 3 * 288, frame / 3 * 288),
                 androidx.compose.ui.unit.IntSize(288, 288), androidx.compose.ui.unit.IntOffset(0, -lift.dp.roundToPx()), target)
         }
@@ -328,6 +344,15 @@ internal const val IDLE_CEL = FIRST_RETURN + 8
 internal const val SETTLED_MS = 2690
 // Accelerate the lowering arm, then ease into the hand-on-heart pose.
 private val settleMarks = intArrayOf(2070, 2170, 2250, 2310, 2360, 2410, 2470, 2560, SETTLED_MS)
+
+private val jumpMarks = intArrayOf(0, 65, SECOND_NOTE_MS, 204, 390, 2070)
+internal fun victoryStep(cel: Int, ms: Float): Int {
+    if (cel == IDLE_CEL) return -1
+    val marks = if (cel < FIRST_RETURN) jumpMarks else settleMarks
+    val index = if (cel < FIRST_RETURN) cel else cel - FIRST_RETURN
+    val start = if (cel == 4) 1850 else marks[index]
+    return (ms.progress(start, marks[index + 1]) * 8).toInt() - 1
+}
 
 internal fun victoryCel(ms: Float): Int = when {
     ms < 65 -> 0
@@ -385,6 +410,8 @@ internal fun rememberRatingArt(day: Long, ordinal: Int): Map<String, Bitmap> {
             value = withContext(Dispatchers.IO) {
                 ratingPoses.mapNotNull { pose ->
                     CastCache.load(assets, listOf("cast/ratings/$look-$pose.webp"), 1)?.let { pose to it }
+                }.toMap() + ratingPoses.filter { it != "ready" }.mapNotNull { pose ->
+                    CastCache.load(assets, listOf("cast/bridges/$look-$pose.webp"), 1)?.let { "to-$pose" to it }
                 }.toMap()
             }
         }
@@ -403,12 +430,19 @@ internal fun RatingGuide(frames: Map<String, Bitmap>, rating: String?, revealed:
         "Easy" -> if (ms < 108f) "hard" else "easy"
         else -> if (revealed) "ready" else "think"
     }
-    val bitmap = frames[pose]
+    val revealClock = lessonClock(revealed, reduced || !revealed || rating != null, 240)
+    val edge = rating?.lowercase(java.util.Locale.ROOT) ?: "think"
+    val transition = if (rating == null) revealClock.value else ms
+    val strip = frames["to-$edge"]
+    val step = (transition.progress(0, 240) * 8).toInt() - 1
+    val bitmap = frames[if (rating != null && ms < 30) "ready" else pose]
     if (bitmap == null) {
         CastPortrait(guides.first(), Expressions.authored(fallback), reduced, size)
         return
     }
-    Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.size(size.dp).graphicsLayer {
+    val display = if (strip != null && step in 0..6 && (rating != null || revealed)) strip else bitmap
+    val image = remember(display) { display.asImageBitmap() }
+    androidx.compose.foundation.Canvas(Modifier.size(size.dp).graphicsLayer {
         when (rating) {
             "Again" -> {
                 val nod = ms.arc(50, 615)
@@ -430,7 +464,12 @@ internal fun RatingGuide(frames: Map<String, Bitmap>, rating: String?, revealed:
                 rotationZ = -6f * ms.arc(108, 380) + 3f * ms.arc(380, 608)
             }
         }
-    })
+    }) {
+        val x = if (display === strip) step * image.height else 0
+        drawImage(image, androidx.compose.ui.unit.IntOffset(x, 0),
+            androidx.compose.ui.unit.IntSize(image.height, image.height),
+            dstSize = androidx.compose.ui.unit.IntSize(this.size.width.toInt(), this.size.height.toInt()))
+    }
 }
 
 @Composable

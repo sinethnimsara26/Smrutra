@@ -1,7 +1,7 @@
 param([Parameter(Mandatory)][string]$RifeDirectory,
       [Parameter(Mandatory)][string]$Scratch,
       [string]$Assets = "android/app/build/localCastAssets/cast",
-      [int[]]$Days = (1..7))
+      [int[]]$Days = (1..7), [switch]$Lesson)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
@@ -35,15 +35,15 @@ public static class IdleBake {
             }
         }
     }
-    public static void Pack(string folder, string raw, int start) {
-        byte[] row=new byte[180*304*4*7];
+    public static void Pack(string folder, string raw, int start, int w, int h, int padX, int padY) {
+        byte[] row=new byte[w*h*4*7];
         for(int i=0;i<7;i++){
             using(var b=new Bitmap(Path.Combine(folder,(start+i).ToString("D8")+".png"))){
-                var bits=b.LockBits(new Rectangle(6,8,180,304),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
-                for(int y=0;y<304;y++){
-                    int dst=(y*180*7+i*180)*4;
-                    Marshal.Copy(IntPtr.Add(bits.Scan0,y*bits.Stride),row,dst,180*4);
-                    for(int x=dst;x<dst+720;x+=4){
+                var bits=b.LockBits(new Rectangle(padX,padY,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
+                for(int y=0;y<h;y++){
+                    int dst=(y*w*7+i*w)*4;
+                    Marshal.Copy(IntPtr.Add(bits.Scan0,y*bits.Stride),row,dst,w*4);
+                    for(int x=dst;x<dst+w*4;x+=4){
                         int green=row[x+1]-Math.Max(row[x],row[x+2]);
                         if(green<22)continue;
                         int a=Math.Max(0,(244-green)*255/222);
@@ -64,6 +64,43 @@ public static class IdleBake {
 $order = 0,1,2,3,2,4,5,0,6,7,8,9,10,11,0,12,13,14,0,15,16,17,0,17,12,16,0,5,4,15,14,0,11,9,8,7,6,0,18,19,20,21,22,23,24,25,26,27,28,29,24,25,29
 $root=(New-Item -Force -ItemType Directory $Scratch).FullName
 $rife=(Resolve-Path $RifeDirectory).Path
+if ($Lesson) {
+    $src=(New-Item -ItemType Directory -Force "$root/lessonIn").FullName
+    $out=(New-Item -ItemType Directory -Force "$root/lessonOut").FullName
+    $dest=(New-Item -ItemType Directory -Force "$Assets/bridges").FullName
+    $walk=@()
+    foreach($i in (0,1,2,3,4,6,7,8,9,10,11,12,13,14)){
+        $name=if($i -lt 6){"victory"}else{"settle"}
+        $idx=$i%6
+        if($i -ge 6){$idx=$i-6}
+        $walk+=@{file="$Assets/motion/$name.webp";crop="crop=288:288:$(288*($idx%3)):$(288*[Math]::Floor($idx/3)),";id="v$i"}
+    }
+    foreach($look in "crop","beach","v-neck","coral","cobalt"){
+        foreach($pose in "think","ready","again","ready","hard","ready","good","ready","easy"){
+            $walk+=@{file="$Assets/ratings/$look-$pose.webp";crop="";id="$look-$pose"}
+        }
+    }
+    for($i=0;$i -lt $walk.Count;$i++){
+        $item=$walk[$i]
+        $fx="[1:v]$($item.crop)scale=256:256:flags=lanczos,format=rgba[fg];[0:v][fg]overlay=format=rgb,format=rgb24"
+        & ffmpeg -v error -y -f lavfi -i color=c=0x00ff00:s=256x256 -i $item.file -filter_complex $fx -frames:v 1 "$src/$($i.ToString('D4')).png"
+        if($LASTEXITCODE){throw $item.file}
+    }
+    & "$rife/rife-ncnn-vulkan.exe" -i $src -o $out -m "$rife/rife-v4.6" -n ($walk.Count*8) -f '%08d.png' -j 2:2:2
+    if($LASTEXITCODE){throw "RIFE failed"}
+    for($i=0;$i -lt $walk.Count-1;$i++){
+        $a=$walk[$i].id
+        $b=$walk[$i+1].id
+        if($i -lt 13){$key=$a}
+        elseif($a -like '*-ready'){$key=$b}
+        elseif($a -like '*-think'){$key=$a}
+        else{continue}
+        [IdleBake]::Pack($out,"$root/lesson.raw",2+8*$i,256,256,0,0)
+        & ffmpeg -v error -y -f rawvideo -pixel_format bgra -video_size 1792x256 -i "$root/lesson.raw" -frames:v 1 -c:v libwebp -q:v 94 "$dest/$key.webp"
+        if($LASTEXITCODE){throw $key}
+    }
+    return
+}
 foreach($day in $Days) {
     $src=(New-Item -ItemType Directory -Force "$root/input$day").FullName
     $out=(New-Item -ItemType Directory -Force "$root/output$day").FullName
@@ -79,7 +116,7 @@ foreach($day in $Days) {
         $b=$order[$i+1]
         if($done["$b-$a"] -or $done["$a-$b"]){continue}
         $done["$a-$b"]=$true
-        [IdleBake]::Pack($out,"$root/strip.raw",2+8*$i)
+        [IdleBake]::Pack($out,"$root/strip.raw",2+8*$i,180,304,6,8)
         & ffmpeg -v error -y -f rawvideo -pixel_format bgra -video_size 1260x304 -i "$root/strip.raw" -frames:v 1 -c:v libwebp -q:v 89 "$dest/$a-$b.webp"
         if($LASTEXITCODE){throw "Failed $day/$a-$b"}
     }

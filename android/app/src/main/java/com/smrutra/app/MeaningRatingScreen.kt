@@ -57,18 +57,36 @@ internal fun MeaningRatingScreen(app: AppController) {
         app.library?.items?.firstOrNull { it.id == saved.itemId && it.revision == saved.itemRevision }
     }
     val reduced = app.library?.settings?.reducedMotion == true
-    val frames = if (!recognition && slot != null) rememberRatingArt(plan.plan.day, ordinal) else emptyMap()
-    val rating = slot?.selfRating?.let(ratingStyles::get)
-    val celebrate = slot?.recognized == true || rating != null
+    if (slot == null) {
+        val replay = plan.plan.activity.startsWith("Replay")
+        val stats = if (recognition) recognitionStats(plan.slots.map { it.recognized == true })
+            else grades.map { grade -> ResultStat(grade, plan.slots.count { it.selfRating == grade }) }
+        val message = when {
+            !recognition -> "${plan.resolved} meanings rated"
+            plan.slots.all { it.recognized == true } -> "Perfect! You got all ${plan.resolved} right."
+            else -> "${plan.resolved} meanings practiced"
+        }
+        LessonFinish(plan.plan.id, if (replay) "Review complete!" else "Lesson complete!",
+            message, stats, reduced, !app.busy, "Continue", close)
+        return
+    }
+    val questionId = "${plan.plan.id}:$ordinal"
+    val halfway = plan.resolved > 0 && plan.resolved == plan.plan.plannedTotal / 2
+    val cameo = recognition && halfway && !slot.resolved && selection == null
+    val entry = lessonClock(questionId, reduced || !cameo, 1580)
+    val variant = rememberSaveable(questionId) { kotlin.random.Random.nextInt(3) }
+    val frames = if (!recognition) rememberRatingArt(plan.plan.day, ordinal) else emptyMap()
+    val rating = slot.selfRating?.let(ratingStyles::get)
+    val celebrate = slot.recognized == true || rating != null
     val reward = key(plan.plan.id, ordinal) {
-        val unanswered = remember { slot?.resolved == false }
+        val unanswered = remember { !slot.resolved }
         responsePhase(unanswered && celebrate && !reduced)
     }
     val pose = when {
-        slot?.recognized == true -> "correct"
-        slot?.recognized == false -> "try_again"
+        slot.recognized == true -> "correct"
+        slot.recognized == false -> "try_again"
         recognition && selection != null -> "hint"
-        else -> when (slot?.selfRating) {
+        else -> when (slot.selfRating) {
         "Again" -> "gesture.hand_heart"
         "Hard" -> "gesture.high_five"
         "Good" -> "gesture.thumbs_up"
@@ -94,12 +112,12 @@ internal fun MeaningRatingScreen(app: AppController) {
         onClose = close,
         footer = footerLabel?.let { label ->
             {
-                val result = slot?.recognized
+                val result = slot.recognized
                 if (label == "Continue" && rating != null) {
                     LessonResponseDock(true, reduced, rating.cheer, null, !app.busy, continueLesson,
-                        rewardClock = reward, ratingAccent = rating.accent, selfRating = slot?.selfRating)
+                        rewardClock = reward, ratingAccent = rating.accent, selfRating = slot.selfRating)
                 } else if (label == "Continue" && result != null) {
-                    androidx.compose.runtime.key(slot?.ordinal) {
+                    androidx.compose.runtime.key(slot.ordinal) {
                         LessonResponseDock(result, reduced, if (result) listOf("Nicely done!", "You got it!", "Excellent!")[slot.ordinal % 3] else "Not quite",
                             if (result) null else item?.meaning, !app.busy, continueLesson, rewardClock = reward)
                     }
@@ -108,7 +126,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                     LessonAction(label, onClick = {
                         when (label) {
                             "Continue" -> continueLesson()
-                            "Check answer" -> if (slot != null && selectedChoice != null)
+                            "Check answer" -> if (selectedChoice != null)
                                 app.recognizeMeaning(slot, selectedChoice)
                             "Show answer" -> revealed = true
                         }
@@ -117,33 +135,23 @@ internal fun MeaningRatingScreen(app: AppController) {
                 }
             }
         }) {
-        if (slot == null) {
-            Text(if (plan.plan.activity.startsWith("Replay")) "Review complete" else "Activity complete", style = MaterialTheme.typography.headlineLarge)
-            if (plan.resolved == plan.plan.plannedTotal) {
-                RachelCelebration(app, "meaning-complete:${plan.plan.id}", FeedbackEvent.Complete, reduced)
-            }
-            if (recognition) Text("${plan.slots.count { it.recognized == true }} correct of ${plan.resolved}")
-            else grades.forEach { grade -> Text("$grade · ${plan.slots.count { it.selfRating == grade }}") }
-            return@LessonShell
-        }
         if (item == null) {
             Text("This question has changed since the activity was planned.")
             return@LessonShell
         }
-        Text(if (recognition) "Choose the meaning" else "Recall the meaning",
-            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        QuestionTitle(if (recognition) "Choose the meaning" else "Recall the meaning", questionId, reduced)
         val density = androidx.compose.ui.platform.LocalDensity.current
         val portraitSize = if (density.fontScale > 1.25f) 92 else 158
-        val style = MaterialTheme.typography.headlineMedium
+        val style = MaterialTheme.typography.headlineMedium.copy(fontFamily = MascotDisplayFont, fontWeight = FontWeight.Bold)
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val available = with(density) { (maxWidth - portraitSize.dp - 36.dp).roundToPx() }
+            val available = with(density) { (maxWidth - portraitSize.dp - 42.dp).roundToPx() }
             val naturalWidth = measurer.measure(item.form, style, softWrap = false).size.width
             if (naturalWidth <= available) {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     key(slot.ordinal) {
-                        if (recognition) RecognitionGuide(pose, portraitSize, reduced, celebrate, reward)
+                        if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo)
                         else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
                     }
                     PromptBubble(false) { Text(item.form, style = style) }
@@ -151,7 +159,7 @@ internal fun MeaningRatingScreen(app: AppController) {
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     key(slot.ordinal) {
-                        if (recognition) RecognitionGuide(pose, portraitSize, reduced, celebrate, reward)
+                        if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo)
                         else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
                     }
                     PromptBubble(true) {
@@ -163,7 +171,11 @@ internal fun MeaningRatingScreen(app: AppController) {
         if (recognition) {
             if (choices != null) {
                 if (density.fontScale <= 1.15f && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 750) {
-                    Spacer(Modifier.height(74.dp))
+                    Box(Modifier.fillMaxWidth().height(74.dp), contentAlignment = Alignment.Center) {
+                        if (cameo) Text(listOf("Halfway there!", "Keep it up!", "You’ve got this!")[variant],
+                            modifier = Modifier.arrive(entry, 90), color = Color(0xFFFFCF48),
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                    }
                 }
                 val result = slot.recognized
                 choices.forEach { choice ->

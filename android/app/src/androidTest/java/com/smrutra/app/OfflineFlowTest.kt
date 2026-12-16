@@ -100,6 +100,26 @@ class OfflineFlowTest {
                 } finally { motion.recycle() }
             }
         }
+        val lessonStrips = ((0..4) + (6..13)).map { "v$it" } +
+            ratingLooks.flatMap { look -> ratingPoses.filter { it != "ready" }.map { "$look-$it" } }
+        assertEquals(38, lessonStrips.size)
+        lessonStrips.forEach { key ->
+            val strip = assets.open("cast/bridges/$key.webp").use {
+                checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
+            }
+            try {
+                assertEquals(1792, strip.width)
+                assertEquals(256, strip.height)
+                assertTrue(strip.hasAlpha())
+                val pixels = IntArray(256 * 256)
+                val hashes = (0..6).map { frame ->
+                    strip.getPixels(pixels, 0, 256, frame * 256, 0, 256, 256)
+                    assertTrue(key, pixels.count { android.graphics.Color.alpha(it) > 128 } in 8000..62000)
+                    pixels.contentHashCode()
+                }
+                assertEquals(key, 7, hashes.distinct().size)
+            } finally { strip.recycle() }
+        }
         val victory = assets.open("cast/motion/victory.webp").use {
             checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
         }

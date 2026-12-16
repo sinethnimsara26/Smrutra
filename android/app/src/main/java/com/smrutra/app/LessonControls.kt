@@ -70,26 +70,32 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.glint(p: Float, st
 @Composable
 internal fun LessonAction(label: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean,
                           accent: Color = Lime, ready: Boolean = enabled, reward: State<Float>? = null) {
-    val shape = RoundedCornerShape(15.dp)
+    val shape = RoundedCornerShape(28.dp)
+    val available = androidx.compose.animation.core.animateFloatAsState(if (ready) 1f else 0f,
+        animationSpec = tween(if (LocalLessonReduced.current) 0 else 185), label = "Answer ready")
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
-    val face = if (ready) accent else Color(0xFF354750)
-    Box(modifier.background(lerp(face, Color.Black, .24f), shape)
+    val face = lerp(Color(0xFF354750), accent, available.value)
+    val press by androidx.compose.animation.core.animateFloatAsState(if (down) 1f else 0f,
+        tween(if (LocalLessonReduced.current) 0 else if (down) 65 else 180), label = "Lesson press")
+    Box(modifier.graphicsLayer { scaleX = 1f - .035f * press; scaleY = scaleX }.clip(shape)
         .clickable(touch, null, enabled, role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }
-        .padding(bottom = 4.dp)) {
-        Text(label.uppercase(), Modifier.fillMaxWidth().offset(y = if (down) 4.dp else 0.dp)
-            .clip(shape).background(face).drawBehind {
+        .questionGlass { press }) {
+        Text(label, Modifier.fillMaxWidth().drawBehind {
+                drawRoundRect(face.copy(alpha = .87f * available.value), cornerRadius = CornerRadius(size.height / 2))
+                drawRect(Brush.verticalGradient(listOf(Color.White.copy(.23f), Color.Transparent,
+                    Color.Black.copy(.06f), Color.White.copy(.19f))))
                 if (reward != null) {
                     drawRect(Brush.verticalGradient(listOf(Color.White.copy(.36f), Color.Transparent,
                         Color.Black.copy(.035f), Color.White.copy(.11f))))
-                    drawRoundRect(Color.White.copy(.52f), cornerRadius = CornerRadius(15.dp.toPx()),
+                    drawRoundRect(Color.White.copy(.52f), cornerRadius = CornerRadius(28.dp.toPx()),
                         style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
                     glint(reward.value.progress(SECOND_NOTE_MS, 505), .88f)
                 }
             }.padding(12.dp).clearAndSetSemantics {},
             textAlign = TextAlign.Center, color = if (ready) Color(0xFF13252A) else Color(0xFFCEDADF),
-            fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Black)
+            fontFamily = MascotDisplayFont, fontSize = 19.sp, lineHeight = 28.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Black)
     }
 }
 
@@ -110,9 +116,14 @@ internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wro
     }
     val rim = if (right || chosen) ink else Color(0xFF475D67)
     val ms by clock
-    val shape = RoundedCornerShape(14.dp)
-    Box(modifier.zIndex(if (celebrate) 1f else 0f).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .background(Color(0xFF40515C), shape).padding(bottom = 3.dp)
+    val tap = lessonClock(chosen, !chosen || !enabled || LocalLessonReduced.current, 260)
+    val shape = RoundedCornerShape(28.dp)
+    Box(modifier.zIndex(if (celebrate) 1f else 0f).graphicsLayer {
+        val bounce = -.045f * tap.value.arc(0, 86) + .024f * tap.value.arc(86, 260)
+        scaleX = 1f + bounce
+        scaleY = scaleX
+    }.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .padding(bottom = 3.dp)
         .drawWithContent {
             drawContent()
             if (celebrate && ms < 550f) {
@@ -137,14 +148,17 @@ internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wro
                 scaleX = 1f + .024f * lift
                 scaleY = 1f + .075f * lift - .055f * ms.arc(304, 372)
             }
-        }.clip(shape).background(fill).border(2.dp, rim, shape).drawWithContent {
+        }.clip(shape).questionGlass { tap.value.arc(0, 260) }
+            .background(fill.copy(alpha = if (chosen || wrong || right) .62f else .13f))
+            .then(if (chosen || wrong || right) Modifier.border(2.dp, rim, shape) else Modifier)
+            .drawWithContent {
             if (celebrate) {
                 drawRect(Brush.verticalGradient(listOf(Color(0x554BDDB8), Color.Transparent, Color(0x263EB598))))
                 drawRect(Color.White, size = Size(size.width, 3.dp.toPx()), alpha = .26f)
                 glint(ms.progress(0, 343), 1f)
             }
             drawContent()
-        }.padding(12.dp), color = ink, fontSize = 18.sp, lineHeight = 26.sp,
+        }.padding(horizontal = 20.dp, vertical = 15.dp), color = ink, fontFamily = MascotDisplayFont, fontSize = 18.sp, lineHeight = 26.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }

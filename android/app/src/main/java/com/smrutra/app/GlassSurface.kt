@@ -162,3 +162,84 @@ private fun Modifier.answerShader(light: Color, phase: () -> Float) = drawWithCa
         drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
     }
 }
+
+// Every lens samples the same window-space light field, including during a press.
+private const val FinishLight = """
+    uniform float2 origin;
+    uniform float2 bounds;
+    uniform float2 viewport;
+    uniform float radius;
+    uniform float phase;
+    uniform float kind;
+    uniform float pressure;
+    float3 field(float2 q) {
+        float2 uv = q/viewport;
+        float y = uv.y + 0.036 * (1.0-phase);
+        float x = uv.x;
+        float2 halo = (uv-float2(0.50,0.29))*float2(1.0,1.83);
+        float3 ink = float3(0.037,0.074,0.119);
+        ink += float3(0.13,0.22,0.27)*exp(-dot(halo,halo)*5.4);
+        float arc = y - 0.68 - 0.092*sin(x*3.6+0.42);
+        float fall = exp(-arc*arc*135.0);
+        ink += mix(float3(0.05,0.46,0.48),float3(0.30,0.14,0.66),x) *
+            fall * (0.18+0.72*abs(2.0*x-1.0));
+        float mist = y - 0.95 + x*.09;
+        ink += float3(0.04,0.19,0.30)*exp(-mist*mist*90.0);
+        return ink;
+    }
+    half4 main(float2 p) {
+        if (kind < 0.5) return half4(field(origin+p),1.0);
+        float2 c = p - bounds*0.5;
+        float2 q = abs(c) - bounds*0.5 + radius;
+        float d = max(0.0, radius - length(max(q,0.0)) - min(max(q.x,q.y),0.0));
+        float2 n = normalize((max(q,0.0)+0.001)*sign(c)+float2(0.0001));
+        float rim = 1.0-smoothstep(0.0, radius*0.48, d);
+        float2 src = origin+p-n*radius*(0.89+pressure*0.23)*rim*rim;
+        float3 rgb = field(src)*0.62 + float3(0.048,0.074,0.10);
+        float2 uv = p/bounds;
+        float shine = dot(n, normalize(float2(-0.75+0.92*phase,-0.8)));
+        float spec = pow(abs(shine), 6.0);
+        float edge = 1.0-smoothstep(0.0, radius*.048,d);
+        float x = uv.x - mix(-0.38,1.38,phase) + uv.y*.16;
+        float glimmer = exp(-x*x*68.0);
+        if(kind > 1.5) {
+            rgb = mix(float3(.24,.73,1.0),float3(.36,.93,.89),uv.x);
+            rgb += (field(src)-.18)*.29 + pressure*.09;
+            rgb += .08*(1.0-smoothstep(.0,.48,uv.y));
+        }
+        rgb += .055*(1.0-uv.y) + (.05+.16*spec)*rim*rim;
+        rgb += edge*(.16+.58*spec+.3*glimmer) + glimmer*(.04+.14*rim);
+        rgb += float3(.10,.15,.22)*rim*(1.0-rim)*max(0.0,-shine);
+        return half4(rgb,1.0);
+    }
+"""
+
+internal fun Modifier.finishLight(kind: Int, viewport: Offset, phase: () -> Float,
+                                  pressure: () -> Float = { 0f }): Modifier = composed {
+    if (Build.VERSION.SDK_INT < 33 || androidx.compose.ui.res.booleanResource(R.bool.audit_solid_chrome)) {
+        background(when (kind) { 0 -> Color(0xFF102333); 1 -> Color(0xFF23394E); else -> Color(0xFF65D8FA) })
+    } else {
+        var origin by remember { mutableStateOf(Offset.Zero) }
+        onGloballyPositioned { origin = it.positionInWindow() }
+            .finishShader(kind, viewport, { origin }, phase, pressure)
+    }
+}
+
+@RequiresApi(33)
+private fun Modifier.finishShader(kind: Int, viewport: Offset, origin: () -> Offset,
+                                  phase: () -> Float, pressure: () -> Float) = drawWithCache {
+    val shader = RuntimeShader(FinishLight).apply {
+        setFloatUniform("bounds", size.width, size.height)
+        setFloatUniform("viewport", viewport.x, viewport.y)
+        setFloatUniform("radius", minOf(28.dp.toPx(), size.height*.5f))
+        setFloatUniform("kind", kind.toFloat())
+    }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
+    onDrawBehind {
+        val start = origin()
+        shader.setFloatUniform("origin", start.x, start.y)
+        shader.setFloatUniform("phase", phase())
+        shader.setFloatUniform("pressure", pressure())
+        drawIntoCanvas { it.nativeCanvas.drawRect(0f,0f,size.width,size.height,paint) }
+    }
+}

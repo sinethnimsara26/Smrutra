@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -34,6 +35,20 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+
+internal val LocalQuestionLight = androidx.compose.runtime.compositionLocalOf<(() -> Float)?> { null }
+
+@Composable
+internal fun Modifier.questionGlass(background: Boolean = false, pressure: () -> Float = { 0f }): Modifier {
+    val phase = LocalQuestionLight.current ?: return this
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val viewport = with(LocalDensity.current) {
+        Offset(config.screenWidthDp.dp.toPx(), config.screenHeightDp.dp.toPx())
+    }
+    return finishLight(if (background) 0 else 1, viewport, phase, pressure)
+}
+
+internal val LocalLessonReduced = androidx.compose.runtime.compositionLocalOf { false }
 
 @Composable
 internal fun LessonShell(
@@ -48,7 +63,11 @@ internal fun LessonShell(
 ) {
     val target = (completed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
     val animated by animateFloatAsState(target, tween(if (reducedMotion) 0 else 280), label = "Lesson progress")
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val pulse = lessonClock(completed, reducedMotion || completed == 0, 510)
+    val light = lessonClock(completed, reducedMotion, 650)
+    androidx.compose.runtime.CompositionLocalProvider(LocalLessonReduced provides reducedMotion,
+        LocalQuestionLight provides { light.value.progress(0, 650) }) {
+    BoxWithConstraints(Modifier.fillMaxSize().questionGlass(background = true)) {
         val footerLimit = (maxHeight * .53f).coerceAtLeast(90.dp)
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.padding(horizontal = 18.dp).fillMaxWidth().heightIn(min = 58.dp), verticalAlignment = Alignment.CenterVertically,
@@ -56,7 +75,7 @@ internal fun LessonShell(
                 IconButton(onClick = onClose, enabled = closeEnabled, modifier = Modifier.size(48.dp)) {
                     Icon(painterResource(R.drawable.ic_close), closeLabel, Modifier.size(31.dp))
                 }
-                val progressColor = MaterialTheme.colorScheme.primary
+                val progressColor = if (completed > 0 && completed == total) Color(0xFFFFCF48) else Lime
                 val trackColor = MaterialTheme.colorScheme.surfaceVariant
                 androidx.compose.foundation.Canvas(Modifier.weight(1f).height(18.dp)
                     .semantics {
@@ -68,6 +87,14 @@ internal fun LessonShell(
                     if (animated > 0f) drawRoundRect(progressColor,
                         size = androidx.compose.ui.geometry.Size(size.width * animated, size.height),
                         cornerRadius = radius)
+                    if (animated > 0f) {
+                        val w = size.width * animated
+                        drawRoundRect(Color.White.copy(.36f), Offset(3.dp.toPx(), 3.dp.toPx()),
+                            androidx.compose.ui.geometry.Size((w - 6.dp.toPx()).coerceAtLeast(0f), 4.dp.toPx()), radius)
+                        val glow = pulse.value.arc(80, 500)
+                        drawCircle(progressColor.copy(.25f * glow), 15.dp.toPx() * glow,
+                            Offset((w - radius.x).coerceAtLeast(0f), center.y))
+                    }
                 }
             }
             if (footer == null) {
@@ -86,6 +113,8 @@ internal fun LessonShell(
             }
         }
     }
+}
+
 }
 
 @Composable
@@ -179,7 +208,7 @@ internal fun LessonResponseDock(
                 }
                 Spacer(Modifier.width(8.dp))
             }
-            Text(headline, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            Text(headline, Modifier.arrive(phase, 50, 6f).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.ExtraBold)
         }
         if (detail != null) Text(detail, color = Color(0xFFF4F8F6))
@@ -205,6 +234,6 @@ internal fun PromptBubble(above: Boolean, content: @Composable () -> Unit) {
                 close()
             }
             drawPath(tail, fill)
-        }.background(fill, RoundedCornerShape(16.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
+        }.clip(RoundedCornerShape(28.dp)).questionGlass().padding(horizontal = 13.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center) { content() }
 }

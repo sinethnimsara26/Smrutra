@@ -95,6 +95,10 @@ internal fun GameButton(
     locked: Boolean = false,
     celebrate: Boolean = false,
 ) {
+    if (LocalQuestionLight.current != null && !locked && !selected && !celebrate) {
+        LessonAction(label, onClick, modifier, enabled, face)
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val tint = if (enabled) face else Color(0xFF40545A)

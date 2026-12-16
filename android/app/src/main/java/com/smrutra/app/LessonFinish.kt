@@ -1,0 +1,222 @@
+package com.smrutra.app
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.*
+
+private val Gold = Color(0xFFFFCF48)
+private val Sky = Color(0xFF54CDFF)
+internal data class ResultStat(val label: String, val number: Int, val suffix: String = "")
+
+internal fun recognitionStats(answers: List<Boolean>): List<ResultStat> {
+    val hits = answers.count { it }
+    var run = 0
+    var best = 0
+    answers.forEach { run = if (it) run + 1 else 0; best = max(best, run) }
+    return listOf(ResultStat("Correct", hits, "/${answers.size}"),
+        ResultStat("Accuracy", (100.0 * hits / answers.size.coerceAtLeast(1)).roundToInt(), "%"),
+        ResultStat("Best run", best))
+}
+
+@Composable
+internal fun lessonClock(id: Any, reduced: Boolean, duration: Int): State<Float> {
+    val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
+    var done by rememberSaveable(id) { mutableStateOf(false) }
+    val clock = remember(id, animate) { Animatable(if (animate && !done) 0f else duration.toFloat()) }
+    LaunchedEffect(clock) {
+        done = true
+        if (clock.value == 0f) clock.animateTo(duration.toFloat(), tween(duration, easing = LinearEasing))
+    }
+    return clock.asState()
+}
+
+internal fun Modifier.arrive(clock: State<Float>, start: Int, distance: Float = 16f) = graphicsLayer {
+    val t = clock.value.progress(start, start + 245)
+    alpha = (t * 3f).coerceAtMost(1f)
+    translationY = distance.dp.toPx() * (1f - t).pow(3)
+    scaleX = 1f - .18f * (1f - t).pow(3) + .055f * clock.value.arc(start + 90, start + 245)
+    scaleY = scaleX
+}
+
+@Composable
+private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int) {
+    val jump = remember(timer) { derivedStateOf { timer.value.coerceAtMost(REWARD_END_MS.toFloat()) } }
+    Box(Modifier.size(side.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val ms = timer.value
+            val r = size.minDimension / 2
+            drawCircle(Brush.radialGradient(listOf(Gold.copy(.22f), Color.Transparent),
+                center, r), r)
+            repeat(22) { i ->
+                val f = ms.progress(80 + i % 4 * 45, 1100 + i % 5 * 100)
+                val angle = i * 2.39996f
+                val radius = r * (.32f + .78f * (1 - (1-f).pow(3)))
+                val point = center + Offset(cos(angle)*radius, sin(angle)*radius + f*f*r*.6f)
+                val color = listOf(Gold, Sky, Lime, Color.White)[i%4]
+                rotate(f*240 + i*14f, point) {
+                    drawRect(color.copy((1-f)*f.coerceAtMost(.15f)/.15f), point,
+                        androidx.compose.ui.geometry.Size(5.dp.toPx(), 10.dp.toPx()))
+                }
+            }
+            repeat(6) { i ->
+                val angle = i * 1.0472f - .38f
+                val point = center + Offset(cos(angle)*r*.93f, sin(angle)*r*.89f)
+                val a = (if (i%2 == 0) 9.dp else 6.dp).toPx() * (1 + ms.arc(140+i*90,500+i*90))
+                val path = Path()
+                repeat(8) { n ->
+                    val d = if (n%2 == 0) a else a*.32f
+                    val x = point.x + cos(n*.785398f)*d
+                    val y = point.y + sin(n*.785398f)*d
+                    if (n == 0) path.moveTo(x,y) else path.lineTo(x,y)
+                }
+                path.close()
+                drawPath(path, if (i%2 == 0) Gold else Color.White)
+            }
+        }
+        Box(Modifier.arrive(timer, 0, 42f).size((side*.94f).dp).graphicsLayer {
+            compositingStrategy = CompositingStrategy.Offscreen
+        }.drawWithContent {
+            drawContent()
+            drawRect(Brush.verticalGradient(0f to Color.Black, .86f to Color.Black, 1f to Color.Transparent),
+                blendMode = BlendMode.DstIn)
+        }, contentAlignment = Alignment.BottomCenter) {
+            RecognitionGuide("celebrate", (side*.93f).toInt(), reduced, true, jump)
+        }
+    }
+}
+
+@Composable
+private fun StatCard(stat: ResultStat, index: Int, timer: State<Float>, modifier: Modifier, stacked: Boolean) {
+    val accent = ratingStyles[stat.label]?.accent ?: listOf(Gold, Lime, Sky)[index % 3]
+    val start = 620 + index * 180
+    val number by remember(stat, timer) { derivedStateOf {
+        (stat.number * timer.value.progress(start, start + 330)).roundToInt()
+    } }
+    val cell = modifier.arrive(timer, start, 26f)
+        .clearAndSetSemantics { contentDescription = "${stat.label} ${stat.number}${stat.suffix}" }
+        .padding(horizontal = 2.dp)
+    if (stacked) {
+        Row(cell.padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(stat.label, Modifier.weight(1f), color = Color(0xFFE4EFF7),
+                fontFamily = MascotDisplayFont, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text("$number${stat.suffix}", color = accent, fontFamily = MascotDisplayFont,
+                fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+        }
+        return
+    }
+    Column(cell.padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("$number${stat.suffix}", color = accent, fontFamily = MascotDisplayFont,
+            fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, fontSize = 29.sp,
+            lineHeight = 32.sp, textAlign = TextAlign.Center)
+        Text(stat.label, color = Color(0xFFE4EFF7), fontFamily = MascotDisplayFont,
+            fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 17.sp,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+internal fun LessonFinish(id: String, title: String, message: String, stats: List<ResultStat>,
+                          reduced: Boolean, enabled: Boolean, action: String, leave: () -> Unit) {
+    val timer = lessonClock(id, reduced, 1780)
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val viewport = with(LocalDensity.current) {
+        Offset(config.screenWidthDp.dp.toPx(), config.screenHeightDp.dp.toPx())
+    }
+    val light = { timer.value.progress(410, 1650) }
+    BoxWithConstraints(Modifier.fillMaxSize().finishLight(0, viewport, light)) {
+        val wideText = LocalDensity.current.fontScale > 1.2f || maxWidth < 340.dp
+        val side = minOf(maxWidth * .68f, maxHeight * .33f, 310.dp).value.toInt()
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Spacer(Modifier.weight(1f))
+                TrophyArt(timer, reduced, side)
+                Text(title, Modifier.arrive(timer, 185).semantics { heading() },
+                    color = Gold, fontFamily = MascotDisplayFont, fontSize = 31.sp, lineHeight = 38.sp,
+                    letterSpacing = (-.45).sp, fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center)
+                Text(message, Modifier.arrive(timer, 380).padding(vertical = 12.dp),
+                    color = Color(0xFFE1EBF3), style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center)
+                Spacer(Modifier.height(21.dp))
+                val columns = if (wideText) 1 else if (stats.size == 4) 2 else 3
+                Column(Modifier.fillMaxWidth().arrive(timer, 490).clip(RoundedCornerShape(28.dp))
+                    .finishLight(1, viewport, light).padding(horizontal = 5.dp, vertical = 5.dp)) {
+                    stats.chunked(columns).forEachIndexed { row, entries ->
+                        if (row > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Color.White.copy(.18f))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            entries.forEachIndexed { i, stat ->
+                                if (i > 0) Spacer(Modifier.width(1.dp).height(48.dp)
+                                    .background(Brush.verticalGradient(listOf(Color.Transparent,
+                                        Color.White.copy(.5f), Color.Transparent))))
+                                StatCard(stat, row * columns + i, timer, Modifier.weight(1f), wideText)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+            }
+            }
+            val shape = RoundedCornerShape(28.dp)
+            val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val held by touch.collectIsPressedAsState()
+            val press by animateFloatAsState(if (held) .96f else 1f,
+                tween(if (reduced) 0 else 95), label = "Finish press")
+            Box(Modifier.padding(top = 14.dp).fillMaxWidth().graphicsLayer { scaleX = press; scaleY = press }.clip(shape)
+                .finishLight(2, viewport, light) { (1f - press) * 25f }
+                .clickable(touch, null, enabled = enabled, role = Role.Button, onClick = leave)
+                .heightIn(min = 54.dp).padding(12.dp), contentAlignment = Alignment.Center) {
+                Text(action, fontFamily = MascotDisplayFont, fontWeight = FontWeight.ExtraBold,
+                    fontSize = 21.sp, color = Color(0xFF072442), textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun QuestionTitle(label: String, id: String, reduced: Boolean) {
+    val entry = lessonClock(id, reduced, 360)
+    Text(label, Modifier.arrive(entry, 0, 13f).semantics { heading() },
+        style = MaterialTheme.typography.headlineMedium, fontFamily = MascotDisplayFont, fontWeight = FontWeight.ExtraBold)
+}
+
+@Composable
+internal fun QuestionRachel(pose: String, size: Int, reduced: Boolean, correct: Boolean,
+                            reward: State<Float>, interlude: State<Float>, variant: Int, active: Boolean) {
+    val ms = interlude.value
+    if (active && ms < 1580f && !reduced) {
+        val art = rememberRatingArt(1L, 0)
+        val grade = listOf("Good", "Easy", "Hard")[variant]
+        val motion = remember(interlude) { derivedStateOf {
+            minOf(interlude.value, 1580f - interlude.value).coerceIn(0f, 680f)
+        } }
+        Box(Modifier.size(size.dp)) {
+            RatingGuide(art, grade, true, motion, size, reduced, pose)
+            Canvas(Modifier.fillMaxSize()) { ratingSparks(ms, Gold) }
+        }
+        return
+    }
+    RecognitionGuide(pose, size, reduced, correct, reward)
+}

@@ -618,7 +618,7 @@ private fun Study(app: AppController) {
             })
             else -> null
         }) {
-        Heading(if (card.rehearsal) "Practice the word" else if (mask != null) "Fill the letters" else "Recall the word")
+        QuestionTitle(if (card.rehearsal) "Practice the word" else if (mask != null) "Fill the letters" else "Recall the word", card.eventId, reduced)
         val density = LocalDensity.current
         val roomForPortrait = density.fontScale <= 1.25f &&
             WindowInsets.ime.getBottom(density) == 0
@@ -715,12 +715,19 @@ private fun Study(app: AppController) {
 }
 
 @Composable
-private fun Summary(app: AppController) = PaddedPage {
-    Heading(if (app.finishedSession) "Session complete" else "Session summary")
+private fun Summary(app: AppController) {
     if (app.finishedSession) {
-        RachelCelebration(app, "session:${app.sessionId}", FeedbackEvent.Complete,
-            app.library?.settings?.reducedMotion == true)
+        val result = app.results
+        LessonFinish("session:${app.sessionId}", "Session complete!",
+            if (app.sessionRehearsal) "${result.total} practice attempts" else "${result.total} reviews",
+            listOf(ResultStat("Unaided", result.correct), ResultStat("Assisted", result.assisted),
+                ResultStat("Missed or Again", result.missed)),
+            app.library?.settings?.reducedMotion == true, !app.busy,
+            if (app.summaryReturnsToExtra) "Back to extra work" else "Back to Home", app::leaveSummary)
+        return
     }
+    PaddedPage {
+    Heading("Session summary")
     Panel {
         val total = app.results.total
         val noun = when {
@@ -735,4 +742,5 @@ private fun Summary(app: AppController) = PaddedPage {
         Secondary("${app.results.missed} missed or rated Again")
     }
     Action(if (app.summaryReturnsToExtra) "Back to extra work" else "Back to Home") { app.leaveSummary() }
+    }
 }

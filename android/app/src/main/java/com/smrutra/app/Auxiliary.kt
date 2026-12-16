@@ -71,7 +71,7 @@ internal fun AuxiliaryScreen(app: AppController) {
                 }
             }
         }) {
-        Text(if (recall) "Practice recall" else if (cloze) "Fill the blank" else "Compare words", style = MaterialTheme.typography.headlineMedium)
+        QuestionTitle(if (recall) "Practice recall" else if (cloze) "Fill the blank" else "Compare words", session.item.id, reduced)
         Text("Extra practice · Your review schedule and XP stay the same.")
         if (turn != null && session.correct == null) {
             val speaker = guides.first { it.id == if (turn.getString("character_id") == "lead_male") "context" else "recall" }
