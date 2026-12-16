@@ -1,4 +1,4 @@
-param([string]$ApkDirectory,[string]$OutputDirectory)
+param([string]$ApkDirectory,[string]$OutputDirectory,[string[]]$Modes=@('glass','solid','solid','glass'))
 $ErrorActionPreference='Stop'
 $package='com.smrutra.app.audit'
 $out=(New-Item -Force -Type Directory $OutputDirectory).FullName
@@ -25,7 +25,7 @@ function Measure-Screen([string]$id,[string]$gesture) {
     Capture-Audit "$id-end"
 }
 $index=0
-foreach($mode in 'glass','solid','solid','glass'){
+foreach($mode in $Modes){
     $index++
     $apk=Join-Path $ApkDirectory "$mode.apk"
     $tool=Get-ChildItem "$env:ANDROID_HOME/build-tools/*/aapt.exe" | Sort-Object FullName -Descending | Select-Object -First 1

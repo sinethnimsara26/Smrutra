@@ -55,7 +55,7 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// Read scroll position during placement, so scrolling never recomposes the cards.
+// Translate the entire interactive node in its layer without relaying out the card.
 // The middle of the viewport clears the mascot. Both ends return to the left.
 private fun Modifier.aroundRachel(
     list: androidx.compose.foundation.lazy.LazyListState,
@@ -68,15 +68,17 @@ private fun Modifier.aroundRachel(
     val outer = minOf(travel - 6.dp.roundToPx(), portrait.dp.roundToPx() + 18.dp.roundToPx())
         .coerceAtLeast(0)
     layout(width, child.height) {
-        val viewport = list.layoutInfo
-        val item = viewport.visibleItemsInfo.firstOrNull { it.index == index }
-        val height = (viewport.viewportEndOffset - viewport.viewportStartOffset).coerceAtLeast(1)
-        val center = (item?.offset ?: 0) - viewport.viewportStartOffset + child.height / 2f
-        val distance = kotlin.math.abs(2f * center / height - 1f).coerceIn(0f, 1f)
-        val bend = distance * distance
-        val inset = if (fontScale > 1.15f) .30f else .17f
-        val inner = (width * inset).coerceAtMost(outer.toFloat())
-        child.placeRelative((outer - (outer - inner) * bend).toInt(), 0)
+        child.placeWithLayer(0, 0) {
+            val viewport = list.layoutInfo
+            val item = viewport.visibleItemsInfo.firstOrNull { it.index == index }
+            val height = (viewport.viewportEndOffset - viewport.viewportStartOffset).coerceAtLeast(1)
+            val center = (item?.offset ?: 0) - viewport.viewportStartOffset + child.height / 2f
+            val distance = kotlin.math.abs(2f * center / height - 1f).coerceIn(0f, 1f)
+            val bend = distance * distance
+            val inset = if (fontScale > 1.15f) .30f else .17f
+            val inner = (width * inset).coerceAtMost(outer.toFloat())
+            translationX = outer - (outer - inner) * bend
+        }
     }
 }
 internal val JourneyGlyphBackground = Color(0xFF172830)
