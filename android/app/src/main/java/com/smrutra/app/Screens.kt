@@ -88,6 +88,7 @@ internal fun SmrutraScreen(
     export: () -> Unit,
 ) {
     MaterialTheme(colorScheme = IdentityColors, typography = IdentityTypography) {
+        LivingGlass(app.library?.settings?.reducedMotion == true) {
         val lessonLook = when (app.page) {
             Page.Rating -> if (app.meaningPlan?.plan?.mode == JourneyActivity.Recognition.name) "v-neck" else null
             Page.Auxiliary -> {
@@ -153,6 +154,7 @@ internal fun SmrutraScreen(
                 confirmButton = { TextButton(onClick = { app.restore(preview) }, enabled = !app.busy) { Text("Replace and restore") } },
                 dismissButton = { TextButton(onClick = { app.pendingRestore = null }, enabled = !app.busy) { Text("Keep current data") } },
             )
+        }
         }
         }
     }
@@ -287,6 +289,7 @@ private fun LibraryWordRow(row: LibraryRow, openDetails: (String) -> Unit) {
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun LibraryScreen(app: AppController, library: Library?, importPack: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -362,9 +365,11 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
                 if (searching) searchInput()
             } else androidx.compose.animation.AnimatedVisibility(searching) { searchInput() }
         }
-        if (decks.isNotEmpty()) item {
-            Box {
-                OutlinedButton(onClick = { deckMenu = true }) { Text(deckNames[deck] ?: "All decks") }
+        item {
+            androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (decks.isNotEmpty()) Box {
+                OutlinedButton(onClick = { deckMenu = true }, modifier = Modifier.glassSurface(), border = null) { Text(deckNames[deck] ?: "All decks") }
                 DropdownMenu(expanded = deckMenu, onDismissRequest = { deckMenu = false }) {
                     DropdownMenuItem(text = { Text("All decks") }, onClick = { deck = null; deckMenu = false })
                     decks.forEach { option ->
@@ -374,15 +379,14 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
                         onClick = { deckMenu = false; renaming = true })
                 }
             }
-        }
-        item {
             Box {
-                OutlinedButton(onClick = { stateMenu = true }) { Text("Status · $state") }
+                OutlinedButton(onClick = { stateMenu = true }, modifier = Modifier.glassSurface(), border = null) { Text("Status · $state") }
                 DropdownMenu(expanded = stateMenu, onDismissRequest = { stateMenu = false }) {
                     listOf("All", "New", "Due", "To retry", "Scheduled").forEach { option ->
                         DropdownMenuItem(text = { Text(option) }, onClick = { state = option; stateMenu = false })
                     }
                 }
+            }
             }
         }
         if (items.isEmpty()) item {
@@ -482,11 +486,11 @@ private fun Preferences(app: AppController, library: Library?, importPack: () ->
     val settings = library?.settings ?: return@PaddedPage
     when (section) {
         null -> PreferencesSection.entries.forEach { option ->
-            Row(Modifier.fillMaxWidth().glassSurface().heightIn(min = 70.dp).clickable(enabled = !app.busy,
+            Row(Modifier.fillMaxWidth().glassSurface().heightIn(min = 80.dp).clickable(enabled = !app.busy,
                 role = Role.Button, onClick = { section = option }).padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Icon(painterResource(option.icon), null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(option.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(option.description, style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)

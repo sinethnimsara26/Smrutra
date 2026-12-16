@@ -96,22 +96,14 @@ internal fun Modifier.activityLight(phase: State<Float>, color: Color, seed: Int
             sparkle(Offset(size.width - pad, center.y), 5.dp.toPx() * arc, Color.White)
         }
     }
-    // A broken, tapered ribbon runs around the glass rim in two short flashes.
-    val flash = p.envelope(.10f, .34f) + p.envelope(.38f, .56f)
-    if (flash > 0f) rotate((seed % 8) * 45f + 85f * p) {
-        val r = radius * .76f
-        val path = Path().apply {
-            moveTo(center.x - r * .54f, center.y - r * .8f)
-            lineTo(center.x - r * .04f, center.y - r * .92f)
-            lineTo(center.x - r * .13f, center.y - r * .72f)
-            lineTo(center.x + r * .66f, center.y - r * 1.13f)
-            lineTo(center.x + r * .9f, center.y - r * .60f)
-        }
-        drawPath(path, color, alpha = .5f * flash, style = Stroke(6.dp.toPx(), join = StrokeJoin.Round))
-        drawPath(path, light, alpha = flash, style = Stroke(2.4.dp.toPx(), join = StrokeJoin.Round))
+    // Keep the second reflection tangent to the glass instead of crossing the icon.
+    if (arc > 0f) {
+        val inset = 10.dp.toPx()
+        drawArc(light, 180f + p * 260f, 52f * arc, false, Offset(inset, inset),
+            Size(size.width - 2 * inset, size.height - 2 * inset), alpha = .52f * arc,
+            style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
     }
 }
-
 private fun DrawScope.sparkle(at: Offset, r: Float, color: Color) {
     val star = Path().apply {
         moveTo(at.x, at.y - r * 1.4f)

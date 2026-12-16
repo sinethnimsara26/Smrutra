@@ -175,8 +175,9 @@ internal fun MeaningRatingScreen(app: AppController) {
         }
         if (recognition) {
             if (choices != null) {
-                if (density.fontScale <= 1.15f && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 750) {
-                    Box(Modifier.fillMaxWidth().height(42.dp), contentAlignment = Alignment.Center) {
+                val height = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+                if (density.fontScale <= 1.15f && height >= 750) {
+                    Box(Modifier.fillMaxWidth().height(if (cameo) 38.dp else 22.dp), contentAlignment = Alignment.Center) {
                         if (cameo) Text(listOf("Halfway there!", "Keep it up!", "You’ve got this!")[variant],
                             modifier = Modifier.arrive(entry, 90), color = Color(0xFFFFCF48),
                             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)

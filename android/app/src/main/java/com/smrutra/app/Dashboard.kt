@@ -45,10 +45,6 @@ private val destinations = listOf(
 
 internal val Page.isDashboard get() = destinations.any { it.page == this }
 
-internal val DashboardBackgroundStops = listOf(Color(0xFF11162A), Color(0xFF211D43), Color(0xFF301D43))
-
-internal fun Modifier.dashboardBackground() = background(Brush.verticalGradient(DashboardBackgroundStops))
-
 private val deckColors = listOf(
     Color(0xFF554584) to Color(0xFF342650),
     Color(0xFF275963) to Color(0xFF193C4A),

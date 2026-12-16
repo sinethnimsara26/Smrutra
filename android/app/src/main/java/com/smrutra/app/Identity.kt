@@ -60,10 +60,3 @@ internal val IdentityColors = darkColorScheme(
     outline = Color(0xFF9CAFC8), error = Color(0xFFFDA4AF),
     onError = Color(0xFF3B1421),
 )
-
-private val panelHighlight = Brush.verticalGradient(
-    listOf(Color(0xFF283651), Color(0xFF1C2638)),
-)
-
-internal fun Modifier.glassHighlight() = background(panelHighlight)
-

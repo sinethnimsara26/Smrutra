@@ -101,3 +101,19 @@ Same debug Home swipe/drawer method as above. The earlier build measured 14/23/3
 | 1798 | 13 | 25 | 30 | 18/313 | 171936 |
 
 No demonstrated across-the-board resource reduction. These samples do not measure every navigation frame. The audit captures cover recognition, all four self-ratings, Home, drawer, Library, Progress and Settings. Accessibility checks here are a 200% sample and visual review, not certification. Verify longer user decks and subjective timing with the owner.
+
+### Living glass, 2026-12-16
+Owner follow-up from d8d52f7. Keep glass moving subtly, remove distracting decoration, preserve low-vision legibility and improve hierarchy and spacing. Rust does the exposure calculation at build preparation time. No new runtime dependency. From the repository root run:
+
+    rustc --edition 2024 tools/glass.rs -o ../bakeglass.exe
+    ../bakeglass.exe
+    rustc --edition 2024 --test tools/glass.rs -o ../testglass.exe
+    ../testglass.exe
+
+The generator constrains relative luminance after 8-bit quantization. Android reads the checked-in RGBA8 map. The 73,728 byte APK entry matched SHA-256 BEFE79BE521DED8BB8559BCBCB5450AE279DC661AF3D5B1CF6666F2B69583C30. All 18,432 samples and the shader interior ceiling passed 7:1 for #C5D2E5 and 4.5:1 for #FF898D. Scope is the tested palette on the field and glass interior. Other overlays, transitions, font rasterization, real-world vision and panel colour reproduction need separate review.
+
+One lifecycle-bound clock moves narrow cached reflections. No per-frame FFI or full-screen backdrop capture. Reduced motion, disabled system animators and power save suppress drift. Older Android uses solid colours. The separate answer shader, angular flashes and duplicate highlights were removed. The success glint stays on the lip. Library filters wrap in a shared row. Settings descriptions, result labels and portrait spacing were adjusted. The reserved lesson area accommodates wrapped answers, a midpoint cue and feedback wave without moving the Continue target.
+
+HONOR API 34 synthetic audit. With the Compass prompt untouched, reset gfxinfo then sample five seconds. Moving the entire lighting field initially produced p50/p95 20/46 ms and 43/50 janky frames. Two moving radial gradients produced 27/40 and 39/39. Final static field plus narrow strips measured 15/24 and 28/78. Different update frequencies, one run each, still missed deadlines. Home swipe and drawer check per above measured 14/26/34 ms, 22/327 janky, 174903 KiB PSS. No general battery or speed claim.
+
+Two idle PNG captures separated by 4.6 seconds plus capture latency changed in the answer group but matched exactly within the first two answer labels and bottom action. On the published 720-wide cropped images driftA and driftB, compare FFmpeg crop=w:h:x:y and -f md5 using 640:750:40:606 (different), 540:110:90:694, 540:58:90:910 and 550:60:86:1396 (identical). Reduce motion toggled off/on/off in the audit app. Two app-only captures while enabled both had decoded MD5 1a04cb010140780dabb29178701314d9, so only one is archived. Tested Compass at 200%, 4/4 recognition and one of each self-rating. No personal captures published.

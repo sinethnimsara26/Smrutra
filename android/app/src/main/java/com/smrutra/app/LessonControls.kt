@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,7 +76,7 @@ internal fun LessonAction(label: String, onClick: () -> Unit, modifier: Modifier
         animationSpec = tween(if (LocalLessonReduced.current) 0 else 185), label = "Answer ready")
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
-    val face = lerp(Color(0xFF354750), accent, available.value)
+    val face = lerp(accent, Color.White, .12f * (1f - available.value))
     val press by androidx.compose.animation.core.animateFloatAsState(if (down) 1f else 0f,
         tween(if (LocalLessonReduced.current) 0 else if (down) 65 else 180), label = "Lesson press")
     Box(modifier.graphicsLayer { scaleX = 1f - .035f * press; scaleY = scaleX }.clip(shape)
@@ -83,18 +84,16 @@ internal fun LessonAction(label: String, onClick: () -> Unit, modifier: Modifier
         .semantics { contentDescription = label }
         .questionGlass { press }) {
         Text(label, Modifier.fillMaxWidth().drawBehind {
-                drawRoundRect(face.copy(alpha = .87f * available.value), cornerRadius = CornerRadius(size.height / 2))
-                drawRect(Brush.verticalGradient(listOf(Color.White.copy(.23f), Color.Transparent,
-                    Color.Black.copy(.06f), Color.White.copy(.19f))))
-                if (reward != null) {
-                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(.36f), Color.Transparent,
-                        Color.Black.copy(.035f), Color.White.copy(.11f))))
+                if (ready) {
+                    drawRect(face.copy(alpha = .94f))
+                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(.30f), Color.Transparent,
+                        Color.Transparent, Color.White.copy(.14f))))
                     drawRoundRect(Color.White.copy(.52f), cornerRadius = CornerRadius(28.dp.toPx()),
                         style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-                    glint(reward.value.progress(SECOND_NOTE_MS, 505), .88f)
+                    if (reward != null) glint(reward.value.progress(SECOND_NOTE_MS, 505), .48f)
                 }
             }.padding(12.dp).clearAndSetSemantics {},
-            textAlign = TextAlign.Center, color = if (ready) Color(0xFF13252A) else Color(0xFFCEDADF),
+            textAlign = TextAlign.Center, color = if (ready) Color(0xFF13252A) else Color(0xFFE0ECF8),
             fontFamily = MascotDisplayFont, fontSize = 19.sp, lineHeight = 28.sp, letterSpacing = 0.sp, fontWeight = FontWeight.Black)
     }
 }
@@ -153,13 +152,15 @@ internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wro
             .then(if (chosen || wrong || right) Modifier.border(2.dp, rim, shape) else Modifier)
             .drawWithContent {
             if (celebrate) {
-                drawRect(Brush.verticalGradient(listOf(Color(0x554BDDB8), Color.Transparent, Color(0x263EB598))))
+                drawRect(Brush.verticalGradient(listOf(Color(0x184BDDB8), Color.Transparent, Color(0x113EB598))))
                 drawRect(Color.White, size = Size(size.width, 3.dp.toPx()), alpha = .26f)
-                glint(ms.progress(0, 343), 1f)
+                clipRect(bottom = 5.dp.toPx()) {
+                    glint(ms.progress(0, 343), 1f)
+                }
             }
             drawContent()
         }.padding(horizontal = 16.dp,
-            vertical = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.6f) 8.dp else 15.dp), color = ink, fontFamily = ReadingFont, fontSize = 19.sp, lineHeight = 26.sp,
+            vertical = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.6f) 8.dp else 18.dp), color = ink, fontFamily = ReadingFont, fontSize = 19.sp, lineHeight = 26.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
@@ -173,7 +174,8 @@ internal fun AnswerLens(accent: Color?, clock: State<Float>, content: @Composabl
         scaleX = 1f + .012f * lift
         scaleY = 1f + .018f * lift
     }.shadow(12.dp, shape).clip(shape)
-        .answerGlass(light) { clock.value.progress(0, 575) }
+        .appLight(1) { clock.value.progress(0, 575) }
+        .border(1.dp, light.copy(alpha = .48f), shape)
         .padding(horizontal = 23.dp, vertical = 21.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
 }

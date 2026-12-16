@@ -130,7 +130,7 @@ private fun StatCard(stat: ResultStat, index: Int, timer: State<Float>, modifier
             fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, fontSize = 29.sp,
             lineHeight = 32.sp, textAlign = TextAlign.Center)
         Text(stat.label, color = Color(0xFFE4EFF7), fontFamily = MascotDisplayFont,
-            fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, lineHeight = 17.sp,
+            fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 21.sp,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
     }
 }
@@ -146,7 +146,8 @@ internal fun LessonFinish(id: String, title: String, message: String, stats: Lis
     val light = { timer.value.progress(410, 1650) }
     BoxWithConstraints(Modifier.fillMaxSize().finishLight(0, viewport, light)) {
         val wideText = LocalDensity.current.fontScale > 1.2f || maxWidth < 340.dp
-        val side = minOf(maxWidth * .68f, maxHeight * .33f, 310.dp).value.toInt()
+        val side = if (wideText) minOf(maxWidth * .64f, maxHeight * .30f).value.toInt()
+            else minOf(maxWidth * .79f, maxHeight * .39f, 350.dp).value.toInt()
         Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp)) {
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
@@ -160,7 +161,7 @@ internal fun LessonFinish(id: String, title: String, message: String, stats: Lis
                 Text(message, Modifier.arrive(timer, 380).padding(vertical = 12.dp),
                     color = Color(0xFFE1EBF3), style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center)
-                Spacer(Modifier.height(21.dp))
+                Spacer(Modifier.height(if (wideText) 6.dp else 16.dp))
                 val columns = if (wideText) 1 else if (stats.size == 4) 2 else 3
                 Column(Modifier.fillMaxWidth().arrive(timer, 490).clip(RoundedCornerShape(28.dp))
                     .finishLight(1, viewport, light).padding(horizontal = 5.dp, vertical = 5.dp)) {

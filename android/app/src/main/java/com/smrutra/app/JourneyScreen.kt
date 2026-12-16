@@ -550,7 +550,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
                                 },
                                 shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .6f)),
                                 color = panel, shadowElevation = 8.dp) {
-                                Column(Modifier.panelGlass { popupArrival.value }.background(panel.copy(alpha = .28f)).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.panelGlass { popupArrival.value }.background(panel.copy(alpha = .14f)).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                                     Text(when {
                                         contextual -> "Use the word in an authored example or dialogue."
@@ -558,8 +558,9 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
                                         recognition -> "Choose the meaning that matches the word."
                                         else -> "Recall the word from its meaning."
                                     })
-                                    Text(if (node.plan.activity.startsWith("Extra")) "$resolved of $total resolved"
-                                        else "$resolved of $total resolved · ${node.completedThatDay} on this day")
+                                    Text(if (node.plan.activity.startsWith("Extra") || resolved == node.completedThatDay)
+                                        "$resolved of $total completed" else "$resolved of $total completed · ${node.completedThatDay} on this day",
+                                        style = MaterialTheme.typography.bodyMedium, color = JourneyCaption)
                                     if (!dateAvailable) Text("This activity is dated after today.")
                                     if (node.completedThatDay < resolved && !node.plan.activity.startsWith("Extra")) {
                                         Text("${resolved - node.completedThatDay} completed on a later day")

@@ -170,8 +170,8 @@ internal fun LessonResponseDock(
     selfRating: String? = null,
 ) {
     val quiet = selfRating == "Again" || selfRating == "Hard"
-    val tint = if (ratingAccent != null) androidx.compose.ui.graphics.lerp(Color(0xFF101B25), ratingAccent, .14f)
-        else if (correct) Color(0xFF1D3929) else Color(0xFF472331)
+    val tint = if (ratingAccent != null) androidx.compose.ui.graphics.lerp(Color(0xFF101B25), ratingAccent, .08f)
+        else if (correct) Color(0xFF112D24) else Color(0xFF472331)
     val accent = ratingAccent ?: if (correct) Lime else Color(0xFFFFB8BE)
     val phase = rewardClock ?: responsePhase(correct && !reducedMotion)
     Column(Modifier.fillMaxWidth().padding(top = if (correct) 34.dp else 4.dp)
@@ -199,8 +199,8 @@ internal fun LessonResponseDock(
             if (correct) {
                 val glow = ms.arc(0, 282)
                 drawPath(wave, androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf((ratingAccent ?: Color(0xFF77E6A4)).copy(alpha = .15f + .22f * glow),
-                        (ratingAccent ?: Color(0xFF297A66)).copy(alpha = .12f + .18f * glow), Color.Transparent),
+                    listOf((ratingAccent ?: Color(0xFF77E6A4)).copy(alpha = .045f + .075f * glow),
+                        (ratingAccent ?: Color(0xFF297A66)).copy(alpha = .04f + .06f * glow), Color.Transparent),
                     startY = y - h, endY = y + 88.dp.toPx()))
                 drawPath(wave, Color.White.copy(alpha = .24f + .38f * glow),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
@@ -226,7 +226,7 @@ internal fun LessonResponseDock(
                 Spacer(Modifier.width(8.dp))
             }
             Text(headline, Modifier.arrive(phase, 50, 6f).semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.ExtraBold)
+                style = MaterialTheme.typography.titleLarge, color = androidx.compose.ui.graphics.lerp(accent, Color.White, .35f), fontWeight = FontWeight.ExtraBold)
         }
         if (detail != null) Text(detail, color = Color(0xFFF4F8F6))
         val departure = LocalDeparture.current
