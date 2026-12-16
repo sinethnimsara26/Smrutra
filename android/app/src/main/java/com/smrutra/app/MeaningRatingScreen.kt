@@ -46,6 +46,10 @@ internal fun MeaningRatingScreen(app: AppController) {
         app.library?.items?.firstOrNull { it.id == saved.itemId && it.revision == saved.itemRevision }
     }
     val reduced = app.library?.settings?.reducedMotion == true
+    val reward = key(plan.plan.id, ordinal) {
+        val unanswered = remember { slot?.recognized == null }
+        responsePhase(unanswered && slot?.recognized == true && !reduced)
+    }
     val pose = when {
         slot?.recognized == true -> "correct"
         slot?.recognized == false -> "try_again"
@@ -80,7 +84,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                 if (label == "Continue" && result != null) {
                     androidx.compose.runtime.key(slot?.ordinal) {
                         LessonResponseDock(result, reduced, if (result) listOf("Nicely done!", "You got it!", "Excellent!")[slot.ordinal % 3] else "Not quite",
-                            if (result) null else item?.meaning, !app.busy, continueLesson)
+                            if (result) null else item?.meaning, !app.busy, continueLesson, rewardClock = reward)
                     }
                 } else {
                     val ready = label != "Check answer" || selectedChoice != null
@@ -122,14 +126,14 @@ internal fun MeaningRatingScreen(app: AppController) {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (recognition) key(slot.ordinal) {
-                        RecognitionGuide(pose, portraitSize, reduced, slot.recognized == true)
+                        RecognitionGuide(pose, portraitSize, reduced, slot.recognized == true, reward)
                     } else CastPortrait(guides.first(), Expressions.authored(pose), reduced, portraitSize)
                     PromptBubble(false) { Text(item.form, style = style) }
                 }
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (recognition) key(slot.ordinal) {
-                        RecognitionGuide(pose, portraitSize, reduced, slot.recognized == true)
+                        RecognitionGuide(pose, portraitSize, reduced, slot.recognized == true, reward)
                     } else CastPortrait(guides.first(), Expressions.authored(pose), reduced, portraitSize)
                     PromptBubble(true) {
                         Text(item.form, style = style, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -148,7 +152,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                     val incorrectChoice = result == false && choice == selectedChoice
                     val chosen = choice == selectedChoice
                     RecognitionTile(choice, chosen, correctChoice, incorrectChoice,
-                        result == true && correctChoice && !reduced, !app.busy && result == null,
+                        result == true && correctChoice, reward, !app.busy && result == null,
                         Modifier.fillMaxWidth().semantics {
                             selected = chosen
                             if (correctChoice) contentDescription = "Correct answer · $choice"

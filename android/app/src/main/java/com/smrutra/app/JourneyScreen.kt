@@ -581,6 +581,22 @@ internal fun CoursePicker(app: AppController) {
                 }
             }
         }
+        if (app.isJourneyDemo) {
+            var confirm by remember { mutableStateOf(false) }
+            OutlinedButton(onClick = { confirm = true }, enabled = !app.busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text("Reset demo progress")
+            }
+            if (confirm) AlertDialog(
+                onDismissRequest = { confirm = false },
+                title = { Text("Start all demo activities over?") },
+                text = { Text("Clear answers, review history and saved lessons for every demo course. Keep vocabulary and settings. Your personal library stays unchanged.") },
+                confirmButton = {
+                    TextButton(onClick = { confirm = false; app.resetDemoProgress() }) { Text("Reset activities") }
+                },
+                dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
+            )
+        }
         OutlinedButton(onClick = app::switchProfile, enabled = !app.busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
             Text(if (app.isJourneyDemo) "Open personal library" else "Open demo library")

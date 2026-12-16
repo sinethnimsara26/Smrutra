@@ -119,15 +119,17 @@ internal fun LessonResponseDock(
     enabled: Boolean,
     onContinue: () -> Unit,
     action: String = "Continue",
+    rewardClock: androidx.compose.runtime.State<Float>? = null,
 ) {
     val tint = if (correct) Color(0xFF1D3929) else Color(0xFF472331)
     val accent = if (correct) Lime else Color(0xFFFFB8BE)
-    val phase = responsePhase(correct && !reducedMotion)
+    val phase = rewardClock ?: responsePhase(correct && !reducedMotion)
     Column(Modifier.fillMaxWidth().padding(top = if (correct) 34.dp else 4.dp)
         .drawBehind {
             val edge = 18.dp.toPx()
             val width = size.width + 2 * edge
-            val t = phase.value
+            val ms = phase.value
+            val t = ms.progress(0, 460)
             val rise = (1f - t * 3f).coerceAtLeast(0f)
             val y = rise * rise * size.height
             val crest = (minOf(t * 4f, (1f - t) * 1.6f, 1f)).coerceAtLeast(0f)
@@ -144,15 +146,27 @@ internal fun LessonResponseDock(
                 close()
             }
             drawPath(wave, tint)
+            if (correct) {
+                val glow = ms.arc(0, 282)
+                drawPath(wave, androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF77E6A4).copy(alpha = .15f + .22f * glow),
+                        Color(0xFF297A66).copy(alpha = .12f + .18f * glow), Color.Transparent),
+                    startY = y - h, endY = y + 88.dp.toPx()))
+                drawPath(wave, Color.White.copy(alpha = .24f + .38f * glow),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+            }
             if (crest > 0f) drawPath(wave, accent.copy(alpha = .45f * crest),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
         }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.heightIn(min = 54.dp).graphicsLayer {
-            translationY = size.height * (1f - phase.value * 2.4f).coerceAtLeast(0f)
+            translationY = size.height * (1f - phase.value.progress(0, 148)) -
+                4.dp.toPx() * phase.value.arc(148, 271)
         }, verticalAlignment = Alignment.CenterVertically) {
             if (correct) {
                 androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
-                    drawCircle(accent)
+                    val pulse = phase.value.arc(68, 229)
+                    drawCircle(accent.copy(alpha = .22f * pulse), radius = size.width * (.5f + pulse * .38f))
+                    drawCircle(accent, radius = size.width * (.5f + .09f * pulse))
                     val w = size.width
                     val joint = Offset(w * .43f, w * .66f)
                     drawLine(tint, Offset(w * .24f, w * .47f), joint, w * .12f, androidx.compose.ui.graphics.StrokeCap.Round)
@@ -164,7 +178,7 @@ internal fun LessonResponseDock(
                 style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.ExtraBold)
         }
         if (detail != null) Text(detail, color = Color(0xFFF4F8F6))
-        LessonAction(action, onContinue, Modifier.fillMaxWidth(), enabled, accent)
+        LessonAction(action, onContinue, Modifier.fillMaxWidth(), enabled, accent, reward = if (correct) phase else null)
     }
 }
 @Composable

@@ -313,6 +313,16 @@ internal class Store(private val db: SmrutraDb) {
     private val dao = db.dao()
 
 
+    suspend fun resetDemoProgress(context: Context) {
+        check(db === SmrutraDb.get(context, demo = true))
+        db.withTransaction {
+            dao.clearJourneyPlans()
+            dao.clearEvents()
+            dao.clearMemory()
+            check(dao.allJourneySlots().isEmpty() && dao.journeyCheckpoints().isEmpty())
+        }
+    }
+
     suspend fun populateJourneyDemo(context: android.content.Context, now: Long) {
         check(db === SmrutraDb.get(context, demo = true))
         db.withTransaction {

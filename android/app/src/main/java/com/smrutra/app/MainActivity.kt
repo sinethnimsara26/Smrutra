@@ -88,12 +88,27 @@ internal class AppController(
     private fun profilePreferences(name: String) =
         context.getSharedPreferences(if (isJourneyDemo) "demo_${name}" else name, Context.MODE_PRIVATE)
 
+    fun resetDemoProgress() {
+        if (!isJourneyDemo || busy || page != Page.Courses) return
+        run {
+            withContext(Dispatchers.IO) { store.resetDemoProgress(context) }
+            clearAuxiliaryDraft()
+            saved.remove<String>("studyDraft")
+            feedback.startSession()
+            restartProfile()
+        }
+    }
+
     fun switchProfile() {
         if (busy || page != Page.Courses) return
         if (!profiles.edit().putBoolean("demo", !isJourneyDemo).commit()) {
             notice("Could not switch study profile.")
             return
         }
+        restartProfile()
+    }
+
+    private fun restartProfile() {
         val intent = android.content.Intent(context, MainActivity::class.java)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
         context.startActivity(intent)

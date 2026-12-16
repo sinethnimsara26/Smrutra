@@ -22,23 +22,54 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.sin
+
 
 internal val Lime = Color(0xFF9CDA34)
 
+// All reward surfaces sample the same frame. The second note begins at the lift apex.
+internal const val SECOND_NOTE_MS = 115
+internal const val REWARD_END_MS = 680
+
+internal fun Float.progress(start: Int, end: Int) = ((this - start) / (end - start)).coerceIn(0f, 1f)
+internal fun Float.arc(start: Int, end: Int): Float {
+    val p = progress(start, end)
+    return 4f * p * (1f - p)
+}
+
+internal fun rewardLift(ms: Float): Float {
+    val up = ms.progress(0, SECOND_NOTE_MS)
+    val down = ms.progress(SECOND_NOTE_MS, 332)
+    return up * (2 - up) - down * down + .095f * ms.arc(332, 438)
+}
+
 @Composable
-internal fun responsePhase(play: Boolean) : State<Float> {
+internal fun responsePhase(play: Boolean): State<Float> {
     val active = play && android.animation.ValueAnimator.areAnimatorsEnabled()
-    val phase = remember(active) { Animatable(if (active) 0f else 1f) }
-    LaunchedEffect(phase) {
-        if (active) phase.animateTo(1f, tween(460, easing = LinearEasing))
+    val clock = remember(active) { Animatable(if (active) 0f else REWARD_END_MS.toFloat()) }
+    LaunchedEffect(clock) {
+        if (active) clock.animateTo(REWARD_END_MS.toFloat(), tween(REWARD_END_MS, easing = LinearEasing))
     }
-    return phase.asState()
+    return clock.asState()
+}
+
+// A soft caustic, a narrow specular edge and a second weaker reflection across the glass.
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.glint(p: Float, strength: Float) {
+    if (p <= 0f || p >= 1f) return
+    val w = size.height * 1.42f
+    val x = -w + p * (size.width + 2 * w)
+    drawRect(Brush.linearGradient(
+        0f to Color.Transparent, .18f to Color.White.copy(.12f),
+        .22f to Color.White.copy(.66f), .26f to Color.White.copy(.26f),
+        .63f to Color.White.copy(.42f), .65f to Color.Transparent,
+        .72f to Color.Transparent, .74f to Color.White.copy(.38f),
+        .81f to Color.White.copy(.16f), 1f to Color.Transparent,
+        start = Offset(x, 0f), end = Offset(x + w, w * .42f)
+    ), alpha = strength)
 }
 
 @Composable
 internal fun LessonAction(label: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean,
-                          accent: Color = Lime, ready: Boolean = enabled) {
+                          accent: Color = Lime, ready: Boolean = enabled, reward: State<Float>? = null) {
     val shape = RoundedCornerShape(15.dp)
     val touch = remember { MutableInteractionSource() }
     val down by touch.collectIsPressedAsState()
@@ -48,7 +79,15 @@ internal fun LessonAction(label: String, onClick: () -> Unit, modifier: Modifier
         .semantics { contentDescription = label }
         .padding(bottom = 4.dp)) {
         Text(label.uppercase(), Modifier.fillMaxWidth().offset(y = if (down) 4.dp else 0.dp)
-            .background(face, shape).padding(12.dp).clearAndSetSemantics {},
+            .clip(shape).background(face).drawBehind {
+                if (reward != null) {
+                    drawRect(Brush.verticalGradient(listOf(Color.White.copy(.36f), Color.Transparent,
+                        Color.Black.copy(.035f), Color.White.copy(.11f))))
+                    drawRoundRect(Color.White.copy(.52f), cornerRadius = CornerRadius(15.dp.toPx()),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                    glint(reward.value.progress(SECOND_NOTE_MS, 505), .88f)
+                }
+            }.padding(12.dp).clearAndSetSemantics {},
             textAlign = TextAlign.Center, color = if (ready) Color(0xFF13252A) else Color(0xFFCEDADF),
             fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Black)
     }
@@ -56,7 +95,7 @@ internal fun LessonAction(label: String, onClick: () -> Unit, modifier: Modifier
 
 @Composable
 internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wrong: Boolean,
-                             celebrate: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+                             celebrate: Boolean, clock: State<Float>, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val ink = when {
         right -> Lime
         wrong -> Color(0xFFFFA6AE)
@@ -70,39 +109,41 @@ internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wro
         else -> Color(0xFF15242B)
     }
     val rim = if (right || chosen) ink else Color(0xFF475D67)
-    val phase by responsePhase(celebrate)
+    val ms by clock
     val shape = RoundedCornerShape(14.dp)
     Box(modifier.zIndex(if (celebrate) 1f else 0f).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
         .background(Color(0xFF40515C), shape).padding(bottom = 3.dp)
         .drawWithContent {
             drawContent()
-            if (phase < 1f) {
+            if (celebrate && ms < 550f) {
+                val phase = ms.progress(0, 550)
                 for (i in 0..7) {
-                    val x = size.width * ((i * 37 + 5) % 100) / 100f
-                    val y = (if (i % 2 == 0) 0f else size.height) +
+                    val x = size.width * ((i * 37 + 5) % 100) / 100f +
+                        (if (i % 2 == 0) 11.dp else (-11).dp).toPx() * phase
+                    val y = (if (i % 2 == 0) 0f else size.height) - 15.dp.toPx() * rewardLift(ms) +
                         (60f * phase * phase - 42f * phase - (i % 3) * 8f).dp.toPx()
                     val r = (3 + i % 5).dp.toPx() * (1f - phase * phase)
                     rotate(phase * 190 + i * 26f, Offset(x,y)) {
-                        drawRoundRect(Lime, Offset(x-r,y-r), Size(2*r,2*r), CornerRadius(r*.35f), alpha = .8f)
+                        drawRoundRect(if (i % 3 == 0) Color.White else Lime, Offset(x-r,y-r),
+                            Size(2*r,2*r), CornerRadius(r*.35f), alpha = .88f * (1f - phase))
                     }
                 }
             }
         }) {
         Text(label, Modifier.fillMaxWidth().graphicsLayer {
-            translationY = -28.dp.toPx() * sin(Math.PI * Math.pow(phase.toDouble(), .65)).toFloat()
-        }.clip(shape).background(fill).border(2.dp, rim, shape).drawWithContent {
-            drawContent()
-            if (phase < .8f) {
-                val x = (size.width + size.height * 2) * phase / .8f - size.height
-                val stripe = Path().apply {
-                    moveTo(x, 0f)
-                    lineTo(x + size.height * .8f, 0f)
-                    lineTo(x + size.height * .3f, size.height)
-                    lineTo(x - size.height * .5f, size.height)
-                    close()
-                }
-                drawPath(stripe, Color.White, alpha = .26f)
+            if (celebrate) {
+                val lift = rewardLift(ms)
+                translationY = -27.dp.toPx() * lift
+                scaleX = 1f + .024f * lift
+                scaleY = 1f + .075f * lift - .055f * ms.arc(304, 372)
             }
+        }.clip(shape).background(fill).border(2.dp, rim, shape).drawWithContent {
+            if (celebrate) {
+                drawRect(Brush.verticalGradient(listOf(Color(0x554BDDB8), Color.Transparent, Color(0x263EB598))))
+                drawRect(Color.White, size = Size(size.width, 3.dp.toPx()), alpha = .26f)
+                glint(ms.progress(0, 343), 1f)
+            }
+            drawContent()
         }.padding(12.dp), color = ink, fontSize = 18.sp, lineHeight = 26.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }

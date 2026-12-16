@@ -52,6 +52,14 @@ class FeedbackTest {
         assertFalse(shouldPlaySound(.65f, silent, priority, false))
     }
 
+    @Test fun rewardLiftPeaksAtSecondPulseThenSettles() {
+        assertEquals(0f, rewardLift(0f), .001f)
+        assertEquals(1f, rewardLift(successTimings().take(2).sum().toFloat()), .001f)
+        assertEquals(0f, rewardLift(332f), .001f)
+        assertTrue(rewardLift(385f) in .05f..0.10f)
+        assertEquals(0f, rewardLift(REWARD_END_MS.toFloat()), .001f)
+    }
+
     @Test fun pulseFollowsBothNotes() {
         val timings = successTimings()
         assertEquals(115L, timings[0] + timings[1])

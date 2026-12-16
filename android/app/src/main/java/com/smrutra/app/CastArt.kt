@@ -237,7 +237,8 @@ internal fun RachelCelebration(
 // One decoded sheet for the current recognition lesson. Draw cells directly to avoid
 // six allocations, asynchronous pose swaps and translucent double faces.
 @Composable
-internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct: Boolean) {
+internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct: Boolean,
+                              clock: androidx.compose.runtime.State<Float>) {
     val assets = LocalContext.current.assets
     val sheet by produceState<Bitmap?>(null, assets) {
         value = withContext(Dispatchers.IO) {
@@ -247,31 +248,26 @@ internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct
     }
     val bitmap = sheet
     val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
-    val enteredUnanswered = remember { !correct }
+
     if (bitmap == null || !correct || !animate) {
         CastPortrait(guides.first(), Expressions.authored(pose), reduced, size)
         return
     }
     val image = remember(bitmap) { bitmap.asImageBitmap() }
-    val clock = remember { androidx.compose.animation.core.Animatable(if (enteredUnanswered) 0f else 850f) }
-    LaunchedEffect(Unit) {
-        clock.animateTo(850f, androidx.compose.animation.core.tween(850,
-            easing = androidx.compose.animation.core.LinearEasing))
-    }
     androidx.compose.foundation.Canvas(Modifier.size(size.dp)) {
         val ms = clock.value
         val cel = when {
             ms < 65 -> 0
-            ms < 185 -> 1
-            ms < 255 -> 2
+            ms < SECOND_NOTE_MS -> 1
+            ms < 204 -> 2
             ms < 380 -> 3
             ms < 510 -> 4
             ms < 640 -> 3
             else -> 5
         }
-        val flight = ((ms - 155f) / 300f).coerceIn(0f, 1f)
+        val flight = ((ms - SECOND_NOTE_MS) / 300f).coerceIn(0f, 1f)
         val jump = 4f * flight * (1f - flight)
-        val bounce = ((ms - 455f) / 195f).coerceIn(0f, 1f)
+        val bounce = ((ms - 415f) / 195f).coerceIn(0f, 1f)
         val y = -12.dp.toPx() * jump - 14.dp.toPx() * bounce * (1f - bounce)
         val cell = androidx.compose.ui.unit.IntSize(288, 288)
         drawImage(image, androidx.compose.ui.unit.IntOffset(cel % 3 * 288, cel / 3 * 288),

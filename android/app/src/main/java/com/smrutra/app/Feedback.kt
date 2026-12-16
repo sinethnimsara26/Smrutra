@@ -113,4 +113,4 @@ internal fun shouldPlaySound(volume: Float, ringer: Int?, interruption: Int?, lo
         else -> false
     }
 // Match the 115 ms interval in generate-feedback-audio.ps1.
-internal fun successTimings() = longArrayOf(32, 83, 48)
+internal fun successTimings() = longArrayOf(32, SECOND_NOTE_MS - 32L, 48)
