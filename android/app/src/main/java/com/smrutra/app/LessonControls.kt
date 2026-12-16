@@ -148,3 +148,44 @@ internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wro
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
+
+@Composable
+internal fun AnswerLens(accent: Color?, clock: State<Float>, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    val light = accent ?: Color(0xFF99E6FF)
+    val edge = Brush.linearGradient(listOf(Color.White.copy(.78f), light.copy(.21f),
+        Color.White.copy(.05f), light.copy(.68f)))
+    Column(Modifier.fillMaxWidth().graphicsLayer {
+        val lift = clock.value.arc(0, 310)
+        scaleX = 1f + .018f * lift
+        scaleY = 1f + .032f * lift
+    }.shadow(9.dp, shape).clip(shape)
+        .panelGlass { clock.value.progress(0, 460) }
+        .drawBehind {
+            drawRect(Brush.verticalGradient(listOf(Color.White.copy(.10f), Color.Black.copy(.15f),
+                Color.Black.copy(.24f), light.copy(.08f))))
+            drawRect(Brush.radialGradient(listOf(light.copy(.22f), Color.Transparent),
+                center = Offset(size.width * .93f, size.height * 1.3f), radius = size.width * .57f))
+            glint(clock.value.progress(45, 535), .23f)
+        }.border(1.25.dp, edge, shape).padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+}
+
+// Stagger the two banks of sparks along the wave, leaving the headline unobstructed.
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.ratingSparks(ms: Float, accent: Color) {
+    if (ms >= REWARD_END_MS) return
+    repeat(16) { i ->
+        val t = ms.progress(45 + i % 4 * 28, 540 + i % 5 * 32)
+        if (t <= 0f || t >= 1f) return@repeat
+        val side = if (i % 2 == 0) -1f else 1f
+        val x = center.x + side * size.width * (.09f + .04f * (i / 2) + .12f * t)
+        val y = 14.dp.toPx() - (120 + i % 3 * 34).dp.toPx() * t * (1f - t)
+        val r = (2 + i % 4).dp.toPx() * kotlin.math.sin(t * Math.PI).toFloat()
+        val point = Offset(x, y)
+        val color = if (i % 3 == 0) Color.White else accent
+        rotate(side * 145f * t, point) {
+            drawLine(color, point - Offset(0f, r), point + Offset(0f, r), r * .52f, StrokeCap.Round)
+            if (i % 2 == 0) drawLine(color, point - Offset(r, 0f), point + Offset(r, 0f), r * .52f, StrokeCap.Round)
+        }
+    }
+}

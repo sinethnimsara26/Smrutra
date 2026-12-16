@@ -120,9 +120,11 @@ internal fun LessonResponseDock(
     onContinue: () -> Unit,
     action: String = "Continue",
     rewardClock: androidx.compose.runtime.State<Float>? = null,
+    ratingAccent: Color? = null,
 ) {
-    val tint = if (correct) Color(0xFF1D3929) else Color(0xFF472331)
-    val accent = if (correct) Lime else Color(0xFFFFB8BE)
+    val tint = if (ratingAccent != null) androidx.compose.ui.graphics.lerp(Color(0xFF101B25), ratingAccent, .14f)
+        else if (correct) Color(0xFF1D3929) else Color(0xFF472331)
+    val accent = ratingAccent ?: if (correct) Lime else Color(0xFFFFB8BE)
     val phase = rewardClock ?: responsePhase(correct && !reducedMotion)
     Column(Modifier.fillMaxWidth().padding(top = if (correct) 34.dp else 4.dp)
         .drawBehind {
@@ -149,12 +151,13 @@ internal fun LessonResponseDock(
             if (correct) {
                 val glow = ms.arc(0, 282)
                 drawPath(wave, androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(Color(0xFF77E6A4).copy(alpha = .15f + .22f * glow),
-                        Color(0xFF297A66).copy(alpha = .12f + .18f * glow), Color.Transparent),
+                    listOf((ratingAccent ?: Color(0xFF77E6A4)).copy(alpha = .15f + .22f * glow),
+                        (ratingAccent ?: Color(0xFF297A66)).copy(alpha = .12f + .18f * glow), Color.Transparent),
                     startY = y - h, endY = y + 88.dp.toPx()))
                 drawPath(wave, Color.White.copy(alpha = .24f + .38f * glow),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
             }
+            if (ratingAccent != null) ratingSparks(ms, accent)
             if (crest > 0f) drawPath(wave, accent.copy(alpha = .45f * crest),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(4.dp.toPx()))
         }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
