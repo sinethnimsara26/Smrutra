@@ -140,15 +140,23 @@ internal fun RachelCelebration(
     app: AppController, id: String, outcome: FeedbackEvent, reducedMotion: Boolean, message: String? = null,
 ) {
     val finalPose = Expressions.forFeedback(outcome)
+    val day = LocalRachelDay.current
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val animate = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
     val assets = LocalContext.current.assets
     val sample = if (androidx.compose.ui.platform.LocalDensity.current.density <= 2.6f) 2 else 1
     var frame by remember(id) { mutableStateOf<Bitmap?>(null) }
     val lift = remember(id) { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(id, animate, lifecycle) {
+    LaunchedEffect(id, animate, lifecycle, day) {
         suspend fun load(pose: String) = withContext(Dispatchers.IO) {
-            CastCache.load(assets, castPaths("recall", pose), sample)
+            val wardrobe = when (pose) {
+                "neutral" -> "think"
+                "assisted", "try_again" -> "support"
+                else -> "cheer"
+            }
+            val paths = listOfNotNull(day?.let { rachelWardrobePath(it, "lesson", wardrobe) }) +
+                castPaths("recall", pose)
+            CastCache.load(assets, paths, sample)
         }
         val settled = load(finalPose.id)
         if (!animate) {
