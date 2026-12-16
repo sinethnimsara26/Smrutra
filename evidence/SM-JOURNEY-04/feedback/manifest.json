@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "build": "00fbe75d1b6a8b7ea9aa395ad272c6756cd6d2e72a8ef10209a0b012efddd6ed",
+      "fontScale": 1.0,
+      "utc": "2026-12-16T11:48:43.0997686Z",
+      "test": "English demo consecutive correct answers with media permitted in priority DND and system touch off",
+      "id": "phone-success.mp4",
+      "commit": "89da602ff3245e5a4b0aa39da4cd0bf5756a3e9f",
+      "sha256": "10CE55E742210FBFABE6EADC0EBB6599CDD67FA90340E589C5F7B1AA51DE7637",
+      "variant": "arm64 release Android 14",
+      "timing": "60 fps export, actual device playback audio",
+      "bytes": 775250
+    }
+  ]
+}
