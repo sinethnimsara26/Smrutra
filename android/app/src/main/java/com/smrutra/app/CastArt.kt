@@ -431,3 +431,77 @@ internal fun RatingGuide(frames: Map<String, Bitmap>, rating: String?, revealed:
         }
     })
 }
+
+@Composable
+internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolean = false,
+                        greeting: Boolean = false, reacting: Boolean = false) {
+    val assets = LocalContext.current.assets
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val active = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    val enabled = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
+    val weekday = java.time.LocalDate.ofEpochDay(day).dayOfWeek.value
+    val atlas by produceState<Bitmap?>(null, assets, weekday, enabled) {
+        value = null
+        if (enabled) value = withContext(Dispatchers.IO) {
+            try { assets.open("cast/idle/$weekday.webp").use { BitmapFactory.decodeStream(it) } }
+            catch (_: IOException) { null }
+        }
+    }
+    val sheet = atlas
+    var cheer by remember(day, reacting) { mutableStateOf(reacting) }
+    LaunchedEffect(day, reacting) {
+        if (reacting) { delay(1300); cheer = false }
+    }
+    val idle = sheet != null && enabled && !inviting && !greeting && !cheer
+    androidx.compose.animation.Crossfade(idle, Modifier.fillMaxSize(),
+        animationSpec = androidx.compose.animation.core.tween(if (enabled) 180 else 0),
+        label = "Home gesture") { playing ->
+        if (!playing || sheet == null) {
+            JourneyRachel(!enabled, size, reacting, day, greeting, inviting)
+        } else androidx.compose.runtime.key(sheet) {
+            val image = remember(sheet) { sheet.asImageBitmap() }
+            var cell by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            var before by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            val blend = remember { androidx.compose.animation.core.Animatable(1f) }
+            LaunchedEffect(lifecycle, active) {
+                if (!active) return@LaunchedEffect
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    val random = kotlin.random.Random.Default
+                    var previous = -1
+                    while (true) {
+                        val cycle = idleCycle(random, previous)
+                        previous = cycle[1].cell
+                        for (beat in cycle) {
+                            if (cell != beat.cell) {
+                                before = cell
+                                cell = beat.cell
+                                blend.snapTo(0f)
+                                blend.animateTo(1f, androidx.compose.animation.core.tween(
+                                    if (cell in 18..29 || before >= 18) 145 else 96))
+                            }
+                            delay(beat.holdMs)
+                        }
+                    }
+                }
+            }
+            androidx.compose.foundation.Canvas(Modifier.fillMaxSize().graphicsLayer {
+                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+            }) {
+                val width = minOf(this.size.width, this.size.height * 180f / 304f).toInt()
+                val height = width * 304 / 180
+                val target = androidx.compose.ui.unit.IntSize(width, height)
+                val origin = androidx.compose.ui.unit.IntOffset(
+                    (this.size.width.toInt() - width) / 2, (this.size.height.toInt() - height) / 2)
+                fun frame(index: Int, opacity: Float) {
+                    drawImage(image, srcOffset = androidx.compose.ui.unit.IntOffset(index % 6 * 180, index / 6 * 304),
+                        srcSize = androidx.compose.ui.unit.IntSize(180, 304), dstOffset = origin,
+                        dstSize = target, alpha = opacity,
+                        blendMode = androidx.compose.ui.graphics.BlendMode.Plus)
+                }
+                val mix = blend.value
+                if (mix < 1f) frame(before, 1f - mix)
+                frame(cell, mix)
+            }
+        }
+    }
+}

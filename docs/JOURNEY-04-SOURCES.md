@@ -42,3 +42,16 @@ Generate the 30 private 320px WebP portraits before assembling with tools/Export
 - reactions.png 8C2100C6A35FA24FC6D815EC47A400738C4AC8DAC3B7445E66FBE198510B122F
 
 AnswerGlass is an original Android RuntimeShader using rounded distance, a bent light field and directional edge reflections. It renders behind live text. API levels below 33 and the solid audit variant use a high-contrast opaque fallback.
+
+## Home idle animation
+
+Reviewed the owner’s 68.01 s screen recording (19:39:17) locally. It shows recurring short poses, prop interactions and pauses on the path. No reference frames or audio are bundled. Seven original transparent imagegen atlases use the existing Rachel outfits. The Wednesday sheet established the gesture layout for the other six. Keep the source sheets as 1.png through 7.png in the private idle directory. From repo root run tools/Export-Idle.ps1 -SourceDirectory <private idle directory> before assembly. The following SHA-256 values identify the inputs.
+- 1.png DA7C932FB89244613BE1705FDC72F29DF111287B11C91A664A6AF3580CDDBCAC
+- 2.png A129EC817ABF8108A923415F76D8A6C73EBB7C350F265219F55B6F334DAA04B4
+- 3.png 5054522BCCF43CCC56F1FBB9AB40B97FDABA555B6FABE906978395745BC79C3B
+- 4.png 91F612AA55E96CBB8A37F3C5BC1CAB3F8FB30DA9D6DB417F5FD95C30AE1ED3F0
+- 5.png 1FA2EC2198B5A070F67D872238AC2686CAEB4E03135C7FCE935BBB1EE566C289
+- 6.png 13F34CEAF594C12DE28B247719D2804A3287094C210AFE3FBE5EFB336B53DDC8
+- 7.png D13DA8D446C4062A66AF71104E9CA3EBF968FE15ECED8DA8A12EA00E2DB2BAA2
+
+Each 1080 by 1520 WebP contains 30 cells at 180 by 304. The visible weekday loads on an IO dispatcher, about 6.26 MiB decoded ARGB. The animation shuffles seven standing phrases and varies their rests, then reaches, pulls in a chair, sits, dozes, stretches and stands. Adjacent drawings use a short opacity blend in an isolated layer. The timeline stops when focus or resumed lifecycle is lost. Reduced motion and disabled system animators use the still wardrobe. Invitations, greetings and milestone reactions take priority. Missing local artwork falls back to the existing still.

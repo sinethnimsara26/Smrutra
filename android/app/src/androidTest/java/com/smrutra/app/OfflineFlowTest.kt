@@ -63,6 +63,24 @@ class OfflineFlowTest {
         }
         val portraits = ratingLooks.flatMap { look -> ratingPoses.map { "cast/ratings/$look-$it.webp" } }
         assertEquals(30, portraits.toSet().size)
+        for (day in 1..7) {
+            val sheet = assets.open("cast/idle/$day.webp").use {
+                checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
+            }
+            try {
+                assertEquals(1080, sheet.width)
+                assertEquals(1520, sheet.height)
+                assertTrue(sheet.hasAlpha())
+                repeat(30) { frame ->
+                    val x = frame % 6 * 180
+                    val y = frame / 6 * 304
+                    val pixels = IntArray(180 * 304)
+                    sheet.getPixels(pixels, 0, 180, x, y, 180, 304)
+                    val filled = pixels.count { android.graphics.Color.alpha(it) > 128 }
+                    assertTrue("Day $day frame $frame coverage $filled", filled in 8000..41000)
+                }
+            } finally { sheet.recycle() }
+        }
         val victory = assets.open("cast/motion/victory.webp").use {
             checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
         }

@@ -212,7 +212,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
                 val total = candidates.size
-                Box(Modifier.width(146.dp).height(276.dp)) { JourneyRachel(reduced, 146, day = today) }
+                Box(Modifier.width(146.dp).height(276.dp)) { IdleRachel(today, 146, reduced) }
                 Text(when {
                     snapshot == null -> "Opening your course…"
                     total == 0 -> "Start your ${app.course.label} journey"
@@ -279,7 +279,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
                     val resolved = visiblePlans.sumOf { it.resolved }
                     val total = visiblePlans.sumOf { it.plan.plannedTotal }
                     val celebratory = total > 0 && resolved * 4 >= total * 3
-                    JourneyRachel(reduced, portraitSize, reacting = celebratory, day = visibleDay,
+                    IdleRachel(visibleDay, portraitSize, reduced, reacting = celebratory,
                         greeting = mascotReacting, inviting = selectedId != null)
                 }
             }
@@ -672,7 +672,7 @@ internal fun ExtraRecallScreen(app: AppController) {
                     if (reduced) list.scrollToItem(index) else list.animateScrollToItem(index)
                 }
             })
-                JourneyRachel(reduced, portraitSize, reacting, day = origin?.day, inviting = expanded != null)
+                IdleRachel(origin?.day ?: LocalRachelDay.current ?: 0L, portraitSize, reduced, reacting = reacting, inviting = expanded != null)
             }
         }
     }

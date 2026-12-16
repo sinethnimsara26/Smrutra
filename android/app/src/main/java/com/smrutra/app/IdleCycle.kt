@@ -1,0 +1,54 @@
+package com.smrutra.app
+
+import kotlin.random.Random
+
+internal data class IdleBeat(val cell: Int, val holdMs: Long)
+
+// One pass includes every standing phrase before Rachel takes a break.
+internal fun idleCycle(random: Random, previous: Int = -1): List<IdleBeat> = buildList {
+    fun pose(cell: Int, min: Int, max: Int) {
+        add(IdleBeat(cell, random.nextInt(min, max).toLong()))
+    }
+    val phrases = listOf(
+        listOf(1, 2, 3, 2, 4, 5),
+        listOf(6, 7, 8, 9, 10, 11),
+        listOf(12, 13, 14),
+        listOf(15, 16, 17),
+        listOf(17, 12, 16),
+        listOf(5, 4, 15, 14),
+        listOf(11, 9, 8, 7, 6)
+    ).shuffled(random).toMutableList()
+    if (phrases.first().first() == previous) phrases.add(phrases.removeAt(0))
+    pose(0, 900, 1700)
+    for (phrase in phrases) {
+        for (cell in phrase) {
+            when (cell) {
+                1, 5, 6, 11 -> pose(cell, 125, 240)
+                2, 3, 7, 9 -> pose(cell, 220, 360)
+                8, 10, 13 -> pose(cell, 460, 850)
+                else -> pose(cell, 630, 1250)
+            }
+        }
+        pose(0, 1150, 2800)
+    }
+    pose(18, 600, 900)
+    for (cell in 19..22) pose(cell, 280, 440)
+    pose(23, 600, 1100)
+    pose(24, 1800, 3400)
+    pose(25, 1700, 3100)
+    if (random.nextBoolean()) {
+        pose(24, 580, 1200)
+        pose(29, 800, 1400)
+        pose(25, 740, 1250)
+    }
+    pose(26, 1600, 3200)
+    pose(27, 3000, 6100)
+    if (random.nextBoolean()) {
+        pose(26, 500, 970)
+        pose(27, 1050, 2300)
+    }
+    pose(28, 1050, 1650)
+    pose(29, 1250, 2100)
+    pose(24, 1000, 2400)
+    for (cell in 23 downTo 18) pose(cell, 210, 395)
+}
