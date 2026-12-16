@@ -71,3 +71,5 @@ SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gami
 2026-12-16 SM-JOURNEY-04 PR #10 idle animation at 5e6a6f38ceb765cca5f9d1ced0e9f1979f9360de. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/7409bd20d2bb5b1a4090358d07da6bf89a454c37/evidence/SM-JOURNEY-04/idle).
 
 2026-12-16 SM-JOURNEY-04 PR #10 lesson finish at 4cb55ee2027158793ed0e3dabc4d14cb0165b2a6. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/471f802f97aad5798e82e0d0d896ff1d3427894e/evidence/SM-JOURNEY-04/lesson-finish).
+
+2026-12-16 SM-JOURNEY-04 PR #10 reading and page motion at d8d52f7f899553f8a01aba9abdc61022f37b491c. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/7fef43fe5a70f3cfd71e752057ef083d19b34e7d/evidence/SM-JOURNEY-04/reading-motion).
