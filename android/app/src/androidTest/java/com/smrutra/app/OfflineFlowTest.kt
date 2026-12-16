@@ -77,6 +77,21 @@ class OfflineFlowTest {
         } finally {
             victory.recycle()
         }
+        val settle = assets.open("cast/motion/settle.webp").use {
+            checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
+        }
+        try {
+            assertEquals(864, settle.width)
+            assertEquals(864, settle.height)
+            for (i in 0..8) {
+                val x = i % 3 * 288
+                val y = i / 3 * 288
+                assertEquals(0, android.graphics.Color.alpha(settle.getPixel(x, y)))
+                assertEquals(255, android.graphics.Color.alpha(settle.getPixel(x + 144, y + 144)))
+            }
+        } finally {
+            settle.recycle()
+        }
         assertEquals(124, paths.toSet().size)
         val timings = paths.map { path ->
             val start = System.nanoTime()

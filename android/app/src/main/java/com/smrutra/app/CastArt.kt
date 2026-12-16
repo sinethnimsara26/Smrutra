@@ -1,6 +1,12 @@
 package com.smrutra.app
 
 import kotlinx.coroutines.flow.first
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.clipPath
 import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -215,14 +221,13 @@ internal fun RachelCelebration(
             }
         }
     }
-    val idle = if (animate) rememberCheerLoop() else null
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
             val bitmap = frame
             if (bitmap != null) {
                 Image(remember(bitmap) { bitmap.asImageBitmap() }, null, Modifier.size(86.dp).graphicsLayer {
                     val bounce = if (animate) lift.value else 0f
-                    translationY = -6.dp.toPx() * bounce - 2.dp.toPx() * (idle?.value?.let(::cheerBreath) ?: 0f)
+                    translationY = -6.dp.toPx() * bounce
                     scaleX = 1f + .06f * bounce
                     scaleY = scaleX
                 })
@@ -256,57 +261,112 @@ internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct
         return
     }
     val image = remember(bitmap) { bitmap.asImageBitmap() }
-    val follow = rememberCheerLoop(clock)
+    val rest by produceState<Bitmap?>(null, assets) {
+        value = withContext(Dispatchers.IO) {
+            CastCache.load(assets, listOf("cast/motion/settle.webp"), 1)
+        }
+    }
+    val portrait = rest
+    val idle = remember(portrait) { portrait?.asImageBitmap() }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    // A restored answer skips the cheer. Once settled, only eyelids can change.
+    var tail by remember(clock) {
+        mutableStateOf(if (clock.value >= REWARD_END_MS) SETTLED_MS else REWARD_END_MS)
+    }
+    var lid by remember(clock) { mutableStateOf(0f) }
+    LaunchedEffect(clock, lifecycle) {
+        androidx.compose.runtime.snapshotFlow { clock.value }.first { it >= REWARD_END_MS }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            try {
+                for (at in settleMarks) {
+                    if (at <= tail) continue
+                    delay((at - tail).toLong())
+                    tail = at
+                }
+                delay(1260)
+                var pause = 3100L
+                while (true) {
+                    lid = .53f
+                    delay(42)
+                    lid = 1f
+                    delay(78)
+                    lid = .48f
+                    delay(44)
+                    lid = 0f
+                    delay(pause)
+                    pause = if (pause == 3100L) 4270L else 3100L
+                }
+            } finally {
+                lid = 0f
+                tail = SETTLED_MS
+            }
+        }
+    }
     androidx.compose.foundation.Canvas(Modifier.size(size.dp)) {
-        val ms = clock.value
-        val tail = follow.value
-        val cel = victoryCel(ms, tail)
-        val jump = ms.arc(SECOND_NOTE_MS, 415)
-        val bounce = ms.arc(415, 650)
-        val lift = 12f * jump + 3.5f * bounce + 2.6f * cheerBreath(tail) +
-            5f * tail.arc(840, 1410) + 1.4f * tail.arc(1410, 1730)
-        val cell = androidx.compose.ui.unit.IntSize(288, 288)
-        drawImage(image, androidx.compose.ui.unit.IntOffset(cel % 3 * 288, cel / 3 * 288),
-            cell, androidx.compose.ui.unit.IntOffset(0, -lift.dp.roundToPx()),
-            androidx.compose.ui.unit.IntSize(this.size.width.toInt(), this.size.height.toInt()))
+        val ms = maxOf(clock.value, if (tail > REWARD_END_MS) tail.toFloat() else 0f)
+        val cel = victoryCel(ms)
+        val target = androidx.compose.ui.unit.IntSize(this.size.width.toInt(), this.size.height.toInt())
+        if (cel >= FIRST_RETURN && idle != null) {
+            val frame = cel - FIRST_RETURN
+            drawImage(idle, androidx.compose.ui.unit.IntOffset(frame % 3 * 288, frame / 3 * 288),
+                androidx.compose.ui.unit.IntSize(288, 288), dstSize = target)
+            if (cel == IDLE_CEL && lid > 0f) scale(this.size.width / 288f, this.size.height / 288f, Offset.Zero) {
+                drawRestingLids(lid)
+            }
+        } else {
+            val frame = if (cel >= FIRST_RETURN) 0 else cel
+            val lift = 12f * ms.arc(SECOND_NOTE_MS, 415) + 3.5f * ms.arc(415, 650)
+            drawImage(image, androidx.compose.ui.unit.IntOffset(frame % 3 * 288, frame / 3 * 288),
+                androidx.compose.ui.unit.IntSize(288, 288), androidx.compose.ui.unit.IntOffset(0, -lift.dp.roundToPx()), target)
+        }
     }
 }
 
-internal const val CHEER_LOOP_MS = 2400
+internal const val FIRST_RETURN = 6
+internal const val IDLE_CEL = FIRST_RETURN + 8
+internal const val SETTLED_MS = 2690
+// Accelerate the lowering arm, then ease into the hand-on-heart pose.
+private val settleMarks = intArrayOf(2070, 2170, 2250, 2310, 2360, 2410, 2470, 2560, SETTLED_MS)
 
-// The arm lowers through the open-eyed cel before bending. The second pump is
-// smaller and returns through the same cels. Both ends share a resting pose.
-internal fun victoryCel(ms: Float, tail: Float): Int = when {
+internal fun victoryCel(ms: Float): Int = when {
     ms < 65 -> 0
     ms < SECOND_NOTE_MS -> 1
     ms < 204 -> 2
     ms < 390 -> 3
-    ms < 525 -> 4
-    tail < 760 -> 5
-    tail < 945 -> 4
-    tail < 1240 -> 3
-    tail < 1430 -> 4
-    else -> 5
+    ms < settleMarks.first() -> 4
+    else -> FIRST_RETURN + settleMarks.indexOfLast { it <= ms }
 }
 
-internal fun cheerBreath(ms: Float): Float =
-    (.5 - .5 * kotlin.math.cos(4.0 * Math.PI * ms / CHEER_LOOP_MS)).toFloat()
-
-// Wait for the shared reward to finish. Only the portrait keeps ticking,
-// and only while visible. Never re-dispatch the answer or feedback events.
-@Composable
-private fun rememberCheerLoop(reward: androidx.compose.runtime.State<Float>? = null):
-    androidx.compose.runtime.State<Float> {
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    val loop = remember(reward) { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(loop, lifecycle) {
-        if (reward != null) androidx.compose.runtime.snapshotFlow { reward.value }
-            .first { it >= REWARD_END_MS }
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            loop.animateTo(CHEER_LOOP_MS.toFloat(), androidx.compose.animation.core.infiniteRepeatable(
-                animation = androidx.compose.animation.core.tween(CHEER_LOOP_MS,
-                    easing = androidx.compose.animation.core.LinearEasing)))
+// Lash lines are registered to the final 288 x 288 cel. Keep both lids inside
+// their eye contours, leaving the hair, eyebrows and face completely stationary.
+private fun DrawScope.drawRestingLids(closed: Float) {
+    fun lid(x: Float, y: Float, mask: Path) {
+        val crease = y - 19f + 27f * closed
+        clipPath(mask) {
+            if (closed == 1f) drawPath(mask, Color(0xFFFAC2A5))
+            else drawPath(Path().apply {
+                moveTo(x - 5f, y + 2f)
+                lineTo(x - 5f, y - 22f)
+                lineTo(x + 26f, y - 22f)
+                lineTo(x + 26f, y - 5f)
+                quadraticTo(x + 11f, crease, x - 5f, y + 2f)
+                close()
+            }, Color(0xFFFAC2A5))
         }
+        drawPath(Path().apply {
+            moveTo(x, y)
+            quadraticTo(x + 12f, crease, x + 21f, y - 8f)
+            quadraticTo(x + 12f, crease + 4f, x, y)
+        }, Color(0xFF361921))
     }
-    return loop.asState()
+    lid(114f, 89f, Path().apply {
+        moveTo(111f, 91f)
+        cubicTo(117f, 79f, 129f, 70f, 136f, 82f)
+        cubicTo(139f, 94f, 119f, 98f, 111f, 91f)
+    })
+    lid(151f, 72f, Path().apply {
+        moveTo(150f, 71f)
+        cubicTo(152f, 62f, 165f, 60f, 174f, 64f)
+        cubicTo(172f, 80f, 154f, 86f, 150f, 71f)
+    })
 }

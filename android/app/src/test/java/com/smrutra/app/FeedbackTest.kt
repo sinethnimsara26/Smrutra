@@ -52,17 +52,14 @@ class FeedbackTest {
         assertFalse(shouldPlaySound(.65f, silent, priority, false))
     }
 
-    @Test fun celebrationContinuesBeyondTheDockAndLoopsWithoutAJump() {
-        val end = REWARD_END_MS.toFloat()
-        val loop = CHEER_LOOP_MS.toFloat()
-        assertEquals(listOf(0, 1, 2, 3, 4, 5),
-            listOf(0f, 80f, 125f, 285f, 410f, end).map { victoryCel(it, 0f) })
-        assertEquals(listOf(5, 4, 3, 4, 5, 5),
-            listOf(0f, 810f, 1050f, 1300f, 1650f, loop).map { victoryCel(end, it) })
-        assertEquals(cheerBreath(0f), cheerBreath(loop), .001f)
-        assertEquals(1f, cheerBreath(600f), .001f)
+    @Test fun singleCheerLowersArmAndNeverReplays() {
+        val sequence = (0..60000 step 10).map { victoryCel(it.toFloat()) }.filterIndexedNoRepeat()
+        assertEquals(listOf(0, 1, 2, 3, 4) + (FIRST_RETURN..IDLE_CEL), sequence)
+        assertEquals(IDLE_CEL, victoryCel(SETTLED_MS.toFloat()))
     }
 
+    private fun List<Int>.filterIndexedNoRepeat() =
+        filterIndexed { index, frame -> index == 0 || frame != this[index - 1] }
     @Test fun rewardLiftPeaksAtSecondPulseThenSettles() {
         assertEquals(0f, rewardLift(0f), .001f)
         assertEquals(1f, rewardLift(successTimings().take(2).sum().toFloat()), .001f)

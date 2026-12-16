@@ -90,3 +90,13 @@ $motion = New-Item -Force -Type Directory (Join-Path (Split-Path $AssetDirectory
 $sheet = Join-Path $motion.FullName 'victory.webp'
 & ffmpeg -v error -y -i (Join-Path $SourceDirectory 'victory.png') -vf "format=rgba,lut=a='if(lt(val,96),0,min(255,(val-96)*255/159))',scale=864:576" -frames:v 1 -c:v libwebp -lossless 1 $sheet
 if ($LASTEXITCODE) { throw 'Victory frame export failed' }
+# Each square has transparent gutters. Align the nine waistlines before packing.
+$settle = Join-Path $motion.FullName 'settle.webp'
+$cuts = foreach ($i in 0..8) {
+    $x = 5 + ($i % 3) * 418
+    $y = 5 + [math]::Floor($i / 3) * 418
+    "[0:v]crop=408:390:${x}:${y},scale=288:288[c$i]"
+}
+$graph = ($cuts -join ';') + ";[c0][c1][c2]hstack=3[a];[c3][c4][c5]hstack=3[b];[c6][c7][c8]hstack=3[c];[a][b][c]vstack=3,format=rgba,lut=a='if(lt(val,96),0,min(255,(val-96)*255/144))'"
+& ffmpeg -v error -y -i (Join-Path $SourceDirectory 'settle.png') -filter_complex $graph -frames:v 1 -c:v libwebp -lossless 1 $settle
+if ($LASTEXITCODE) { throw 'Could not export Rachel settling poses' }

@@ -17,3 +17,9 @@ Run tools/Export-RachelWardrobe.ps1 with -SourceDirectory pointing at the privat
 
 ## Consecutive correct recognition answers
 Rechecked the supplied local video at 7.5–9.5 s. At about 7.9 s the diagonal answer sweep starts, the character dips, and the bottom edge rises. Around 8.3 s the fist peaks. The original six-frame Rachel illustration in victory.png uses a 3 by 2 grid with shared baseline. The exporter writes cast/motion/victory.webp (864 by 576, 458690 bytes). RecognitionGuide advances at 65, 185, 255, 380, 510 and 640 ms on the answer clock. The single active recognition question holds the decoded strip, 1,990,656 bytes at ARGB8888. Each correct result plays the original dip, leap and rebound. Other activities retain clothing-specific gestures. Reduced motion bypasses the jump. The response surface rises with its action, particles and edge arcs, while the tile gets a 355 ms light sweep. The source clip stays private.
+
+## One-shot celebration and return to rest
+
+The owner requested a single cheer, a smooth return and eye-only blinking while waiting. Sampling the supplied reference at 8 Hz and then 24–30 Hz across the release and blink shows one raised-arm hold, a return around 2.6 seconds after success and a blink about 1.3 seconds later. The previous repeat is retired.
+
+The original private nine-frame settle.png (1254 square, SHA-256 78123cd0f29b3e6dc8abf9f019fa2fb9d0f22c52ce9cc990f3251a2d9f77988a) was generated from Rachel’s own bent-arm and relaxed portraits. Keep it beside victory.png when running the existing exporter. The new 864-square lossless sheet costs 2,985,984 decoded ARGB bytes. At 2070 ms the return begins, reaching its final frame at 2690 ms. At rest, two registered eyelid paths change for 164 ms at a time. No moving body, looping victory, second sound or second haptic. Reduced motion skips this sequence. The recording and vibration log verify behavior, not subjective animation approval.
