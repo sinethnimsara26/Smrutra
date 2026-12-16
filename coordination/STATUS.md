@@ -105,3 +105,5 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 2026-12-16 SM-JOURNEY-04 PR #10 resource checkpoint 41d8bf59e0657ddec70c1ae38f86d01beb167028. Owner goal remains OPEN for half CPU and memory without quality cuts. See coordination/RESOURCE-04.md.
 
 PR #10 7fea0dcf8460e5d58dc7da9044b8ce65049b22f3 releases finish frames. See coordination/RESOURCE-04.md for hardware measurements. Overall resource goal open.
+
+PR #10 7214ec75021da03d484cb118a21643ee15efd4b8. See coordination/RESOURCE-04.md for six full demo runs. Overall goal open.

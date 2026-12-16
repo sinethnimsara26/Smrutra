@@ -26,3 +26,22 @@ Benchmark revision e4fb9c821cc0f3289181f36229bbc66649fa794e separates CPU counte
 ## Finish animation retention
 
 Implementation 7fea0dcf8460e5d58dc7da9044b8ce65049b22f3. One-shot finish animation releases the jump sheet and 13 bridges after settling and uses only the resting atlas on restore. Questions keep their reusable set. On HONOR the isolated VictoryRetentionTest at 240 dp reported 29,016,064 bytes live in the art set at playback and 3,096,576 retained at rest (89.3% less). This counts bitmap allocationByteCount in the asset holder, not OS reclamation or whole-process PSS. Unit 33 passed, airplane-mode audit 19 passed, targeted rerun passed. Release signed and launched, all 544 assets identical to original. Before 79016aac, after 1d36bf4e4feb8f25f1e697be8eae3b7d238e6b2b1a9ad16b1d59cef12fa9a1e1. Airplane mode off before and after, audit packages removed, main updated in place. Overall 50% target still open. Need matched full lesson PSS and CPU, plus further rendering work.
+
+## Complete lesson measurements
+
+Implementation 7214ec75021da03d484cb118a21643ee15efd4b8. The known halfway reaction loads its starting poses and just its own transition strip. Unanswered self-rating still preloads every option. The strip-selection clock stops invalidating composition beyond the 240 ms strip while the original transform and reverse motion use the full clock.
+
+Release audit package, HONOR 720x1610, fresh isolated data per run, same Rust library and 544 identical assets. Open demo library, enter the first Compass question, then run tools/Measure-Resources.ps1 -Package com.smrutra.app.audit -Workload DemoLesson. All six scores verified 4/4 and 100%. Timings start on the first question, exclude navigation and UI tree checks, and include each celebration through settled results. Endpoint PSS is neither a peak nor a measure of energy.
+
+|Revision|Wall s|Process CPU s|UI s|Renderer s|PSS KiB|p95 ms|Janky / frames|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|c927c33|30.81|17.71|6.35|7.64|256512|24|165/1551|
+|c927c33|29.91|17.64|6.32|7.60|250620|24|157/1512|
+|7fea0dc|29.48|15.81|5.32|7.84|177458|23|87/1510|
+|7fea0dc|29.72|15.65|5.25|7.83|193602|24|80/1506|
+|7214ec7|31.27|16.17|5.43|8.14|151476|20|83/1536|
+|7214ec7|29.63|15.70|5.29|7.82|185535|20|86/1500|
+
+Compared with c927c33, two-run mean endpoint PSS decreased 33.5% and CPU time decreased 9.8%. Against 7fea0dc CPU seconds slightly increased and PSS ranges overlap. No independent CPU gain attributed to this edit. Original and final renderer CPU still near eight seconds. Overall goal remains open. Check renderer workloads and GPU buffer lifetime next.
+
+34 unit tests and 19 offline instrumentation tests passed. Airplane mode off before and after. Main upgraded in place from 1d36bf4e to e5e8133d0de195491990316210e0623c3332440ff02f03f4719fa124f352d59a. Temporary audit packages removed. No personal answers submitted.

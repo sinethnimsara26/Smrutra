@@ -437,3 +437,5 @@ Installed signed arm64 0.6.0-dev (10), 68052587 bytes, verified SHA-256 8400ECEC
 2026-12-16 SM-JOURNEY-04 PR #10 resource checkpoint 41d8bf59e0657ddec70c1ae38f86d01beb167028. Owner goal remains OPEN for half CPU and memory without quality cuts. See coordination/RESOURCE-04.md.
 
 PR #10 7fea0dcf8460e5d58dc7da9044b8ce65049b22f3 releases finish frames. See coordination/RESOURCE-04.md for hardware measurements. Overall resource goal open.
+
+PR #10 7214ec75021da03d484cb118a21643ee15efd4b8. See coordination/RESOURCE-04.md for six full demo runs. Overall goal open.

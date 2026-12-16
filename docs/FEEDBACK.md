@@ -133,3 +133,5 @@ User rejects installed 0.5.1-dev visuals. Screens show rounded-square faces in r
 2026-12-16 SM-JOURNEY-04 PR #10 living glass at c927c3329744221baf6454c3e87721c7c8ea4d50. [Phone evidence](https://github.com/sinethnimsara26/Smrutra/tree/ab85417baf25d84b167a53d26cc67a69a7873f3c/evidence/SM-JOURNEY-04/living-glass). Owner requested continuous subtle glass, removal of distracting layers, Rust contrast calculations supporting low vision, and improved spacing and hierarchy.
 
 2026-12-16 SM-JOURNEY-04 PR #10 resource checkpoint 41d8bf59e0657ddec70c1ae38f86d01beb167028. Owner goal remains OPEN for half CPU and memory without quality cuts. See coordination/RESOURCE-04.md.
+
+Owner permits true SVG vectorization where it cuts resource costs while preserving all artwork and animation quality.
