@@ -27,13 +27,29 @@ class JourneyPopupPositionTest {
         assertEquals(JourneyPopupPointer(202, pointsUp = false), placement.pointer)
     }
 
-    @Test fun blockedUntilRingClearsWaistThenPointerTracksEveryPixel() {
+    @Test fun recallAtReportedHeightOpensButHigherTapStaysBlocked() {
+        val guard = fittedMascotGuard(center = 932, fittedHeight = 617, floor = 1578)
+        val slot = checkNotNull(guard.slot(circleTop = 670, diameter = 196, gap = 32, pointer = 20))
+        assertEquals(898, slot.top)
+        assertEquals(true, slot.height >= 460)
+        assertEquals(null, guard.slot(circleTop = 591, diameter = 196, gap = 32, pointer = 20))
+        assertEquals(false, checkNotNull(guard.slot(1388, 196, 32, 20)).below)
+    }
+
+    @Test fun visibleCardCanTouchWaistButNeverCrossIt() {
+        val guard = fittedMascotGuard(932, 617, 1578)
+        assertEquals(840, guard.waist)
+        assertEquals(null, guard.slot(591, 196, 32, 20))
+        assertEquals(840, checkNotNull(guard.slot(592, 196, 32, 20)).top + 20)
+    }
+
+    @Test fun blockedUntilCardClearsWaistThenTracksEveryPixel() {
         val guard = MascotGuard(620, 975, 1578)
-        for (top in listOf(100, 580, 620, 655, 700, 778)) {
-            assertEquals(null, guard.slot(top, 196, 32))
+        for (top in listOf(100, 580, 620, 655, 700, 726)) {
+            assertEquals(null, guard.slot(top, 196, 32, 20))
         }
-        for (top in 779..915) {
-            val slot = checkNotNull(guard.slot(top, 196, 32))
+        for (top in 727..915) {
+            val slot = checkNotNull(guard.slot(top, 196, 32, 20))
             assertEquals(true, slot.below)
             assertEquals(top + 196 + 32, slot.top)
         }
@@ -51,7 +67,7 @@ class JourneyPopupPositionTest {
                 val guard = MascotGuard(0, waist, height)
                 for (i in 0 until count) {
                     val lowest = top + i * 168 + 3
-                    assertEquals(true, (0..range).any { guard.slot(lowest - it, 98, 16) != null })
+                    assertEquals(true, (0..range).any { guard.slot(lowest - it, 98, 16, 10) != null })
                 }
             }
         }
@@ -61,12 +77,12 @@ class JourneyPopupPositionTest {
         for (scale in 1..4) {
             val guard = MascotGuard(310 * scale, 488 * scale, 789 * scale)
             for (top in 0..789 * scale step 7) {
-                val slot = guard.slot(top, 98 * scale, 16 * scale) ?: continue
+                val slot = guard.slot(top, 98 * scale, 16 * scale, 10 * scale) ?: continue
                 val height = minOf(240 * scale, slot.height)
                 val pos = JourneyPopupPosition(16 * scale, slot).calculatePosition(
                     IntRect(0, top, 98 * scale, top + 98 * scale),
                     IntSize(360 * scale, 805 * scale), LayoutDirection.Ltr, IntSize(316 * scale, height))
-                assertEquals(true, pos.y >= guard.waist + 16 * scale && pos.y + height <= guard.floor)
+                assertEquals(true, pos.y + 10 * scale >= guard.waist && pos.y + height <= guard.floor)
                 assertEquals(if (slot.below) top + 114 * scale else top - height - 16 * scale, pos.y)
             }
         }

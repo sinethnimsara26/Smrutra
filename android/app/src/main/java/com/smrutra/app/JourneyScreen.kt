@@ -361,7 +361,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
         val margin = with(density) { 16.dp.roundToPx() }
         var circleTop by remember { mutableIntStateOf(Int.MIN_VALUE) }
         val slot = if (scrolling || circleTop == Int.MIN_VALUE) null else guard?.slot(
-            circleTop, with(density) { 98.dp.roundToPx() }, margin)
+            circleTop, with(density) { 98.dp.roundToPx() }, margin, with(density) { pointerDepth.roundToPx() })
         LaunchedEffect(expanded, slot == null) {
             if (expanded && slot == null) dismiss()
         }
@@ -409,7 +409,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
                             val anchor = position.pointer ?: return@drawBehind
                             val inset = 24.dp.toPx().coerceAtMost(size.width / 2)
                             val x = anchor.x.toFloat().coerceIn(inset, size.width - inset)
-                            val base = 10.dp.toPx()
+                            val base = pointerDepth.toPx()
                             val tipY = if (anchor.pointsUp) 0f else size.height
                             val baseY = if (anchor.pointsUp) base + 1f else size.height - base - 1f
                             drawPath(Path().apply {
@@ -418,7 +418,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
                                 lineTo(x + base, baseY)
                                 close()
                             }, panel)
-                        }.padding(vertical = 10.dp)) {
+                        }.padding(vertical = pointerDepth)) {
                             val transition = androidx.compose.animation.core.rememberTransition(popupMotion, label = "Activity popup")
                             val popupArrival = transition.animateFloat(
                                 transitionSpec = { tween(if (reducedMotion) 0 else 220) },
@@ -427,8 +427,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
                             Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp)
                                 .graphicsLayer { alpha = popupArrival.value; scaleX = .88f + .12f * popupArrival.value;
                                     scaleY = scaleX
-                                    translationY = (1f - popupArrival.value) * 12.dp.toPx() *
-                                        (if (position.pointer?.pointsUp == false) 1f else -1f)
+                                    // Scale from the attached edge without crossing the waist.
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
                                         (position.pointer?.x?.toFloat()?.div(size.width) ?: .5f).coerceIn(0f, 1f),
                                         if (position.pointer?.pointsUp != false) 0f else 1f)
@@ -561,14 +560,21 @@ internal data class PopupSlot(val top: Int, val bottom: Int, val below: Boolean)
     val height get() = bottom - top
 }
 
-// Both the pointer and the animated panel stay inside the chosen interval.
-// Use the fitted wardrobe canvas, including its transparent padding, plus a gap.
+private val pointerDepth = 10.dp
+// Use the fitted portrait rather than the surrounding layout height.
 private fun LayoutCoordinates.mascotGuard(): MascotGuard {
     val center = positionInWindow().y.roundToInt() + size.height / 2
     val fitted = minOf(size.height, (size.width * 560f / 352f).roundToInt())
     val viewport = parentLayoutCoordinates ?: this
-    return MascotGuard(center - fitted / 2, center + (fitted * .06f).roundToInt(),
+    return fittedMascotGuard(center, fitted,
         viewport.positionInWindow().y.roundToInt() + viewport.size.height)
+}
+
+// The inviting portrait has its waistband 35% down the
+// fitted canvas, independent of screen padding.
+internal fun fittedMascotGuard(center: Int, fittedHeight: Int, floor: Int): MascotGuard {
+    val head = center - fittedHeight / 2
+    return MascotGuard(head, head + (fittedHeight * .35f).roundToInt(), floor)
 }
 
 internal data class PathTravel(val top: androidx.compose.ui.unit.Dp, val bottom: androidx.compose.ui.unit.Dp)
@@ -582,16 +588,17 @@ internal fun pathTravel(height: androidx.compose.ui.unit.Dp): PathTravel {
 }
 
 internal data class MascotGuard(val head: Int, val waist: Int, val floor: Int) {
-    fun slot(circleTop: Int, diameter: Int, gap: Int): PopupSlot? {
+    fun slot(circleTop: Int, diameter: Int, gap: Int, pointer: Int): PopupSlot? {
         // Never move a panel away from the tapped ring to avoid the mascot.
         // Wait until the user has scrolled the ring far enough down the path.
         val tip = circleTop + diameter + gap
-        if (circleTop + diameter < waist || circleTop + diameter > floor) return null
+        // Only the full-width card crosses the portrait. Its pointer is beside Rachel.
+        if (tip + pointer < waist || circleTop + diameter / 2 >= floor) return null
         val lower = PopupSlot(tip, floor - gap, true)
         val minimum = minOf(gap * 7, ((floor - waist) * .7f).toInt()).coerceAtLeast(gap * 5)
         if (lower.height >= minimum) return lower
         // A low ring may also have room directly above it, below the waist.
-        val upper = PopupSlot(waist + gap, circleTop - gap, false)
+        val upper = PopupSlot(waist - pointer, circleTop - gap, false)
         return upper.takeIf { it.height >= minimum }
     }
 }
