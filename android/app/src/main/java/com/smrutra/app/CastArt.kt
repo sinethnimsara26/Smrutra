@@ -242,7 +242,18 @@ internal fun RachelCelebration(
     }
 }
 
-internal class VictoryArt {
+internal class VictoryArt(val oneShot: Boolean = false, restored: Boolean = false) {
+    var settled by mutableStateOf(restored)
+        private set
+
+    // Never recycle a bitmap still referenced by a RenderThread display list.
+    fun finish() {
+        if (!oneShot || rest == null || settled) return
+        settled = true
+        bridges.clear()
+        sheet = null
+    }
+
     var sheet by mutableStateOf<Bitmap?>(null)
     var rest by mutableStateOf<Bitmap?>(null)
     val bridges = androidx.compose.runtime.mutableStateMapOf<Int, androidx.compose.ui.graphics.ImageBitmap>()
@@ -251,12 +262,15 @@ internal class VictoryArt {
 // Keep animation assets at lesson scope across question changes. Do not retain
 // the small and large bridge sets together after entering the finish screen.
 @Composable
-internal fun rememberVictoryArt(size: Int, reduced: Boolean): VictoryArt {
+internal fun rememberVictoryArt(size: Int, reduced: Boolean,
+                                finishClock: androidx.compose.runtime.State<Float>? = null): VictoryArt {
     val assets = LocalContext.current.assets
     val sample = if (size > 185) 1 else 2
     val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
-    val art = remember(assets, sample, animate) { VictoryArt() }
-    LaunchedEffect(art) {
+    val art = remember(assets, sample, animate, finishClock) {
+        VictoryArt(oneShot = finishClock != null, restored = finishClock != null && finishClock.value >= REWARD_END_MS)
+    }
+    LaunchedEffect(art, art.settled) {
         if (!animate) return@LaunchedEffect
         suspend fun read(path: String, scale: Int = 1) = withContext(Dispatchers.IO) {
             if (scale == 1) {
@@ -264,6 +278,10 @@ internal fun rememberVictoryArt(size: Int, reduced: Boolean): VictoryArt {
             } else assets.open(path).use {
                 BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = scale })
             }
+        }
+        if (art.settled) {
+            if (art.rest == null) art.rest = read("cast/motion/settle.webp")
+            return@LaunchedEffect
         }
         art.sheet = read("cast/motion/victory.webp")
         for (index in (0..4) + (6..13)) {
@@ -279,21 +297,27 @@ internal fun rememberVictoryArt(size: Int, reduced: Boolean): VictoryArt {
 @Composable
 internal fun RecognitionGuide(pose: String, size: Int, reduced: Boolean, correct: Boolean,
                               clock: androidx.compose.runtime.State<Float>,
-                              art: VictoryArt = rememberVictoryArt(size, reduced)) {
-    val bitmap = art.sheet
-    val bridges = art.bridges
+                              frames: VictoryArt = rememberVictoryArt(size, reduced, clock)) {
+    val bitmap = if (frames.settled) frames.rest else frames.sheet
+    val bridges = frames.bridges
     val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
     if (bitmap == null || !correct || !animate) {
         CastPortrait(guides.first(), Expressions.authored(pose), reduced, size)
         return
     }
     val image = remember(bitmap) { bitmap.asImageBitmap() }
-    val portrait = art.rest
+    val portrait = frames.rest
     val idle = remember(portrait) { portrait?.asImageBitmap() }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     // A restored answer skips the cheer. Once settled, only eyelids can change.
     var tail by remember(clock) {
         mutableStateOf(if (clock.value >= REWARD_END_MS) SETTLED_MS else REWARD_END_MS)
+    }
+    if (frames.oneShot && !frames.settled) {
+        LaunchedEffect(frames, clock) {
+            androidx.compose.runtime.snapshotFlow { tail == SETTLED_MS && frames.rest != null }.first { it }
+            frames.finish()
+        }
     }
     var lid by remember(clock) { mutableStateOf(0f) }
     LaunchedEffect(clock, lifecycle) {
