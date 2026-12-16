@@ -65,7 +65,7 @@ class AuditTest {
                 scenario.onActivity { activity -> activity.window.decorView.getGlobalVisibleRect(rect) }
             }
             val tolerance = (2 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-            assertTrue("Course pill remains centered", kotlin.math.abs(pill.centerX() - viewport.centerX()) <= tolerance)
+            assertTrue("Course pill remains centered (pill=$pill viewport=$viewport)", kotlin.math.abs(pill.centerX() - viewport.centerX()) <= tolerance)
             assertTrue("Drawer control is right of the course pill", bounds.left >= pill.right)
             assertTrue(menu.performAction(AccessibilityNodeInfo.ACTION_CLICK))
             select("Library", Page.Library)

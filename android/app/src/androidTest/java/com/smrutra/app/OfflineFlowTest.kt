@@ -37,6 +37,33 @@ class OfflineFlowTest {
         assertEquals((1..7).map { "cast/wardrobe/$it/lesson-support.webp" },
             (0L..6L).map { rachelWardrobePath(monday + it, "lesson", "support") })
     }
+    @Test fun wardrobeAssetsDecodeOnDevice() {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        if ("wardrobe" !in assets.list("cast").orEmpty()) {
+            check(InstrumentationRegistry.getArguments().getString("requireWardrobe") != "true")
+            return
+        }
+        val paths = (1..7).flatMap { day ->
+            listOf("path-ready", "path-cheer", "lesson-think", "lesson-support", "lesson-ready", "lesson-cheer")
+                .map { "cast/wardrobe/$day/$it.webp" }
+        } + listOf("crop", "beach", "v-neck").flatMap { look ->
+            listOf("think", "plead", "support", "cheer").map { "cast/lesson-looks/$look-$it.webp" }
+        }
+        val timings = paths.map { path ->
+            val start = System.nanoTime()
+            val image = assets.open(path).use { checkNotNull(android.graphics.BitmapFactory.decodeStream(it)) { path } }
+            val elapsed = System.nanoTime() - start
+            try {
+                assertTrue(path, image.hasAlpha() && image.width >= 128 && image.height >= 128)
+                assertEquals(path, 0, android.graphics.Color.alpha(image.getPixel(0, 0)))
+            } finally {
+                image.recycle()
+            }
+            elapsed
+        }.sorted()
+        android.util.Log.i("WardrobeAudit", "n=${paths.size} decodeNs median=${timings[27]} p95=${timings[51]}")
+    }
+
     @Test fun seedJourneyVisualFixture() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         if (InstrumentationRegistry.getArguments().getString("seedJourneyVisualFixture") != "true") return@runBlocking
@@ -58,7 +85,9 @@ class OfflineFlowTest {
             store.review(item.id, item.revision, UUID.randomUUID().toString(), item.form, false, false, "good",
                 earliest, localDay(earliest), journeySlot = slot)
         }
-        for (offset in listOf(7, 4, 1, 0)) {
+        val week = InstrumentationRegistry.getArguments().getString("fullWeek") == "true"
+        val offsets = if (week) (7 downTo 0).toList() else listOf(7, 4, 1, 0)
+        for (offset in offsets) {
             val timestamp = now - offset * 86_400
             store.recallPath(english, timestamp)
             store.recallPath(hindi, timestamp)
