@@ -158,7 +158,8 @@ internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wro
                 glint(ms.progress(0, 343), 1f)
             }
             drawContent()
-        }.padding(horizontal = 20.dp, vertical = 15.dp), color = ink, fontFamily = MascotDisplayFont, fontSize = 18.sp, lineHeight = 26.sp,
+        }.padding(horizontal = 16.dp,
+            vertical = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.6f) 8.dp else 15.dp), color = ink, fontFamily = ReadingFont, fontSize = 19.sp, lineHeight = 26.sp,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }

@@ -53,7 +53,7 @@ internal fun AuxiliaryScreen(app: AppController) {
         else -> null
     }
     LessonShell(if (session.correct == null) 0 else 1, 1, reduced, !app.busy,
-        if (session.journeySlot == null) "Back to library" else "Close lesson", app::stopAuxiliary,
+        if (session.journeySlot == null) "Back to library" else "Close lesson", app::stopAuxiliary, questionKey = session.item.id,
         footer = action?.let { label ->
             {
                 val correct = session.correct
@@ -126,7 +126,7 @@ internal fun AuxiliaryScreen(app: AppController) {
         if (session.correct != null) {
             DeckSurface(if (session.correct) 1 else 2) {
                 if (!session.correct && session.draft.isNotBlank()) Text("Your answer · " + session.draft)
-                if (recall) Text("Answer · " + session.item.form)
+                if (recall) Text("Answer · " + session.item.form.displayWord())
                 else if (cloze) Text("Answer · " + exercise.getJSONArray("answers").getString(0))
                 else exercise.getJSONArray("choices").objects().forEachIndexed { index, choice ->
                     Text((if (index == exercise.getInt("correct")) "Answer · " else "") +

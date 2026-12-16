@@ -109,7 +109,7 @@ internal fun MeaningRatingScreen(app: AppController) {
         else -> null
     }
     LessonShell(plan.resolved, plan.plan.plannedTotal, reduced, !app.busy, "Close lesson",
-        onClose = close,
+        onClose = close, questionKey = questionId,
         footer = footerLabel?.let { label ->
             {
                 val result = slot.recognized
@@ -141,12 +141,17 @@ internal fun MeaningRatingScreen(app: AppController) {
         }
         QuestionTitle(if (recognition) "Choose the meaning" else "Recall the meaning", questionId, reduced)
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val portraitSize = if (density.fontScale > 1.25f) 92 else 158
-        val style = MaterialTheme.typography.headlineMedium.copy(fontFamily = MascotDisplayFont, fontWeight = FontWeight.Bold)
+        val portraitSize = when {
+            density.fontScale >= 1.6f -> 72
+            density.fontScale > 1.25f -> 104
+            else -> 166
+        }
+        val word = item.form.displayWord()
+        val style = MaterialTheme.typography.headlineMedium.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Bold)
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val available = with(density) { (maxWidth - portraitSize.dp - 42.dp).roundToPx() }
-            val naturalWidth = measurer.measure(item.form, style, softWrap = false).size.width
+            val naturalWidth = measurer.measure(word, style, softWrap = false).size.width
             if (naturalWidth <= available) {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -154,7 +159,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                         if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo)
                         else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
                     }
-                    PromptBubble(false) { Text(item.form, style = style) }
+                    PromptBubble(false) { Text(word, style = style) }
                 }
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -163,7 +168,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                         else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
                     }
                     PromptBubble(true) {
-                        Text(item.form, style = style, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(word, style = style, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     }
                 }
             }
@@ -202,7 +207,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                     Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(.19f)))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("YOUR RATING", fontSize = 12.sp, letterSpacing = 1.6.sp,
+                            Text("YOUR RATING", fontSize = 15.sp, letterSpacing = 1.6.sp,
                                 fontWeight = FontWeight.Bold, color = Color(0xFFD5E5F0))
                             Text(slot.selfRating, fontWeight = FontWeight.ExtraBold,
                                 style = MaterialTheme.typography.headlineMedium, color = rating.accent)

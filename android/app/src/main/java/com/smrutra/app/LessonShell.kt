@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
+private val LocalDeparture = androidx.compose.runtime.compositionLocalOf<androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>?> { null }
 internal val LocalQuestionLight = androidx.compose.runtime.compositionLocalOf<(() -> Float)?> { null }
 
 @Composable
@@ -58,15 +60,28 @@ internal fun LessonShell(
     closeEnabled: Boolean,
     closeLabel: String,
     onClose: () -> Unit,
+    questionKey: String,
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val largeText = LocalDensity.current.fontScale >= 1.6f
     val target = (completed.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
     val animated by animateFloatAsState(target, tween(if (reducedMotion) 0 else 280), label = "Lesson progress")
     val pulse = lessonClock(completed, reducedMotion || completed == 0, 510)
     val light = lessonClock(completed, reducedMotion, 650)
+    val enter = lessonClock(questionKey, reducedMotion, 360)
+    val exit = androidx.compose.runtime.remember(questionKey) { androidx.compose.animation.core.Animatable(0f) }
+    val body = Modifier.graphicsLayer {
+        val remaining = 1f - enter.value.progress(0, 360)
+        val offset = remaining * remaining * remaining
+        translationX = size.width * (.21f * offset - .14f * exit.value)
+        scaleX = 1f - .035f * (offset + exit.value)
+        scaleY = scaleX
+        alpha = 1f - .72f * offset - .65f * exit.value
+        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalLessonReduced provides reducedMotion,
-        LocalQuestionLight provides { light.value.progress(0, 650) }) {
+        LocalDeparture provides exit, LocalQuestionLight provides { light.value.progress(0, 650) }) {
     BoxWithConstraints(Modifier.fillMaxSize().questionGlass(background = true)) {
         val footerLimit = (maxHeight * .53f).coerceAtLeast(90.dp)
         Column(Modifier.fillMaxSize()) {
@@ -98,15 +113,17 @@ internal fun LessonShell(
                 }
             }
             if (footer == null) {
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(18.dp, 12.dp, 18.dp, 16.dp),
+                Column(body.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.runtime.key(questionKey) { rememberScrollState() })
+                    .padding(horizontal = if (largeText) 12.dp else 18.dp,
+                            vertical = if (largeText) 4.dp else 12.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
             } else {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val minContent = if (LocalDensity.current.fontScale <= 1.2f) maxHeight else 0.dp
-                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                        .heightIn(min = minContent).padding(18.dp, 12.dp, 18.dp, 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+                    Column(body.fillMaxWidth().verticalScroll(androidx.compose.runtime.key(questionKey) { rememberScrollState() })
+                        .heightIn(min = minContent).padding(horizontal = if (largeText) 12.dp else 18.dp,
+                            vertical = if (largeText) 4.dp else 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (largeText) 6.dp else 12.dp), content = content)
                 }
                 Column(Modifier.fillMaxWidth().heightIn(max = footerLimit)
                     .verticalScroll(rememberScrollState()).padding(18.dp, 6.dp, 18.dp, 12.dp)) { footer() }
@@ -212,7 +229,18 @@ internal fun LessonResponseDock(
                 style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.ExtraBold)
         }
         if (detail != null) Text(detail, color = Color(0xFFF4F8F6))
-        LessonAction(action, onContinue, Modifier.fillMaxWidth(), enabled, accent, reward = if (correct && !quiet) phase else null)
+        val departure = LocalDeparture.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        LessonAction(action, {
+            if (reducedMotion || !android.animation.ValueAnimator.areAnimatorsEnabled() || departure == null) onContinue()
+            else if (!departure.isRunning && departure.value == 0f) scope.launch {
+                departure.animateTo(1f, tween(105, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                onContinue()
+                // A failed save can leave the same question visible.
+                kotlinx.coroutines.delay(250)
+                departure.animateTo(0f, tween(180))
+            }
+        }, Modifier.fillMaxWidth(), enabled, accent, reward = if (correct && !quiet) phase else null)
     }
 }
 @Composable

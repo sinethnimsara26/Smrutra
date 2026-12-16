@@ -4,6 +4,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
@@ -51,16 +52,25 @@ internal fun Modifier.liveGlyph(phase: State<Float>) = graphicsLayer {
 }
 
 // Reflected light stays on the dome. The progress arc remains a separate layer.
-internal fun Modifier.bubbleDome(phase: State<Float>) = drawWithContent {
-    val p = phase.value
-    drawOval(Brush.verticalGradient(listOf(Color.White.copy(.32f), Color.Transparent,
-        Color.Transparent, Color.Black.copy(.09f))))
-    val inset = 4.dp.toPx()
-    drawArc(Color.White.copy(.6f), 211f, 70f, false, Offset(inset, inset),
-        Size(size.width - 2 * inset, size.height - 2 * inset),
-        style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
-    if (p >= 0f) glint(((p - .08f) / .42f).coerceIn(0f, 1f), .8f)
-    drawContent()
+internal fun Modifier.bubbleDome(phase: State<Float>) = drawWithCache {
+    val lens = Brush.radialGradient(
+        0f to Color.White.copy(.25f), .48f to Color.Transparent,
+        .77f to Color.Black.copy(.09f), .91f to Color.White.copy(.32f),
+        1f to Color.White.copy(.09f),
+        center = Offset(size.width / 2, size.height / 2), radius = size.minDimension / 2)
+    val reflection = Brush.linearGradient(listOf(Color.White.copy(.52f), Color.Transparent,
+        Color.Transparent, Color.White.copy(.28f)), start = Offset.Zero, end = Offset(size.width, size.height))
+    onDrawWithContent {
+        val p = phase.value
+        drawOval(lens)
+        drawOval(reflection)
+        val inset = 4.dp.toPx()
+        drawArc(Color.White.copy(.6f), 211f, 70f, false, Offset(inset, inset),
+            Size(size.width - 2 * inset, size.height - 2 * inset),
+            style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+        if (p >= 0f) glint(((p - .08f) / .42f).coerceIn(0f, 1f), .8f)
+        drawContent()
+    }
 }
 
 internal fun Modifier.activityLight(phase: State<Float>, color: Color, seed: Int) = drawWithContent {

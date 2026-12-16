@@ -278,7 +278,7 @@ private fun LibraryWordRow(row: LibraryRow, openDetails: (String) -> Unit) {
         }
         .heightIn(min = 57.dp).padding(top = 10.dp, bottom = 11.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        BasicText(row.word, style = typography.titleMedium.copy(
+        BasicText(row.word.displayWord(), style = typography.titleMedium.copy(
             color = colors.onSurface, fontWeight = FontWeight.Bold))
         BasicText(row.definition, style = typography.bodyMedium.copy(color = colors.onSurface),
             maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -416,7 +416,7 @@ private fun LibraryScreen(app: AppController, library: Library?, importPack: () 
             })
     }
     details?.let(words::get)?.let { senses ->
-        AlertDialog(onDismissRequest = { details = null }, title = { Text(senses.first().form) }, text = {
+        AlertDialog(onDismissRequest = { details = null }, title = { Text(senses.first().form.displayWord()) }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 senses.forEach { sense ->
                     Text(sense.meaning, style = MaterialTheme.typography.titleMedium)
@@ -547,6 +547,7 @@ private fun Preferences(app: AppController, library: Library?, importPack: () ->
             Text("स्मृत्र · ${version.orEmpty()}", style = MaterialTheme.typography.titleLarge)
             Secondary("Offline vocabulary practice. Scheduling uses fsrs-rs (BSD-3-Clause). The interface uses AndroidX Compose and Room (Apache-2.0).")
             var license by rememberSaveable { mutableStateOf(0) }
+            Alternative("Atkinson Hyperlegible Next license") { license = R.raw.atkinson_ofl }
             Alternative("Inter font license") { license = R.raw.inter_ofl }
             Alternative("Rajdhani font license") { license = R.raw.rajdhani_ofl }
             Alternative("Bricolage Grotesque font license") { license = R.raw.bricolage_ofl }
@@ -607,13 +608,13 @@ private fun Study(app: AppController) {
         !correct || card.hintLevel > 0 || card.rehearsal -> "Save and continue"
         else -> null
     }
-    LessonShell(completed, app.sessionSize, reduced, !app.busy, "Close lesson", app::leaveStudy,
+    LessonShell(completed, app.sessionSize, reduced, !app.busy, "Close lesson", app::leaveStudy, questionKey = card.eventId,
         footer = when {
             feedback == null && ready -> ({
                 GameButton("Check answer", submit, Modifier.fillMaxWidth(), valid && !app.busy, reduced)
             })
             feedback != null && continuation != null -> ({
-                LessonResponseDock(correct, reduced, resultTitle, "Answer · " + feedback.getString("answer"),
+                LessonResponseDock(correct, reduced, resultTitle, "Answer · " + feedback.getString("answer").displayWord(),
                     !app.busy, onContinue = {
                         if (card.saved) app.advance() else app.rate(if (correct) "good" else "again")
                     }, action = continuation)
@@ -691,7 +692,7 @@ private fun Study(app: AppController) {
                     if (continuation == null) {
                         Text(resultTitle, style = MaterialTheme.typography.titleLarge, color = tone,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        Text("Answer · " + feedback.getString("answer"), style = MaterialTheme.typography.headlineMedium)
+                        Text("Answer · " + feedback.getString("answer").displayWord(), style = MaterialTheme.typography.headlineMedium)
                     }
                     if (!feedback.isNull("usage")) Secondary(feedback.getString("usage"))
                     if (feedback.optBoolean("known_contrast")) Secondary("That is a related word. This sense asks for the target shown above.")

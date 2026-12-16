@@ -4,6 +4,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LessonFinishTest {
+    @Test fun displayPreservesSpellingAfterInitial() {
+        assertEquals("Compass", "compass".displayWord())
+        assertEquals("École", "école".displayWord())
+        assertEquals("NASA", "NASA".displayWord())
+        assertEquals("By chance", "by chance".displayWord())
+        assertEquals("नमस्ते", "नमस्ते".displayWord())
+        assertEquals("", "".displayWord())
+    }
     @Test fun resultsReflectSavedAnswers() {
         assertEquals(listOf(ResultStat("Correct", 4, "/4"), ResultStat("Accuracy", 100, "%"),
             ResultStat("Best run", 4)), recognitionStats(List(4) { true }))

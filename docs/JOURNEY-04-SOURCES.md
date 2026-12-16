@@ -81,3 +81,23 @@ The same lighting follows lesson progress across the question background, prompt
 Replaced the separate home chrome shaders with the lesson lighting, including the drawer, course picker, overview cards, settings and library header. Flat library rows avoid individual shader instances. The shared 96 by 192 ARGB texture stores only low-frequency lighting (72 KiB). Android samples the texture with linear filtering. Rim and press shading remain per pixel. Home has no continuous light animation. Motion remains tied to existing gestures, mascot beats and transitions.
 
 One matched HONOR API 34 debug comparison using a synthetic English demo library after four recognition and four rating answers. Force-stop and reopen, wait three seconds, capture Home, reset gfxinfo, swipe up/down for 450 ms each with 700 ms rests, open menu, wait one second, sample gfxinfo and meminfo. Before the application-wide light update vs after, p50/p90/p95 in ms were 16/30/36 vs 14/23/31. PSS 172258 vs 168737 KiB. Cold launch 1687 vs 1706 ms. Final Android jank 26 of 317 frames. This is a single observation with variable mascot motion and device load. No claim of a general speedup or battery improvement.
+
+### Motion and legibility follow-up (2026-12-16)
+Owner requested smoother Continue and route changes, readable low-vision typography, title-initial demo words, fewer empty regions except reserved variable content, and glass activity circles and panels with limited overhead. Baseline 4cb55ee2027158793ed0e3dabc4d14cb0165b2a6 on PR #10.
+
+- [Atkinson Hyperlegible Next](https://github.com/google/fonts/tree/main/ofl/atkinsonhyperlegiblenext) adopted locally for reading. Font Git blob 92a357554bdcca62a7e80d5e3724bf4eb8932e5e and bundled OFL blob 88955733b80000358ef3e5521f3369b276e066a9. License in About. Preserve display face for headlines. Initial titlecase changes presentation only and preserves the rest of the spelling.
+- [Jetsnack](https://github.com/android/compose-samples/blob/main/Jetsnack/app/src/main/java/com/example/jetsnack/ui/JetsnackApp.kt) informed coordinated layer fades and persistent navigation state. Use existing Compose layers for direction and easing. Keep one live destination, avoiding duplicate lesson effects. The progress track stays fixed. Feedback departs over 105 ms and the next body settles over 360 ms. Reduced motion skips the handoff.
+- [AndroidLiquidGlass Lens](https://github.com/Kyant0/AndroidLiquidGlass/blob/28df770f7a7b4e5aec58b3a27e4e242c72739625/backdrop/src/commonMain/kotlin/com/kyant/backdrop/effects/Lens.kt) informed separating refraction width and displacement. Our circular lens samples the existing 72 KiB illumination map with a half-diameter radius, preserving node fill and icon. Cached brushes supply the reflections. No live blur capture, new animation timer, vendor SDK or copied reference code.
+- [Apple typography](https://developer.apple.com/design/human-interface-guidelines/typography) and [motion](https://developer.apple.com/design/human-interface-guidelines/motion) informed hierarchy, scaling, and the stable anchor. The question reserves space for variable feedback and a midpoint caption. At 200% the first candidate needed scrolling for the last choice. Tighter insets and a smaller guide brought all three into view on the HONOR. Scroll remains for longer prompts.
+
+One shader and paint are remembered per mounted lens. Only the soft circular lighting sample ignores shifts under 24 physical pixels. Geometry and hit bounds retain full precision. The OFL is verbatim including upstream trailing space on line 21.
+
+Same debug Home swipe/drawer method as above. The earlier build measured 14/23/31 ms and 168737 KiB PSS once. First candidate measured 14/27/36 and 174180 KiB with 24/318 frames janky. Final three cold starts in ms, gfxinfo percentiles, janky/total frames and PSS in KiB follow.
+
+| Launch | p50 | p90 | p95 | Janky | PSS |
+| --- | --- | --- | --- | --- | --- |
+| 1690 | 14 | 26 | 38 | 23/306 | 178256 |
+| 1860 | 15 | 27 | 32 | 32/314 | 167364 |
+| 1798 | 13 | 25 | 30 | 18/313 | 171936 |
+
+No demonstrated across-the-board resource reduction. These samples do not measure every navigation frame. The audit captures cover recognition, all four self-ratings, Home, drawer, Library, Progress and Settings. Accessibility checks here are a 200% sample and visual review, not certification. Verify longer user decks and subjective timing with the owner.

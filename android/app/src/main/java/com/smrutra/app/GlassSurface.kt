@@ -147,6 +147,12 @@ private const val FinishLight = """
         float edge = 1.0-smoothstep(0.0, radius*.048,d);
         float x = uv.x - mix(-0.38,1.38,phase) + uv.y*.16;
         float glimmer = phase < .999 ? exp(-x*x*68.0) : 0.0;
+        // Transparent circular lens over the existing activity colour and depth.
+        if (kind > 2.5) {
+            float opacity = .035 + .37*rim + .22*edge;
+            float3 glass = rgb + .13 + (.16 + .48*spec)*rim + .23*edge;
+            return half4(min(glass, float3(1.0))*opacity, opacity);
+        }
         if(kind > 1.5) {
             rgb = mix(float3(.24,.73,1.0),float3(.36,.93,.89),uv.x);
             rgb += (field(src)-.18)*.29 + pressure*.09;
@@ -162,35 +168,51 @@ private const val FinishLight = """
 internal fun Modifier.finishLight(kind: Int, viewport: Offset, phase: () -> Float,
                                   pressure: () -> Float = { 0f }): Modifier = composed {
     if (Build.VERSION.SDK_INT < 33 || androidx.compose.ui.res.booleanResource(R.bool.audit_solid_chrome)) {
-        background(when (kind) { 0 -> Color(0xFF102333); 1 -> Color(0xFF23394E); else -> Color(0xFF65D8FA) })
+        background(when (kind) { 3 -> Color.Transparent; 0 -> Color(0xFF102333); 1 -> Color(0xFF23394E); else -> Color(0xFF65D8FA) })
     } else if (kind == 0) {
         finishShader(kind, viewport, { Offset.Zero }, phase, pressure)
     } else {
         var origin by remember { mutableStateOf(Offset.Zero) }
-        onGloballyPositioned { origin = it.positionInWindow() }
+        onGloballyPositioned {
+            val pos = it.positionInWindow()
+            // Lighting is low frequency. Leave geometry and hit testing at full precision.
+            if (kind != 3 || (pos - origin).getDistanceSquared() >= 24f * 24f) origin = pos
+        }
             .finishShader(kind, viewport, { origin }, phase, pressure)
     }
 }
 
 @RequiresApi(33)
+@androidx.compose.runtime.Composable
 private fun Modifier.finishShader(kind: Int, viewport: Offset, origin: () -> Offset,
-                                  phase: () -> Float, pressure: () -> Float) = drawWithCache {
-    val shader = RuntimeShader(FinishLight).apply {
-        val clamp = android.graphics.Shader.TileMode.CLAMP
-        setInputShader("illumination", android.graphics.BitmapShader(illumination, clamp, clamp).apply {
-            setFilterMode(android.graphics.BitmapShader.FILTER_MODE_LINEAR)
-        })
-        setFloatUniform("bounds", size.width, size.height)
-        setFloatUniform("viewport", viewport.x, viewport.y)
-        setFloatUniform("radius", minOf(28.dp.toPx(), size.height*.5f))
-        setFloatUniform("kind", kind.toFloat())
+                                  phase: () -> Float, pressure: () -> Float): Modifier {
+    // One mutable shader per mounted lens. Do not rebuild its program during recomposition.
+    val shader = remember(kind, viewport) {
+        RuntimeShader(FinishLight).apply {
+            val clamp = android.graphics.Shader.TileMode.CLAMP
+            setInputShader("illumination", android.graphics.BitmapShader(illumination, clamp, clamp).apply {
+                setFilterMode(android.graphics.BitmapShader.FILTER_MODE_LINEAR)
+            })
+            setFloatUniform("viewport", viewport.x, viewport.y)
+            setFloatUniform("kind", kind.toFloat())
+            if (kind == 3) {
+                setFloatUniform("phase", 1f)
+                setFloatUniform("pressure", 0f)
+            }
+        }
     }
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
-    onDrawBehind {
-        val start = origin()
-        shader.setFloatUniform("origin", start.x, start.y)
-        shader.setFloatUniform("phase", phase())
-        shader.setFloatUniform("pressure", pressure())
-        drawIntoCanvas { it.nativeCanvas.drawRect(0f,0f,size.width,size.height,paint) }
+    val paint = remember(shader) { Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader } }
+    return drawWithCache {
+        shader.setFloatUniform("bounds", size.width, size.height)
+        shader.setFloatUniform("radius", if (kind == 3) size.minDimension / 2 else minOf(28.dp.toPx(), size.height*.5f))
+        onDrawBehind {
+            val start = origin()
+            shader.setFloatUniform("origin", start.x, start.y)
+            if (kind != 3) {
+                shader.setFloatUniform("phase", phase())
+                shader.setFloatUniform("pressure", pressure())
+            }
+            drawIntoCanvas { it.nativeCanvas.drawRect(0f,0f,size.width,size.height,paint) }
+        }
     }
 }
