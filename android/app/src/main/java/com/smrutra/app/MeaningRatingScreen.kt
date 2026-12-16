@@ -52,6 +52,7 @@ internal fun MeaningRatingScreen(app: AppController) {
     val pose = when {
         slot?.recognized == true -> "correct"
         slot?.recognized == false -> "try_again"
+        recognition && selection != null -> "hint"
         else -> when (slot?.selfRating) {
         "Again" -> "try_again"
         "Hard" -> "assisted"

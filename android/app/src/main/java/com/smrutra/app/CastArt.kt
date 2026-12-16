@@ -38,7 +38,10 @@ internal val LocalRachelDay = androidx.compose.runtime.staticCompositionLocalOf<
 internal val LocalRachelLook = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
 
 private fun rachelLessonLookPath(look: String, pose: String): String {
-    val gesture = if (pose == "cheer") "cheer" else "plead"
+    val gesture = when (pose) {
+        "think", "support", "cheer" -> pose
+        else -> "plead"
+    }
     return "cast/lesson-looks/$look-$gesture.webp"
 }
 
@@ -102,7 +105,7 @@ private fun CastPortraitForGuide(
         val original = castPaths(guide.id, preset.id)
         val paths = if (guide.id == "recall" && day != null) {
             val requested = rachelWardrobePath(day, "lesson", wardrobePose)
-            listOfNotNull(look?.let { rachelLessonLookPath(it, wardrobePose) }, requested) + original
+            listOfNotNull(look?.let { rachelLessonLookPath(it, if (preset.id == "hint") "plead" else wardrobePose) }, requested) + original
         } else original
         value = withContext(Dispatchers.IO) { CastCache.load(assets, paths, sample) }
     }
@@ -179,7 +182,8 @@ internal fun RachelCelebration(
             }
             try {
                 frame = load("neutral") ?: settled
-                val gesture = load(if (finalPose.id == "celebrate") "face.laughter" else "celebrate")
+                val gesture = if (outcome == FeedbackEvent.Missed) settled
+                    else load(if (finalPose.id == "celebrate") "face.laughter" else "celebrate")
                 delay(100)
                 frame = gesture ?: settled
                 lift.snapTo(1f)

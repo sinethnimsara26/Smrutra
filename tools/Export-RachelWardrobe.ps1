@@ -10,6 +10,7 @@ $grids = @(
     @{ File = 'sat-sun.png'; Days = @(6, 7); Split = 861 },
     @{ File = 'mon-thu-lesson.png'; Days = @(1, 2, 3, 4); Split = 442; LessonOnly = $true },
     @{ File = 'fri-sun-lesson.png'; Days = @(5, 6, 7); Split = 510; LessonOnly = $true },
+    @{ File = 'extra-reactions.png'; Days = @('crop', 'v-neck', 'beach'); Split = 512; LessonOnly = $true; ExtraTops = $true; Reactions = $true },
     @{ File = 'extra-tops.png'; Days = @('crop', 'v-neck', 'beach'); Split = 513; LessonOnly = $true; ExtraTops = $true }
 )
 $manifest = @()
@@ -26,10 +27,11 @@ foreach ($grid in $grids) {
         $dayDir = (New-Item -ItemType Directory -Force $folder).FullName
         $left = [int][Math]::Floor($column * $width / $grid.Days.Count)
         $right = [int][Math]::Floor(($column + 1) * $width / $grid.Days.Count)
-        $poses = if ($grid.ExtraTops) { @('plead','cheer') } elseif ($grid.LessonOnly) { @('think', 'support') } else { @('ready', 'cheer') }
+        $poses = if ($grid.Reactions) { @('support', 'think') } elseif ($grid.ExtraTops) { @('plead','cheer') } elseif ($grid.LessonOnly) { @('think', 'support') } else { @('ready', 'cheer') }
         foreach ($pose in $poses) {
-            $top = if ($pose -in @('ready', 'think', 'plead')) { 0 } else { $grid.Split }
-            $bottom = if ($pose -in @('ready', 'think', 'plead')) { $grid.Split } else { $height }
+            $first = $pose -eq $poses[0]
+            $top = if ($first) { 0 } else { $grid.Split }
+            $bottom = if ($first) { $grid.Split } else { $height }
             $inputCell = "format=rgba,crop=$($right-$left):$($bottom-$top):${left}:${top}:exact=1"
             $stats = & ffmpeg -hide_banner -i $source -vf "$inputCell,alphaextract,bbox=min_val=100" -frames:v 1 -f null NUL 2>&1
             $bounds = [regex]::Match(($stats -join "`n"), 'x1:(\d+) x2:(\d+) y1:(\d+) y2:(\d+)')
