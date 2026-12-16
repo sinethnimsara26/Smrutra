@@ -1,5 +1,6 @@
 package com.smrutra.app
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -26,34 +27,48 @@ class JourneyPopupPositionTest {
         assertEquals(JourneyPopupPointer(202, pointsUp = false), placement.pointer)
     }
 
-    @Test fun scrollingRecognitionKeepsThePointerAndCardBelowTheWaist() {
+    @Test fun blockedUntilRingClearsWaistThenPointerTracksEveryPixel() {
         val guard = MascotGuard(620, 975, 1578)
-        for (top in listOf(580, 620, 655, 700)) {
-            val band = checkNotNull(guard.slot(top, 196, 32))
-            assertEquals(true, band.below)
-            assertEquals(1007, band.top)
+        for (top in listOf(100, 580, 620, 655, 700, 778)) {
+            assertEquals(null, guard.slot(top, 196, 32))
+        }
+        for (top in 779..915) {
+            val slot = checkNotNull(guard.slot(top, 196, 32))
+            assertEquals(true, slot.below)
+            assertEquals(top + 196 + 32, slot.top)
         }
     }
 
-    @Test fun allScrollOffsetsProtectTheUpperBodyIncludingTallCards() {
-        for (scale in 1..4) {
-            val guard = MascotGuard(310 * scale, 488 * scale, 789 * scale)
-            for (top in 0..789 * scale step 7) {
-                val band = checkNotNull(guard.slot(top, 98 * scale, 16 * scale))
-                val provider = JourneyPopupPosition(16 * scale, band)
-                for (requested in listOf(185, 260, 470)) {
-                    val height = minOf(requested * scale, band.height)
-                    val pos = provider.calculatePosition(IntRect(0, top, 98 * scale, top + 98 * scale),
-                        IntSize(360 * scale, 805 * scale), LayoutDirection.Ltr, IntSize(316 * scale, height))
-                    assertEquals(true, pos.y >= band.top && pos.y + height <= band.bottom)
-                    assertEquals(true, pos.y >= guard.waist + 16 * scale ||
-                        pos.y + height <= guard.head - 16 * scale)
+    @Test fun singleAndDoublePathsCanMoveDownWithoutLosingTheFirstCircle() {
+        for (height in listOf(360, 520, 647, 850, 1000)) {
+            val travel = pathTravel(height.dp)
+            for (count in 1..2) {
+                val top = travel.top.value.toInt()
+                val range = top + count * 168 + travel.bottom.value.toInt() - height
+                assertEquals(true, range > 0)
+                assertEquals(true, top + 104 <= height)
+                val waist = height / 2 + minOf(310, height) * 6 / 100
+                val guard = MascotGuard(0, waist, height)
+                for (i in 0 until count) {
+                    val lowest = top + i * 168 + 3
+                    assertEquals(true, (0..range).any { guard.slot(lowest - it, 98, 16) != null })
                 }
             }
         }
     }
 
-    @Test fun noTapTargetWhenNeitherSideCanFitAnAction() {
-        assertEquals(null, MascotGuard(120, 204, 295).slot(100, 98, 16))
+    @Test fun everyAllowedPositionIsAttachedToItsRingAndClearsRachel() {
+        for (scale in 1..4) {
+            val guard = MascotGuard(310 * scale, 488 * scale, 789 * scale)
+            for (top in 0..789 * scale step 7) {
+                val slot = guard.slot(top, 98 * scale, 16 * scale) ?: continue
+                val height = minOf(240 * scale, slot.height)
+                val pos = JourneyPopupPosition(16 * scale, slot).calculatePosition(
+                    IntRect(0, top, 98 * scale, top + 98 * scale),
+                    IntSize(360 * scale, 805 * scale), LayoutDirection.Ltr, IntSize(316 * scale, height))
+                assertEquals(true, pos.y >= guard.waist + 16 * scale && pos.y + height <= guard.floor)
+                assertEquals(if (slot.below) top + 114 * scale else top - height - 16 * scale, pos.y)
+            }
+        }
     }
 }

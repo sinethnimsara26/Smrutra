@@ -154,15 +154,6 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
     LaunchedEffect(app.course, snapshot, today, planAvailability) {
         if (snapshot != null) app.refreshRecallPath(app.course, app.now)
     }
-    LaunchedEffect(plans, today) {
-        if (initializedDay != today && plans.any { it.plan.day == today }) {
-            list.scrollToItem(target)
-            initializedDay = today
-        } else if (initializedDay == null && plans.isNotEmpty()) {
-            list.scrollToItem(target)
-            initializedDay = today
-        }
-    }
     BackHandler(menu) { menu = false }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().chromeBackdrop().heightIn(min = 64.dp).padding(horizontal = 12.dp),
@@ -242,8 +233,18 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                     .coerceAtMost((maxWidth.value - laneMinimum).coerceIn(0f, 260f)).toInt()
                 val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .88f)
                 var guard by remember { mutableStateOf<MascotGuard?>(null) }
+                val travel = pathTravel(maxHeight)
+                val initialOffset = with(LocalDensity.current) {
+                    (if (plans.size <= 2) travel.top * .42f else travel.top).roundToPx()
+                }
+                LaunchedEffect(plans, today) {
+                    if (initializedDay != today && (initializedDay == null || plans.any { it.plan.day == today })) {
+                        list.scrollToItem(target, initialOffset)
+                        initializedDay = today
+                    }
+                }
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 36.dp),
+                    contentPadding = PaddingValues(top = travel.top, bottom = travel.bottom),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     itemsIndexed(plans, key = { _, node -> node.plan.id }) { index, node ->
                         Column(Modifier.fillMaxWidth()) {
@@ -361,8 +362,8 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
         var circleTop by remember { mutableIntStateOf(Int.MIN_VALUE) }
         val slot = if (scrolling || circleTop == Int.MIN_VALUE) null else guard?.slot(
             circleTop, with(density) { 98.dp.roundToPx() }, margin)
-        LaunchedEffect(expanded, scrolling) {
-            if (expanded && scrolling) dismiss()
+        LaunchedEffect(expanded, slot == null) {
+            if (expanded && slot == null) dismiss()
         }
         Column(Modifier.width(if (LocalDensity.current.fontScale > 1.15f) 154.dp else 120.dp)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, enabled = slot != null, onClick = open)
@@ -515,8 +516,17 @@ internal fun ExtraRecallScreen(app: AppController) {
                 .coerceAtMost((maxWidth.value - laneMinimum).coerceIn(0f, 260f)).toInt()
             val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .88f)
             var guard by remember { mutableStateOf<MascotGuard?>(null) }
+            val travel = pathTravel(maxHeight)
+            val initialOffset = with(LocalDensity.current) { (travel.top * .42f).roundToPx() }
+            var positioned by rememberSaveable(origin?.id) { mutableStateOf(false) }
+            LaunchedEffect(packs.isNotEmpty()) {
+                if (packs.isNotEmpty() && !positioned) {
+                    list.scrollToItem(0, initialOffset)
+                    positioned = true
+                }
+            }
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(top = travel.top, bottom = travel.bottom),
                 verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 itemsIndexed(packs, key = { _, pack -> pack.plan.id }) { index, pack ->
                     Box(Modifier.aroundRachel(list, index, portraitSize)) {
@@ -561,14 +571,28 @@ private fun LayoutCoordinates.mascotGuard(): MascotGuard {
         viewport.positionInWindow().y.roundToInt() + viewport.size.height)
 }
 
+internal data class PathTravel(val top: androidx.compose.ui.unit.Dp, val bottom: androidx.compose.ui.unit.Dp)
+
+// Leading and trailing space let even a single activity cross the safe band.
+// At either limit the end circle remains fully inside the viewport.
+internal fun pathTravel(height: androidx.compose.ui.unit.Dp): PathTravel {
+    val limit = (height - 108.dp).coerceAtLeast(0.dp)
+    val top = maxOf(height * .435f, height * .5f - 72.dp).coerceAtMost(limit)
+    return PathTravel(top, (height * .61f).coerceAtMost(limit))
+}
+
 internal data class MascotGuard(val head: Int, val waist: Int, val floor: Int) {
     fun slot(circleTop: Int, diameter: Int, gap: Int): PopupSlot? {
-        val lower = PopupSlot(maxOf(waist, circleTop + diameter) + gap, floor - gap, true)
-        val upper = PopupSlot(gap * 3, minOf(head, circleTop) - gap, false)
-        // Prefer the space below when the entire normal card fits. The contents
-        // scroll at large font sizes. Never squeeze the action into a sliver.
-        val best = if (lower.height >= gap * 15 || lower.height >= upper.height) lower else upper
-        return best.takeIf { it.height >= gap * 7 }
+        // Never move a panel away from the tapped ring to avoid the mascot.
+        // Wait until the user has scrolled the ring far enough down the path.
+        val tip = circleTop + diameter + gap
+        if (circleTop + diameter < waist || circleTop + diameter > floor) return null
+        val lower = PopupSlot(tip, floor - gap, true)
+        val minimum = minOf(gap * 7, ((floor - waist) * .7f).toInt()).coerceAtLeast(gap * 5)
+        if (lower.height >= minimum) return lower
+        // A low ring may also have room directly above it, below the waist.
+        val upper = PopupSlot(waist + gap, circleTop - gap, false)
+        return upper.takeIf { it.height >= minimum }
     }
 }
 
