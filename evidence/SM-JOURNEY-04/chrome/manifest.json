@@ -1,0 +1,336 @@
+{
+  "files": [
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "1-glass-library-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:50:55.9628249Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "1-glass-library",
+      "result": [
+        "Total frames rendered: 536",
+        "Janky frames: 6 (1.12%)",
+        "95th percentile: 15ms",
+        "95th gpu percentile: 6ms"
+      ],
+      "utc": "2026-12-16T09:50:47.8712748Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "51C501F9D2EAFCB3B57F78F7D136124FF8C3E7D5380A3FFB2DF8B7A38EF500CB",
+      "id": "1-glass-path-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:50:45.0861427Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 280986
+    },
+    {
+      "sha256": "B7A20324FC1D96012C5FED80DA5B7705E496EED735CD9C473E4AD5085B99C703",
+      "id": "1-glass-path",
+      "result": [
+        "Total frames rendered: 376",
+        "Janky frames: 60 (15.96%)",
+        "95th percentile: 48ms",
+        "95th gpu percentile: 6ms"
+      ],
+      "utc": "2026-12-16T09:50:35.6056660Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 290321
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "2-solid-library-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:51:24.4138131Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "2-solid-library",
+      "result": [
+        "Total frames rendered: 543",
+        "Janky frames: 5 (0.92%)",
+        "95th percentile: 14ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:51:16.3780218Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "C8680E7C7B9200348B05A7BB61EBF3418488EF547D15E5AB6DCB9751004A411C",
+      "id": "2-solid-path-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:51:13.5808414Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 265793
+    },
+    {
+      "sha256": "7951477128619B4D01343BEA23C9FD872340F08B42EADCE8D5F6323F35848CAA",
+      "id": "2-solid-path",
+      "result": [
+        "Total frames rendered: 467",
+        "Janky frames: 67 (14.35%)",
+        "95th percentile: 40ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:51:04.2096632Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 267365
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "3-solid-library-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:51:52.6521143Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "3-solid-library",
+      "result": [
+        "Total frames rendered: 540",
+        "Janky frames: 6 (1.11%)",
+        "95th percentile: 14ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:51:44.5256747Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "70A08D71BA76FCCEC1F349FA535CF17A306E9C311871E329D30623029B46EE63",
+      "id": "3-solid-path-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:51:41.7108803Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 267300
+    },
+    {
+      "sha256": "7951477128619B4D01343BEA23C9FD872340F08B42EADCE8D5F6323F35848CAA",
+      "id": "3-solid-path",
+      "result": [
+        "Total frames rendered: 460",
+        "Janky frames: 63 (13.70%)",
+        "95th percentile: 44ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:51:32.4617038Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 267365
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "4-glass-library-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:52:20.9917996Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "4-glass-library",
+      "result": [
+        "Total frames rendered: 537",
+        "Janky frames: 7 (1.30%)",
+        "95th percentile: 14ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:52:12.9549002Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "4596DB2B3BFDFE07F75E38CB353AAAE7E0541EC810B05665F6B01D562485B9AD",
+      "id": "4-glass-path-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:52:10.1638168Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 287968
+    },
+    {
+      "sha256": "B7A20324FC1D96012C5FED80DA5B7705E496EED735CD9C473E4AD5085B99C703",
+      "id": "4-glass-path",
+      "result": [
+        "Total frames rendered: 478",
+        "Janky frames: 59 (12.34%)",
+        "95th percentile: 42ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:52:00.7503770Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 290321
+    },
+    {
+      "sha256": "6B3BB46E2A31890680CA86C96C682F17F6DD403F0A547307EF3795E7C03EB6AA",
+      "id": "menu",
+      "result": "captured",
+      "utc": "2026-12-16T09:50:15.6051825Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 68033
+    },
+    {
+      "sha256": "B7A20324FC1D96012C5FED80DA5B7705E496EED735CD9C473E4AD5085B99C703",
+      "id": "start",
+      "result": "captured",
+      "utc": "2026-12-16T09:50:11.9118581Z",
+      "build": "bdac5ddc5ca173dbad641e36e47c9eb6d27f2b90",
+      "variant": "audit debug",
+      "bytes": 290321
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "1-layer-library-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:52:52.8980615Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "1-layer-library",
+      "result": [
+        "Total frames rendered: 525",
+        "Janky frames: 7 (1.33%)",
+        "95th percentile: 14ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:52:44.6753364Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "DE26BD2F8BF636B6AB233EFD5EB9FFD31F588C770D0073EA3968EF11D59781A5",
+      "id": "1-layer-path-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:52:41.8241348Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 292015
+    },
+    {
+      "sha256": "C285CB9E7CCE648B8E28B4E96FEF9FF85EA36CCE36ADD08455E42E0A35D969F7",
+      "id": "1-layer-path",
+      "result": [
+        "Total frames rendered: 478",
+        "Janky frames: 37 (7.74%)",
+        "95th percentile: 32ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:52:32.3249742Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 292173
+    },
+    {
+      "sha256": "4FAA0BAAA838347C0528A61A01B30AB1E5E45B868F546250D44CCC6DCC2D9367",
+      "id": "2-layer-library-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:53:21.3014923Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 129574
+    },
+    {
+      "sha256": "925390C07991D2F4CCAB665089997662EBEA59469AAAB69DD18B2B86FA320770",
+      "id": "2-layer-library",
+      "result": [
+        "Total frames rendered: 534",
+        "Janky frames: 6 (1.12%)",
+        "95th percentile: 14ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:53:13.1900966Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 129473
+    },
+    {
+      "sha256": "D636666D6A1BDC728BEF85D9140A834BF3C83412C306A01A4CFD6C9721923F5F",
+      "id": "2-layer-path-end",
+      "result": "captured",
+      "utc": "2026-12-16T09:53:10.3728556Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 293598
+    },
+    {
+      "sha256": "C285CB9E7CCE648B8E28B4E96FEF9FF85EA36CCE36ADD08455E42E0A35D969F7",
+      "id": "2-layer-path",
+      "result": [
+        "Total frames rendered: 478",
+        "Janky frames: 42 (8.79%)",
+        "95th percentile: 34ms",
+        "95th gpu percentile: 5ms"
+      ],
+      "utc": "2026-12-16T09:53:01.0066871Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 292173
+    },
+    {
+      "sha256": "098FD666FD8F8472BCDFBFEDCA6D06A2A3D21785F65E10344C627A6BE4E5845D",
+      "id": "cancelled",
+      "result": "captured",
+      "utc": "2026-12-16T09:53:40.9094128Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 286188
+    },
+    {
+      "sha256": "45C61DFF4CEF276349AD7EAEE7355FDCEF507C237A68673C6150F6B01871617A",
+      "id": "installed",
+      "result": "captured",
+      "utc": "2026-12-16T09:54:53.4368815Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "release",
+      "bytes": 282310
+    },
+    {
+      "sha256": "6E5E8E0B4967F98150739F53EE52210F72409EC412D0361D22283C3700E61BFF",
+      "id": "opened",
+      "result": "captured",
+      "utc": "2026-12-16T09:53:34.9516456Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 239947
+    },
+    {
+      "sha256": "D636666D6A1BDC728BEF85D9140A834BF3C83412C306A01A4CFD6C9721923F5F",
+      "id": "restored",
+      "result": "captured",
+      "utc": "2026-12-16T09:53:26.6964162Z",
+      "build": "46248df6e2b0a69feec20cf241422134f97a8260",
+      "variant": "audit debug",
+      "bytes": 293598
+    }
+  ],
+  "font": 1,
+  "viewport": "720x1610 cropped 74 top 32 bottom"
+}
