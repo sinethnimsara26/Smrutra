@@ -1,0 +1,58 @@
+{
+  "files": [
+    {
+      "utc": "2026-12-16T12:31:15.6843912Z",
+      "id": "bubble.mp4",
+      "bytes": 407800,
+      "sha256": "5CD44F537196FBB246ED95A68875FBFF47ED9CEC362DDFB50103E37E69497629"
+    },
+    {
+      "utc": "2026-12-16T12:31:15.9820811Z",
+      "id": "bub.jpg",
+      "bytes": 24700,
+      "sha256": "5F67DDF84E8D4F3470D815F20DA49C0BF66FA308D503B85E96E89FED1A857D6B"
+    },
+    {
+      "utc": "2026-12-16T12:31:47.8086307Z",
+      "id": "anchorBlocked.png",
+      "bytes": 293420,
+      "sha256": "A92FB06ACA7C8C8AC23677B0D7AE32CC42FAD821D312AA96F002DF2FB7FE86CC"
+    },
+    {
+      "utc": "2026-12-16T12:31:47.9548068Z",
+      "id": "anchorOpen.png",
+      "bytes": 307316,
+      "sha256": "F86047007EA63B1FE3B068231F928D755A6D1F9620E3B29CC319EBC1C3B40341"
+    },
+    {
+      "utc": "2026-12-16T12:31:48.0864227Z",
+      "id": "oneBlocked.png",
+      "bytes": 218697,
+      "sha256": "4F3CACE23C2F31B540AD5AA06824D4004C1B263090CE2F897852EA3A8044E7D5"
+    },
+    {
+      "utc": "2026-12-16T12:31:48.2298597Z",
+      "id": "oneLimit.png",
+      "bytes": 219790,
+      "sha256": "81EAD0940033D05E977886DDFFB8BFACC1C72435E0660B94A804F545C0281278"
+    },
+    {
+      "utc": "2026-12-16T12:31:48.3538985Z",
+      "id": "oneLimitAgain.png",
+      "bytes": 219790,
+      "sha256": "81EAD0940033D05E977886DDFFB8BFACC1C72435E0660B94A804F545C0281278"
+    },
+    {
+      "utc": "2026-12-16T12:31:48.4874015Z",
+      "id": "oneOpen.png",
+      "bytes": 266378,
+      "sha256": "68E85BDA1A955A2981F0CA03D5AA3B5DEA9029BC1CC45FAFFD0AE67081F5C23A"
+    }
+  ],
+  "timing": "60 fps export and 2 fps sheet",
+  "variant": "arm64 release API 34",
+  "build": "5041f5cb7afcd09859a310477c2625bfe04c4488e4dfd791f39da64266ef8337",
+  "fontScale": 1.0,
+  "commit": "964719b84358f714ade7ab49a967dd9e6632d04c",
+  "test": "English 2/4 and Hindi 0/3 tap gate and bounded drag"
+}

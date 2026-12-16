@@ -1,0 +1,1 @@
+English recognition tap at 530,710 stayed closed. After dragging down, 550,915 opened Continue. Hindi single Recall tap at 525,712 stayed closed. Full-screen label Y moved from 820 to 1056 px and remained 1056 after another long downward drag. Tap at 545,955 opened Start. The silent recording repeats the Hindi sequence. System bars cropped. Two-item reachability tested on host.
