@@ -1,2 +1,5 @@
 # UI recovery source index — 2026-12-16
 See [SM-JOURNEY-03](../prompts/codex/016-game-ui-component-recovery.md) for pinned upstream commits, exact files, observed mechanisms and licensing. MIT candidates: sanidhyy/duolingo-clone (path/button/quiz), Sandipan006/react-native-3d-animated-buttons (spring press mechanics/test), Open-Apps-Studio/lingo-lessons (local-first and raised button), Swapnil-J-Patil/Delightful_Animations (native animation). Public unlicensed Compose examples and mobile clone demos are behavioral references only. Source listing and several relevant functions inspected by coordinating assistant; no code imported yet, no upstream demos run by assistant, no production reliability claim. Codex must record actual adoption and device validation. Keep third-party media out of public repo. No stack replacement.
+
+## U032 glass and motion sources
+See prompt 017 A for pinned Kyant0/AndroidLiquidGlass Apache-2.0, shufajiaok/LiquidGlass MIT, DimiVlachos/compose-lab MIT, explicit mobile Duo clone demo and source paths. Inspected Kyant LiquidButton and upstream README/tree, not device-tested or imported yet. Compatibility/perf trial mandatory.
