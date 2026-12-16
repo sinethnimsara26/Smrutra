@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
@@ -54,6 +55,30 @@ import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// Read scroll position during placement, so scrolling never recomposes the cards.
+// The middle of the viewport clears the mascot. Both ends return to the left.
+private fun Modifier.aroundRachel(
+    list: androidx.compose.foundation.lazy.LazyListState,
+    index: Int,
+    portrait: Int,
+) = layout { measurable, constraints ->
+    val child = measurable.measure(constraints.copy(minWidth = 0))
+    val width = constraints.maxWidth
+    val travel = (width - child.width).coerceAtLeast(0)
+    val outer = minOf(travel - 6.dp.roundToPx(), portrait.dp.roundToPx() + 18.dp.roundToPx())
+        .coerceAtLeast(0)
+    layout(width, child.height) {
+        val viewport = list.layoutInfo
+        val item = viewport.visibleItemsInfo.firstOrNull { it.index == index }
+        val height = (viewport.viewportEndOffset - viewport.viewportStartOffset).coerceAtLeast(1)
+        val center = (item?.offset ?: 0) - viewport.viewportStartOffset + child.height / 2f
+        val distance = kotlin.math.abs(2f * center / height - 1f).coerceIn(0f, 1f)
+        val bend = distance * distance
+        val inset = if (fontScale > 1.15f) .30f else .17f
+        val inner = (width * inset).coerceAtMost(outer.toFloat())
+        child.placeRelative((outer - (outer - inner) * bend).toInt(), 0)
+    }
+}
 internal val JourneyGlyphBackground = Color(0xFF172830)
 internal val JourneyGlyphForeground = Color(0xFFF5FCFC)
 internal val JourneyCaption = Color(0xFFC1E0E2)
@@ -191,20 +216,16 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
         } else {
             BoxWithConstraints(Modifier.weight(1f)) {
                 val fontScale = LocalDensity.current.fontScale
-                val portraitSize = (maxWidth.value * if (fontScale >= 1.5f) .27f else .35f)
-                    .coerceIn(84f, 154f).toInt()
-                val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .78f)
+                val laneMinimum = if (fontScale >= 1.5f) 164f else 146f
+                val portraitSize = (maxWidth.value * .54f)
+                    .coerceAtMost((maxWidth.value - laneMinimum).coerceIn(0f, 260f)).toInt()
+                val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .88f)
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = portraitSize.dp + 4.dp, end = 14.dp, bottom = 36.dp),
+                    contentPadding = PaddingValues(bottom = 36.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     itemsIndexed(plans, key = { _, node -> node.plan.id }) { index, node ->
                         Column(Modifier.fillMaxWidth()) {
-                            Box(Modifier.fillMaxWidth(), contentAlignment =
-                                when (index % 8) {
-                                    0, 4 -> Alignment.Center
-                                    1, 2, 3 -> Alignment.CenterEnd
-                                    else -> Alignment.CenterStart
-                                }) {
+                            Box(Modifier.aroundRachel(list, index, portraitSize)) {
                                 RecallNode(node, selectedId == node.plan.id,
                                     open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
                                     start = { app.startJourney(node) },
@@ -218,7 +239,8 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                     }
                 }
                 Box(Modifier.align(Alignment.CenterStart)
-                    .width(portraitSize.dp).height(portraitHeight)
+                    .width(portraitSize.dp).height(portraitHeight)) {
+                    Box(Modifier.align(Alignment.Center).fillMaxSize(.58f)
                     .clickable(interactionSource = null, indication = null, onClickLabel = "Return to today", role = Role.Button) {
                         selectedId = null
                         scope.launch {
@@ -226,7 +248,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit) {
                             highlightedId = plans.getOrNull(target)?.plan?.id
                             highlightRequest++
                         }
-                    }) {
+                    })
                     val visiblePlans = plans.filter { it.plan.day == visibleDay }
                     val resolved = visiblePlans.sumOf { it.resolved }
                     val total = visiblePlans.sumOf { it.plan.plannedTotal }
@@ -310,13 +332,13 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
         val pressed by interaction.collectIsPressedAsState()
         val progress = animateFloatAsState(resolved.toFloat() / total,
             tween(if (reducedMotion) 0 else 320), label = "Activity progress")
-        Column(Modifier.widthIn(min = 116.dp, max = 168.dp)
+        Column(Modifier.width(if (LocalDensity.current.fontScale > 1.15f) 154.dp else 120.dp)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = open)
             .padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Box(Modifier.size(130.dp).drawBehind {
-                val stroke = 9.dp.toPx()
+            Box(Modifier.size(94.dp).drawBehind {
+                val stroke = 6.dp.toPx()
                 val inset = stroke / 2
                 val arcSize = Size(size.width - stroke, size.height - stroke)
                 val topLeft = Offset(inset, inset)
@@ -329,15 +351,15 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, open: () -> Unit
                     alpha = halo.value, style = Stroke(2.dp.toPx()))
             }) {
                 GameSurface(color, shadow, pressed || expanded, reducedMotion,
-                    Modifier.align(Alignment.Center).width(99.dp), androidx.compose.foundation.shape.CircleShape, lip = 8.dp) {
-                    Box(Modifier.height(99.dp), contentAlignment = Alignment.Center) {
+                    Modifier.align(Alignment.Center).width(72.dp), androidx.compose.foundation.shape.CircleShape, lip = 6.dp) {
+                    Box(Modifier.height(72.dp), contentAlignment = Alignment.Center) {
                     Text(when {
                         finished -> "✓"
                         contextual -> "✦"
                         rating -> "◆"
                         recognition -> "≋"
                         else -> "↺"
-                    }, fontSize = with(LocalDensity.current) { 39.dp.toSp() }, color = JourneyGlyphBackground,
+                    }, fontSize = with(LocalDensity.current) { 30.dp.toSp() }, color = JourneyGlyphBackground,
                         fontWeight = FontWeight.Black, modifier = Modifier.clearAndSetSemantics {})
                     }
                 }
@@ -452,19 +474,15 @@ internal fun ExtraRecallScreen(app: AppController) {
         if (current < 0) Text("No more questions are ready.", Modifier.padding(vertical = 12.dp))
         BoxWithConstraints(Modifier.weight(1f)) {
             val fontScale = LocalDensity.current.fontScale
-            val portraitSize = (maxWidth.value * if (fontScale >= 1.5f) .27f else .35f)
-                .coerceIn(84f, 154f).toInt()
-            val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .78f)
+            val laneMinimum = if (fontScale >= 1.5f) 164f else 146f
+            val portraitSize = (maxWidth.value * .54f)
+                .coerceAtMost((maxWidth.value - laneMinimum).coerceIn(0f, 260f)).toInt()
+            val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .88f)
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = portraitSize.dp + 4.dp, top = 18.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(top = 18.dp, bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 itemsIndexed(packs, key = { _, pack -> pack.plan.id }) { index, pack ->
-                    Box(Modifier.fillMaxWidth(),
-                        contentAlignment = when (index % 8) {
-                                    0, 4 -> Alignment.Center
-                                    1, 2, 3 -> Alignment.CenterEnd
-                                    else -> Alignment.CenterStart
-                                }) {
+                    Box(Modifier.aroundRachel(list, index, portraitSize)) {
                         val targetIndex = if (current >= 0) current else packs.lastIndex
                         RecallNode(pack, expanded == pack.plan.id, open = { expanded = pack.plan.id },
                             dismiss = { expanded = null }, start = { expanded = null; app.startJourney(pack) },
@@ -473,7 +491,8 @@ internal fun ExtraRecallScreen(app: AppController) {
                 }
             }
             Box(Modifier.align(Alignment.CenterStart)
-                .width(portraitSize.dp).height(portraitHeight).clickable(enabled = packs.isNotEmpty(),
+                .width(portraitSize.dp).height(portraitHeight)) {
+                Box(Modifier.align(Alignment.Center).fillMaxSize(.58f).clickable(enabled = packs.isNotEmpty(),
                 interactionSource = null, indication = null,
                 onClickLabel = "Return to the latest pack", role = Role.Button) {
                 expanded = null
@@ -482,7 +501,9 @@ internal fun ExtraRecallScreen(app: AppController) {
                     val index = if (current >= 0) current else packs.lastIndex
                     if (reduced) list.scrollToItem(index) else list.animateScrollToItem(index)
                 }
-            }) { JourneyRachel(reduced, portraitSize, reacting, day = origin?.day) }
+            })
+                JourneyRachel(reduced, portraitSize, reacting, day = origin?.day)
+            }
         }
     }
 }
