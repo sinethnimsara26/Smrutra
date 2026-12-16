@@ -56,3 +56,5 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 2026-12-15 — U030 development delivery verified on physical API 34. Signed 0.5.0-dev (8) runtime 8a938c641039cd9182e3e70c8b6863df5f1f4949 is installed and launched. PR #10 head 8d14e2090043f3b8e69467e36a6cdb4cfd421e03 adds only audit tests and tooling after the signed runtime. See HANDOFF for the test matrix and reference comparison. Both assignments remain open for acceptance, with residual Library performance, partial reference motion and visual approval recorded.
 
 2026-12-16 — Codex claimed SM-JOURNEY-03 on work/014-continuous-journey and PR #10 from 8d14e20. The existing personal package is the compatibility baseline.
+
+2026-12-16 — SM-JOURNEY-03 development candidate 0.5.1-dev (9) installed and launched as Smrutra Demo, alongside the personal app. Implementation 9c3228ee98ab09591dc69b98e8f6cd43d4c2febf on PR #10. See handoff and local handset comparison. Full acceptance remains open.

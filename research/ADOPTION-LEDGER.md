@@ -9,3 +9,7 @@ Reuse the existing pinned Compose BOM 2026.01.01, Material3 components, Room 2.7
 ## SM-JOURNEY-02 / U030
 
 Reused the existing Compose drawing, native lazy lists, accessibility and popup primitives, app audio/cast infrastructure and the Android audit runner. No dependency changes. The distinct full-body reaction is a targeted edit of the approved Rachel R-C art, supplied locally with the existing portrait build flow. Reference app recordings and screenshots stayed local. ADB screenrecord and FFmpeg were used for the motion audit. The Android host/device test, signing and alignment toolchain stayed on the existing build path. See [handoff](../coordination/HANDOFF.md) for source, checksums and verification.
+
+## SM-JOURNEY-03
+
+Reviewed the actual MIT implementation for the winding activity nodes, stationary button base and spring-travel face, and the matching lip displacement. Adapted these behavioral patterns into Kotlin Compose with existing theme, accessibility actions, and native press cancellation. The original code, exact source files, pinned commits and license notices are recorded in [UI sources on the implementation branch](https://github.com/sinethnimsara26/Smrutra/blob/9c3228ee98ab09591dc69b98e8f6cd43d4c2febf/docs/UI-SOURCES.md). The branch uses existing Compose, Room, Rust SMR2 validation and Android signing tooling. Demo state lives under the separately installed Android application ID.
