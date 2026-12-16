@@ -108,7 +108,9 @@ internal fun SmrutraScreen(
                         }
                         Page.Settings -> Preferences(app, library, importPack, importBackup, export)
                         Page.Extra -> ExtraRecallScreen(app)
-                        Page.Rating -> MeaningRatingScreen(app)
+                        Page.Rating -> androidx.compose.runtime.key(app.meaningPlan?.plan?.id) {
+                            MeaningRatingScreen(app)
+                        }
                         Page.Study -> androidx.compose.runtime.key(app.card?.eventId, app.card?.feedback != null) { Study(app) }
                         Page.Summary -> Summary(app)
                         Page.Auxiliary -> AuxiliaryScreen(app)

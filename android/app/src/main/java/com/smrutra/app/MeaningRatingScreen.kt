@@ -23,9 +23,11 @@ internal fun MeaningRatingScreen(app: AppController) {
     val plan = app.meaningPlan ?: return
     val recognition = plan.plan.mode == JourneyActivity.Recognition.name
     val checkpoint = plan.checkpoint
-    var ordinal by rememberSaveable(plan.plan.id) {
+    var savedOrdinal by rememberSaveable(plan.plan.id) {
         mutableIntStateOf(checkpoint?.ordinal ?: plan.slots.indexOfFirst { !it.resolved })
     }
+    val ordinal = savedOrdinal.takeIf { it in plan.slots.indices }
+        ?: plan.slots.indexOfFirst { !it.resolved }
     val draft = checkpoint?.takeIf { it.ordinal == ordinal }
     var revealed by rememberSaveable(plan.plan.id, ordinal) { mutableStateOf(draft?.fullAnswer == true) }
     var selection by rememberSaveable(plan.plan.id, ordinal) {
@@ -38,7 +40,7 @@ internal fun MeaningRatingScreen(app: AppController) {
     val close = { app.closeMeaning(slot, revealed, selection) }
     BackHandler { close() }
     val continueLesson = {
-        app.advanceMeaning { ordinal = plan.slots.indexOfFirst { !it.resolved } }
+        app.advanceMeaning { savedOrdinal = plan.slots.indexOfFirst { !it.resolved } }
     }
     val item = slot?.let { saved ->
         app.library?.items?.firstOrNull { it.id == saved.itemId && it.revision == saved.itemRevision }
