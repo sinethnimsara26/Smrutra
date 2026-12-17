@@ -29,3 +29,5 @@ Use Room migrations through v8 and logical portable backup v3 for journey plans,
 
 ## 2026-12-17 Reuse measured Android patterns
 Use the [performance guide](https://github.com/sinethnimsara26/Smrutra/blob/144838242e2b776ed777a74bf789a92c8b046003/docs/ANDROID-PERFORMANCE.md) as a starting point for feature design. Retain the distinction between path and lesson rendering. Keep failed experiments in the evidence record and require a changed hypothesis before repeating them. The historic savings are observations, not universal budgets.
+
+2026-12-17 PR #10 course picker edge fix complete at 7cdc6905375d3afe5af208d86d4bf07d6c43f471. [Phone checks](https://github.com/sinethnimsara26/Smrutra/tree/07a3f6fdfe05b479e383e90eaf845a89ce6a72a2/evidence/SM-JOURNEY-04/course-picker). Clip the background and shadow to the same four 28 dp corners as the glass. Anchor scaling at top center. Extra vertical padding exposed the date rim in the first device check, so keep only horizontal margins.

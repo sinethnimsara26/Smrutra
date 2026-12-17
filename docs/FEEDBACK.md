@@ -137,3 +137,5 @@ User rejects installed 0.5.1-dev visuals. Screens show rounded-square faces in r
 Owner permits true SVG vectorization where it cuts resource costs while preserving all artwork and animation quality.
 
 2026-12-17 Owner requested detailed Git guidance so future features reuse proven techniques and avoid repeating dead ends. [Guide](https://github.com/sinethnimsara26/Smrutra/blob/144838242e2b776ed777a74bf789a92c8b046003/docs/ANDROID-PERFORMANCE.md) and standing instructions in AGENTS.md.
+
+2026-12-17 PR #10 course picker edge fix complete at 7cdc6905375d3afe5af208d86d4bf07d6c43f471. [Phone checks](https://github.com/sinethnimsara26/Smrutra/tree/07a3f6fdfe05b479e383e90eaf845a89ce6a72a2/evidence/SM-JOURNEY-04/course-picker). Owner reported rough edges on course pill expansion. Verified smooth corners, centered floating panel and lighter selection ring.
