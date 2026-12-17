@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -47,7 +48,7 @@ private class RimPair(val view: android.view.View) {
     var update: ((Offset) -> Unit)? = null
 }
 
-private class GlassScene(val image: android.graphics.Bitmap) {
+private class GlassScene(val image: android.graphics.Bitmap, val retained: Boolean) {
     val pairs = mutableSetOf<RimPair>()
     var drift by mutableStateOf(Offset.Zero)
         private set
@@ -69,24 +70,41 @@ internal val LocalCoveredFrom = androidx.compose.runtime.compositionLocalOf { Fl
 private val LocalGlass = androidx.compose.runtime.staticCompositionLocalOf<GlassScene?> { null }
 
 @androidx.compose.runtime.Composable
-internal fun LivingGlass(reduced: Boolean, content: @androidx.compose.runtime.Composable () -> Unit) {
+internal fun LivingGlass(reduced: Boolean, retained: Boolean, content: @androidx.compose.runtime.Composable () -> Unit) {
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val supported = Build.VERSION.SDK_INT >= 33 && !androidx.compose.ui.res.booleanResource(R.bool.audit_solid_chrome)
     val power = androidx.compose.ui.platform.LocalContext.current.getSystemService(android.os.PowerManager::class.java)
     val animated = supported && !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
-    val scene = remember(resources, supported) {
+    val field = remember(resources, supported) {
         if (!supported) null else {
             val bytes = resources.openRawResource(R.raw.glass_field).use { it.readBytes() }
             val image = android.graphics.Bitmap.createBitmap(96, 192, android.graphics.Bitmap.Config.ARGB_8888)
             image.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(bytes))
-            GlassScene(image)
+            image
         }
     }
+    val scene = remember(field, retained) { field?.let { GlassScene(it, retained) } }
     androidx.compose.runtime.LaunchedEffect(scene, animated, lifecycle) {
         if (scene == null) return@LaunchedEffect
         scene.move(Offset.Zero)
         if (animated) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            // The path already redraws for animated bubbles. Keep that work
+            // on the Compose clock so it shares the same invalidation pass.
+            if (!scene.retained) {
+                var angle = 0.0
+                while (true) {
+                    if (power.isPowerSaveMode) {
+                        kotlinx.coroutines.delay(2000)
+                        continue
+                    }
+                    androidx.compose.runtime.withFrameNanos {
+                        scene.move(Offset(kotlin.math.sin(angle).toFloat(), kotlin.math.sin(angle * 1.5).toFloat()))
+                    }
+                    kotlinx.coroutines.delay(50)
+                    angle += Math.PI / 150.0
+                }
+            }
             val frames = android.view.Choreographer.getInstance()
             val tick = object : android.view.Choreographer.FrameCallback {
                 var angle = 0.0
@@ -193,16 +211,19 @@ internal fun Modifier.finishLight(kind: Int, viewport: Offset, phase: () -> Floa
 // narrow perimeter strokes change during idle frames. No backdrop readback.
 @androidx.compose.runtime.Composable
 private fun Modifier.ambientRim(kind: Int, scene: GlassScene): Modifier {
-    val view = androidx.compose.ui.platform.LocalView.current
-    val pair = remember(scene, view) { RimPair(view) }
-    androidx.compose.runtime.DisposableEffect(pair) {
-        scene.pairs.add(pair)
-        onDispose {
-            scene.pairs.remove(pair)
-            pair.update = null
+    val pair = if (scene.retained && kind != 3) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        val target = remember(scene, view) { RimPair(view) }
+        androidx.compose.runtime.DisposableEffect(target) {
+            scene.pairs.add(target)
+            onDispose {
+                scene.pairs.remove(target)
+                target.update = null
+            }
         }
-    }
-    val base = if (kind == 3) graphicsLayer() else this
+        target
+    } else null
+    val base = if (pair == null) graphicsLayer() else this
     return base.drawWithCache {
         val corner = CornerRadius(if (kind == 3) size.minDimension / 2 else minOf(28.dp.toPx(), size.height / 2))
         val radius = corner.x
@@ -213,12 +234,24 @@ private fun Modifier.ambientRim(kind: Int, scene: GlassScene): Modifier {
         val strip = Brush.horizontalGradient(listOf(Color.Transparent, shine, Color.Transparent),
             startX = 0f, endX = 2f * span * .24f)
         if (span < 32.dp.toPx()) {
-            pair.update = null
+            pair?.update = null
             onDrawWithContent {
                 drawContent()
                 val drift = scene.drift
                 drawArc(shine, 225f + 45f * drift.x, 55f, false, style = tip)
                 drawArc(shine, 58f - 45f * drift.y, 32f, false, style = tip, alpha = .65f)
+            }
+        } else if (pair == null) {
+            onDrawWithContent {
+                drawContent()
+                val drift = scene.drift
+                val width = span * .48f
+                translate(radius + span * .26f * (1f + drift.x), 0f) {
+                    drawRect(strip, size = Size(width, inner * 1.7f))
+                }
+                translate(radius + span * .26f * (1f - drift.y), size.height - inner) {
+                    drawRect(strip, size = Size(width, inner), alpha = .75f)
+                }
             }
         } else {
             val width = span * .48f

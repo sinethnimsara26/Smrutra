@@ -88,7 +88,8 @@ internal fun SmrutraScreen(
     export: () -> Unit,
 ) {
     MaterialTheme(colorScheme = IdentityColors, typography = IdentityTypography) {
-        LivingGlass(app.library?.settings?.reducedMotion == true) {
+        LivingGlass(app.library?.settings?.reducedMotion == true,
+            retained = app.page in setOf(Page.Study, Page.Rating, Page.Auxiliary, Page.Summary)) {
         val lessonLook = when (app.page) {
             Page.Rating -> if (app.meaningPlan?.plan?.mode == JourneyActivity.Recognition.name) "v-neck" else null
             Page.Auxiliary -> {
