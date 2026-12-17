@@ -55,8 +55,13 @@ internal class FeedbackPlayer(context: Context, soundEnabled: Boolean) : AutoClo
         }.orEmpty()
     }
 
-    fun play(event: FeedbackEvent, view: View, volume: Float, haptics: Boolean) {
-        if (!view.hasWindowFocus()) return
+    fun silence() {
+        if (stream != 0) pool?.stop(stream)
+        stream = 0
+    }
+
+    fun play(event: FeedbackEvent, view: View, volume: Float, haptics: Boolean): Long {
+        if (!view.hasWindowFocus()) return 0L
         if (haptics) {
             when (event) {
                 FeedbackEvent.Correct, FeedbackEvent.Preview -> successPulse(view)
@@ -64,12 +69,19 @@ internal class FeedbackPlayer(context: Context, soundEnabled: Boolean) : AutoClo
                 else -> view.performHapticFeedback(haptic(event))
             }
         }
-        val player = pool ?: return
-        val sound = samples[event.sound] ?: return
+        val player = pool ?: return 0L
+        val sound = samples[event.sound] ?: return 0L
         if (shouldPlaySound(volume, audio?.ringerMode, notifications?.currentInterruptionFilter, sound in ready)) {
             if (stream != 0) player.stop(stream)
             stream = player.play(sound, volume, volume, 1, 0, 1f)
+            if (stream != 0) return when (event) {
+                FeedbackEvent.Correct, FeedbackEvent.Preview -> 1000L
+                FeedbackEvent.Assisted, FeedbackEvent.Missed -> 185L
+                FeedbackEvent.Next, FeedbackEvent.Hint -> 56L
+                else -> 277L
+            }
         }
+        return 0L
     }
 
     // The reward is part of game playback. Android applies the media vibration policy.

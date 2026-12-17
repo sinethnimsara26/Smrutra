@@ -529,6 +529,13 @@ private fun Preferences(app: AppController, library: Library?, importPack: () ->
         }
         PreferencesSection.Feedback -> Panel {
             PreferenceSwitch("Haptic feedback", settings.haptics, !app.busy) { app.preferences(settings.copy(haptics = it)) }
+            if (app.isJourneyDemo) {
+                PreferenceSwitch("English speech · Ava", app.speechEnabled, !app.busy) { app.speech(it) }
+                Secondary("Demo audio · ${app.voice.clips.size} clips. Reimport the audio pack separately after moving a backup.")
+                if (app.speechEnabled) androidx.compose.material3.Slider(value = app.speechVolume,
+                    onValueChange = { app.speech(true, it) },
+                    modifier = Modifier.semantics { contentDescription = "Speech volume" }, steps = 9)
+            }
             PreferenceSwitch("Sound effects", app.soundEnabled, !app.busy) { app.setSound(it) }
             if (app.soundEnabled) {
                 Text("Sound volume · ${(app.soundVolume * 100).toInt()}%")
@@ -584,13 +591,18 @@ private fun Study(app: AppController) {
     androidx.compose.runtime.LaunchedEffect(card.eventId) { app.prepareLetterClue(card) }
     val mask = card.letterMask?.takeUnless { card.fullAnswer }
     val keyboard = LocalSoftwareKeyboardController.current
-    val completed = app.sessionSize - app.queue.size + if (card.saved) 1 else 0
+    val completed = app.sessionSize - app.queue.size + if (card.saved && !app.submitting && !app.voice.waiting) 1 else 0
     val reduced = app.library?.settings?.reducedMotion == true
     val answer = if (mask == null) card.answer else card.missingLetters
     val valid = if (mask == null) answer.isNotBlank() else completeLetterClue(mask, answer) != null
     val submit = { keyboard?.hide(); app.checkAnswer() }
     val ready = card.letterClueReady || card.rehearsal || card.fullAnswer
-    val feedback = card.feedback
+    val pendingVoice = app.voice.waiting || app.submitting
+    val feedback = card.feedback.takeUnless { pendingVoice }
+    val unlocked = !app.busy && !app.voice.locked
+    androidx.compose.runtime.LaunchedEffect(feedback, unlocked) {
+        if (feedback != null) app.traceVoice("recall visible enabled=$unlocked")
+    }
     val correct = feedback?.optBoolean("correct") == true && !card.revealed
     val reaction = when {
         feedback == null && card.hintLevel > 0 -> Expressions.resolve("hint")
@@ -618,12 +630,13 @@ private fun Study(app: AppController) {
     }
     LessonShell(completed, app.sessionSize, reduced, !app.busy, "Close lesson", app::leaveStudy, questionKey = card.eventId,
         footer = when {
+            pendingVoice -> null
             feedback == null && ready -> ({
                 GameButton("Check answer", submit, Modifier.fillMaxWidth(), valid && !app.busy, reduced)
             })
             feedback != null && continuation != null -> ({
                 LessonResponseDock(correct, reduced, resultTitle, "Answer · " + feedback.getString("answer").displayWord(),
-                    !app.busy, onContinue = {
+                    unlocked, onContinue = {
                         if (card.saved) app.advance() else app.rate(if (correct) "good" else "again")
                     }, action = continuation)
             })
@@ -672,6 +685,11 @@ private fun Study(app: AppController) {
         } else {
             prompt(null)
         }
+        if (pendingVoice) {
+            VoiceControls(app, card.item, false)
+            return@LessonShell
+        }
+        if (feedback != null) VoiceControls(app, card.item, true)
         if (feedback == null) {
             if (!ready) return@LessonShell
             OutlinedTextField(answer, { input ->
@@ -708,7 +726,7 @@ private fun Study(app: AppController) {
                 }
             }
             if (card.saved && !card.rehearsal && (!correct || card.hintLevel > 0)) {
-                Alternative("Practice once more", !app.busy) { app.retryUnaided() }
+                Alternative("Practice once more", unlocked) { app.retryUnaided() }
             }
             if (continuation == null) {
                 Secondary("How easily did you recall it?")
@@ -716,7 +734,7 @@ private fun Study(app: AppController) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ratings.forEach { rating ->
                             GameButton(rating, { app.rate(rating.lowercase(java.util.Locale.ROOT)) },
-                                Modifier.weight(1f), enabled = !app.busy, reducedMotion = reduced)
+                                Modifier.weight(1f), enabled = unlocked, reducedMotion = reduced)
                         }
                     }
                 }

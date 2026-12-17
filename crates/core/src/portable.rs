@@ -628,3 +628,73 @@ pub fn unpack_backup(bytes: &[u8]) -> Result<(Manifest, Backup), String> {
     let (manifest, data) = read_zip(bytes, "backup.json", MAX_BACKUP)?;
     Ok((manifest, Backup::parse(&data)?))
 }
+
+/// SMA1 is a companion to existing content. Only hash-derived paths are allowed.
+/// A bounded TSV index precedes the distinct raw MP3 files in first-use order.
+pub fn audio_pack(
+    sources: &[Content],
+    manifest: &str,
+    mut load: impl FnMut(&str) -> Result<Vec<u8>, String>,
+) -> Result<Vec<u8>, String> {
+    use std::collections::{HashMap, HashSet};
+    if manifest.is_empty()
+        || manifest.len() > 65536
+        || !manifest.ends_with('\n')
+        || manifest.lines().count() > 256
+    {
+        return Err("Invalid audio index".into());
+    }
+    let mut clips = HashMap::new();
+    let mut roles = HashSet::new();
+    let mut output = b"SMA1\ten-US-AvaNeural\t+0%\t+0Hz\tmp3\tgain1\n".to_vec();
+    output.extend_from_slice(manifest.as_bytes());
+    output.push(b'\n');
+    for line in manifest.lines() {
+        let cols = line.split('\t').collect::<Vec<_>>();
+        let &[id, rev, role, text, hash, size, duration] = cols.as_slice() else {
+            return Err("Bad audio row".into());
+        };
+        let q = sources
+            .iter()
+            .flat_map(|c| c.questions(false))
+            .find(|q| q.sense_id == id && q.language == "en" && q.revision.to_string() == rev)
+            .ok_or("Unknown English sense")?;
+        if !roles.insert((id, role))
+            || text.len() > 1024
+            || text.chars().any(char::is_control)
+            || !match role {
+                "target" => text == q.answer(),
+                "meaning" => text == q.meaning,
+                "example" => text.contains(q.answer()),
+                _ => false,
+            }
+            || hash.len() != 64
+            || !hash
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        {
+            return Err("Invalid role, text or hash".into());
+        }
+        if !clips.contains_key(hash) {
+            let bytes = load(hash)?;
+            if !(1872..=72000).contains(&bytes.len())
+                || bytes.len() % 144 != 0
+                || bytes
+                    .chunks_exact(144)
+                    .any(|f| f[..3] != [255, 243, 100] || f[3] >> 6 != 3)
+                || self::hash(&bytes) != hash
+                || output.len() + bytes.len() > 4194304 - 32
+            {
+                return Err("Invalid MP3 or pack size".into());
+            }
+            clips.insert(hash, bytes.len());
+            output.extend(bytes);
+        }
+        if size != clips[hash].to_string() || duration != (clips[hash] / 6).to_string() {
+            return Err("Audio length mismatch".into());
+        }
+    }
+    let sum = Sha256::digest(&output);
+    output.extend(sum);
+    Ok(output)
+}

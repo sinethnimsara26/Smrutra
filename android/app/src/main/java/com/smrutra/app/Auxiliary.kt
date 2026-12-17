@@ -47,6 +47,7 @@ internal fun AuxiliaryScreen(app: AppController) {
     val reduced = app.library?.settings?.reducedMotion == true
     val showDialogue = turn != null && session.correct == null
     val action = when {
+        app.voice.waiting -> null
         showDialogue -> null
         session.correct == null -> "Check answer"
         session.journeySlot != null -> "Continue"
@@ -64,7 +65,7 @@ internal fun AuxiliaryScreen(app: AppController) {
                         else -> exercise.getJSONArray("choices").getJSONObject(exercise.getInt("correct")).getString("text")
                     }
                     LessonResponseDock(correct, reduced, if (correct) "Correct" else "Not quite",
-                        if (correct) null else "Answer · $expected", !app.busy, app::stopAuxiliary)
+                        if (correct) null else "Answer · $expected", !app.busy && !app.voice.locked, app::stopAuxiliary)
                 } else {
                     GameButton(label, submit, Modifier.fillMaxWidth(),
                         !app.busy && session.draft.isNotBlank(), reduced)
@@ -100,7 +101,7 @@ internal fun AuxiliaryScreen(app: AppController) {
         val density = LocalDensity.current
         if (density.fontScale <= 1.25f && WindowInsets.ime.getBottom(density) == 0) {
             Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                val pose = when (session.correct) {
+                val pose = when (session.correct.takeUnless { app.voice.waiting }) {
                     true -> Expressions.forFeedback(FeedbackEvent.Correct)
                     false -> Expressions.forFeedback(FeedbackEvent.Missed)
                     null -> Expressions.resolve("neutral")
@@ -109,6 +110,7 @@ internal fun AuxiliaryScreen(app: AppController) {
             }
         }
         Text(prompt, style = MaterialTheme.typography.titleLarge)
+        if (app.voice.waiting) VoiceControls(app, session.item, false)
         if ((cloze || recall) && session.correct == null) {
             OutlinedTextField(session.draft, app::editAuxiliary, Modifier.fillMaxWidth(),
                 enabled = !app.busy, label = { Text("Your answer") }, singleLine = true,
@@ -123,7 +125,8 @@ internal fun AuxiliaryScreen(app: AppController) {
                 }
             }
         }
-        if (session.correct != null) {
+        if (session.correct != null && !app.voice.waiting) {
+            if (cloze || recall) VoiceControls(app, session.item, true)
             DeckSurface(if (session.correct) 1 else 2) {
                 if (!session.correct && session.draft.isNotBlank()) Text("Your answer · " + session.draft)
                 if (recall) Text("Answer · " + session.item.form.displayWord())

@@ -351,3 +351,29 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     backup.events[1] = backup.events[0].clone();
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
 }
+
+#[test]
+fn audio_sidecar_refuses_untrusted_paths_and_stale_text_before_loading() {
+    let content = smrutra_core::Content::from_json(include_str!(
+        "../../../specs/fixtures/learning-demo-v2.json"
+    ))
+    .unwrap();
+    for (role, text, hash) in [
+        ("target", "impulsive", "../bad".to_string()),
+        ("meaning", "wrong definition", "a".repeat(64)),
+        ("unexpected", "impulsive", "a".repeat(64)),
+    ] {
+        let row = format!("learning-sense-0\t1\t{role}\t{text}\t{hash}\t2880\t480\n");
+        assert!(
+            smrutra_core::portable::audio_pack(std::slice::from_ref(&content), &row, |_| panic!(
+                "invalid lookup"
+            ))
+            .is_err()
+        );
+    }
+    let row = format!(
+        "learning-sense-0\t1\ttarget\timpulsive\t{}\t2880\t480\n",
+        "a".repeat(64)
+    );
+    assert!(smrutra_core::portable::audio_pack(&[content], &row, |_| Ok(vec![0; 2880])).is_err());
+}

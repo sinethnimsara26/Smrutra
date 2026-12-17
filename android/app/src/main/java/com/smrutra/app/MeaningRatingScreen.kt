@@ -129,7 +129,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                             "Continue" -> continueLesson()
                             "Check answer" -> if (selectedChoice != null)
                                 app.recognizeMeaning(slot, selectedChoice)
-                            "Show answer" -> revealed = true
+                            "Show answer" -> { revealed = true; item?.let { app.voice.speak(it, "meaning", "example") } }
                         }
                     }, modifier = Modifier.fillMaxWidth(),
                         enabled = !app.busy && ready, ready = ready)
@@ -140,11 +140,21 @@ internal fun MeaningRatingScreen(app: AppController) {
             Text("This question has changed since the activity was planned.")
             return@LessonShell
         }
+        // The launch popup can hold window focus for the first few frames.
+        val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+        androidx.compose.runtime.LaunchedEffect(questionId, focused) {
+            if (focused && app.autoWord && !slot.resolved && !revealed) {
+                androidx.compose.runtime.withFrameNanos { }
+                app.autoWord = false
+                app.voice.speak(item, "target")
+            }
+        }
         QuestionTitle(if (recognition) "Choose the meaning" else "Recall the meaning", questionId, reduced)
         val density = androidx.compose.ui.platform.LocalDensity.current
         val portraitSize = when {
             density.fontScale >= 1.6f -> 72
             density.fontScale > 1.25f -> 104
+            !recognition && revealed && item.language == "en" && app.voice.clips.isNotEmpty() -> 116
             else -> 166
         }
         val victory = if (recognition) rememberVictoryArt(portraitSize, reduced, sheets = sheets) else null
@@ -175,10 +185,12 @@ internal fun MeaningRatingScreen(app: AppController) {
                 }
             }
         }
+        if (recognition || !revealed && slot.selfRating == null)
+            VoiceControls(app, item, slot.recognized != null, meaning = true)
         if (recognition) {
             if (choices != null) {
                 val height = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-                if (density.fontScale <= 1.15f && height >= 750) {
+                if (density.fontScale <= 1.15f && height >= 750 && (slot.recognized == null || item.language != "en" || app.voice.clips.isEmpty())) {
                     Box(Modifier.fillMaxWidth().height(if (cameo) 38.dp else 22.dp), contentAlignment = Alignment.Center) {
                         if (cameo) Text(listOf("Halfway there!", "Keep it up!", "You’ve got this!")[variant],
                             modifier = Modifier.arrive(entry, 90), color = Color(0xFFFFCF48),
@@ -196,7 +208,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                             selected = chosen
                             if (correctChoice) contentDescription = "Correct answer · $choice"
                             if (incorrectChoice) contentDescription = "Your answer · $choice"
-                        }) { selection = choiceKey(choice) }
+                        }) { selection = choiceKey(choice); if (item.language == "en" && app.voice.clips.isNotEmpty() && !app.voice.playing) app.feedback.send(null, FeedbackEvent.Next) }
                 }
             } else if (slot.recognized != null) {
                 LessonAnswerFeedback(slot.recognized, reduced) { Text(item.meaning) }
@@ -204,6 +216,7 @@ internal fun MeaningRatingScreen(app: AppController) {
         } else if (revealed || slot.selfRating != null) {
             AnswerLens(rating?.accent, reward) {
                 Text(item.meaning, style = MaterialTheme.typography.titleLarge)
+                VoiceControls(app, item, true, meaning = true)
                 val examples = org.json.JSONArray(item.examples)
                 if (examples.length() > 0) Text(examples.getString(0))
                 if (rating != null && slot.selfRating != null) {
