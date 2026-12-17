@@ -136,3 +136,4 @@ PR #10 optimization cycle closed at owner request. Installed ebcdec3c57621773881
 2026-12-17 Codex claimed SM-POLISH-01 from 09e556e for popup, glass, readability and right drawer verification.
 
 2026-12-17 U035 [SM-POLISH-01](POLISH-01.md) installed from PR #10 8cf78a42c792749ae0d6b2467da2bf1034c0d97f. Owner requested circles without titles or counts, revised curve and no course arrow. Measured compact popup, edge lighting and right drawer delivered. See linked test commands, evidence, installation and limitations. Await owner visual review.
+2026-12-17 Codex claimed SM-IMMERSION-01 from 8cf78a4.
