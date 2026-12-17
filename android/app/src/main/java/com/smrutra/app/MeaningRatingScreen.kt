@@ -81,7 +81,7 @@ internal fun MeaningRatingScreen(app: AppController) {
     val celebrate = slot.recognized == true || rating != null
     val reward = key(plan.plan.id, ordinal) {
         val unanswered = remember { !slot.resolved }
-        responsePhase(unanswered && celebrate && !reduced)
+        responsePhase(unanswered && (celebrate || slot.recognized == false) && !reduced)
     }
     val pose = when {
         slot.recognized == true -> "correct"

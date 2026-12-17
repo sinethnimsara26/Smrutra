@@ -114,18 +114,23 @@ internal fun SmrutraScreen(
             contentColor = MaterialTheme.colorScheme.onSurface,
             snackbarHost = { SnackbarHost(app.snackbar) },
         ) { insets ->
-            var menuOpen by remember { mutableStateOf(false) }
-            LaunchedEffect(app.page) { menuOpen = false }
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val reduced = library?.settings?.reducedMotion == true || !android.animation.ValueAnimator.areAnimatorsEnabled() ||
+                androidx.compose.ui.platform.LocalContext.current.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
+            val drawer = remember(app.page, reduced) { DrawerMotion(scope, reduced) }
             val navigationAllowed = app.page in setOf(Page.Today, Page.Courses, Page.Library,
-                Page.Progress, Page.Settings, Page.Extra, Page.Summary)
-            Box(Modifier.fillMaxSize().padding(insets).imePadding()
-                .leftSwipeMenu(navigationAllowed && !app.busy && !menuOpen) { menuOpen = true }) {
-                var coveredFrom by remember(menuOpen) { androidx.compose.runtime.mutableFloatStateOf(Float.POSITIVE_INFINITY) }
-                if (menuOpen) JourneyDrawer(app, importPack, { coveredFrom = it }) { menuOpen = false }
-                androidx.compose.runtime.CompositionLocalProvider(LocalCoveredFrom provides coveredFrom) {
+                Page.Progress, Page.Settings, Page.Extra)
+            val gestures = navigationAllowed && !app.busy && WindowInsets.ime.getBottom(LocalDensity.current) == 0
+            val visible by remember(drawer) { androidx.compose.runtime.derivedStateOf { drawer.fraction > 0f || drawer.opened } }
+            val covered = if (drawer.opened && !drawer.moving) with(LocalDensity.current) {
+                (LocalConfiguration.current.screenWidthDp.dp * .2f + 28.dp).toPx()
+            } else Float.POSITIVE_INFINITY
+            Box(Modifier.fillMaxSize().padding(insets).imePadding().drawerGesture(gestures, drawer)) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalCoveredFrom provides covered, LocalDrawerMotion provides drawer) {
+                Box(if (visible) Modifier.clearAndSetSemantics {} else Modifier) {
                 DashboardContent(app.page, library?.settings?.reducedMotion == true) { page ->
                     when (page) {
-                        Page.Today -> JourneyHome(app, importPack) { menuOpen = true }
+                        Page.Today -> JourneyHome(app, importPack) { drawer.settle(true) }
                         Page.Courses -> CoursePicker(app)
                         Page.Library -> LibraryScreen(app, library, importPack)
                         Page.Progress -> PaddedPage {
@@ -145,6 +150,8 @@ internal fun SmrutraScreen(
                     }
                 }
                 }
+                }
+                if (visible) JourneyDrawer(app, importPack, drawer)
             }
         }
         app.pendingImport?.let { preview ->

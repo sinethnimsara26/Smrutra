@@ -66,7 +66,8 @@ internal fun GameSurface(
             .graphicsLayer { translationY = travel.toPx() }
             .background(shine, shape).border(1.dp, edge, shape)
             .clip(shape).drawWithContent {
-                drawContent()
+                val compression = if (lip.value > 0) (travel.value / lip.value).coerceIn(0f, 1f) else 0f
+                pressedEdge(compression)
                 val position = sweep.value
                 if (celebrate && position > -.39f && position < 1.39f) {
                     val x = position * size.width
@@ -75,11 +76,21 @@ internal fun GameSurface(
                         listOf(Color.Transparent, Color.White.copy(alpha = .12f),
                             Color.White.copy(alpha = .46f), Color.White.copy(alpha = .46f), Color.Transparent),
                         Offset(x - band, size.height), Offset(x + band, 0f)),
-                        size = Size(size.width, size.height))
+                        size = Size(size.width, 3.dp.toPx()))
                 }
+                drawContent()
             },
             contentAlignment = Alignment.Center, content = content)
     }
+}
+
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.pressedEdge(depth: Float) {
+    if (depth <= 0f) return
+    val x = size.width * (.27f + depth * .4f)
+    val y = size.height - 2.dp.toPx()
+    val width = size.width * .29f
+    drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White, Color.Transparent),
+        x - width, x + width), Offset(x-width, y), Offset(x+width, y), 4.dp.toPx(), alpha = .84f * depth)
 }
 
 @Composable

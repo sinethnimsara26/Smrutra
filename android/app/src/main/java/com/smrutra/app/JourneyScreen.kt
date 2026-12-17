@@ -6,7 +6,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,6 +54,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.LayoutCoordinates
 import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -81,7 +85,7 @@ private fun Modifier.aroundRachel(
     val child = measurable.measure(constraints.copy(minWidth = 0))
     val width = constraints.maxWidth
     val travel = (width - child.width).coerceAtLeast(0)
-    val outer = minOf(travel - 6.dp.roundToPx(), portrait.dp.roundToPx() + 18.dp.roundToPx())
+    val outer = minOf(travel - 6.dp.roundToPx(), portrait.dp.roundToPx() + 42.dp.roundToPx())
         .coerceAtLeast(0)
     layout(width, child.height) {
         child.placeWithLayer(0, 0) {
@@ -89,14 +93,22 @@ private fun Modifier.aroundRachel(
             val item = viewport.visibleItemsInfo.firstOrNull { it.index == index }
             val height = (viewport.viewportEndOffset - viewport.viewportStartOffset).coerceAtLeast(1)
             val center = (item?.offset ?: 0) - viewport.viewportStartOffset + child.height / 2f
-            val distance = kotlin.math.abs(2f * center / height - 1f).coerceIn(0f, 1f)
-            val bend = distance * distance
-            val inset = if (fontScale > 1.15f) .30f else .17f
-            val inner = (width * inset).coerceAtMost(outer.toFloat())
-            translationX = outer - (outer - inner) * bend
+            val arc = pathArc(center / height)
+            val inner = (width * .055f).coerceAtMost(outer.toFloat())
+            translationX = inner + (outer - inner) * arc
         }
     }
 }
+// Ease out of the upper bend early to clear Rachel's hair, then curl back beneath her.
+internal fun pathArc(fraction: Float): Float {
+    val t = fraction.coerceIn(0f, 1f)
+    val d = if (t < .56f) (.56f - t) / .56f else (t - .56f) / .44f
+    return (1f - d * d * (1.36f - .36f * d)).coerceIn(0f, 1f)
+}
+
+internal fun ringGap(height: androidx.compose.ui.unit.Dp) =
+    ((height - 416.dp) * .25f).coerceIn(22.dp, 64.dp)
+
 internal val JourneyGlyphBackground = Color(0xFF172830)
 internal val JourneyGlyphForeground = Color(0xFFF5FCFC)
 internal val JourneyCaption = Color(0xFFC1E0E2)
@@ -123,6 +135,11 @@ internal fun JourneyHome(app: AppController, importPack: () -> Unit, showMenu: (
 @Composable
 private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
+    val menu = LocalDrawerMotion.current
+    DisposableEffect(picking, menu) {
+        menu?.pickerOpen = picking
+        onDispose { menu?.pickerOpen = false }
+    }
     var headerHeight by remember { mutableIntStateOf(0) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var highlightedId by remember { mutableStateOf<String?>(null) }
@@ -193,6 +210,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
             FilledTonalButton(onClick = { picking = !picking },
                 interactionSource = picker, contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier.widthIn(min = 108.dp, max = 174.dp).heightIn(min = 48.dp)
+                    .semantics { stateDescription = if (picking) "Courses expanded" else "Courses collapsed" }
                     .graphicsLayer { scaleX = depth.value; scaleY = depth.value }.glassSurface(),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = Color.Transparent, contentColor = JourneyGlyphForeground)) {
@@ -201,8 +219,6 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
                     Spacer(Modifier.width(7.dp))
                 }
                 Text(app.course.label, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(8.dp))
-                Text(if (picking) "⌃" else "⌄", modifier = Modifier.clearAndSetSemantics {})
             }
         }
         Surface(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).glassSurface(),
@@ -236,15 +252,14 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
             }
         } else {
             BoxWithConstraints(Modifier.weight(1f)) {
-                val fontScale = LocalDensity.current.fontScale
-                val laneMinimum = if (fontScale >= 1.5f) 164f else 146f
+                val laneMinimum = 146f
                 val portraitSize = (maxWidth.value * .54f)
                     .coerceAtMost((maxWidth.value - laneMinimum).coerceIn(0f, 260f)).toInt()
                 val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .88f)
                 var guard by remember { mutableStateOf<MascotGuard?>(null) }
                 val travel = pathTravel(maxHeight)
                 val initialOffset = with(LocalDensity.current) {
-                    (if (plans.size <= 2) travel.top * .42f else travel.top).roundToPx()
+                    (if (plans.size <= 2) travel.top * .42f else travel.top - ringGap(maxHeight) * .25f).roundToPx()
                 }
                 LaunchedEffect(plans, today) {
                     if (initializedDay != today && (initializedDay == null || plans.any { it.plan.day == today })) {
@@ -254,7 +269,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
                 }
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = travel.top, bottom = travel.bottom),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(ringGap(maxHeight))) {
                     itemsIndexed(plans, key = { _, node -> node.plan.id }) { index, node ->
                         Column(Modifier.fillMaxWidth()) {
                             Box(Modifier.aroundRachel(list, index, portraitSize)) {
@@ -378,39 +393,108 @@ private fun CourseIcon(course: JourneyCourse, compact: Boolean = false) {
     }
 }
 
-internal fun Modifier.leftSwipeMenu(enabled: Boolean, open: () -> Unit): Modifier =
-    if (!enabled) this else pointerInput(Unit) {
-        val threshold = 64.dp.toPx()
-        var fromRight = false
-        var travel = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { start -> fromRight = start.x >= size.width / 2f; travel = 0f },
-            onDragEnd = { if (fromRight && travel <= -threshold) open() },
-            onHorizontalDrag = { _, amount -> travel += amount }
-        )
+internal fun drawerAccepts(distance: Float, velocity: Float, threshold: Float) =
+    distance >= threshold || (distance >= threshold * .45f && velocity > threshold * 12f)
+
+internal val LocalDrawerMotion = staticCompositionLocalOf<DrawerMotion?> { null }
+
+internal class DrawerMotion(private val scope: kotlinx.coroutines.CoroutineScope, private val reduced: Boolean) {
+    var pickerOpen = false
+    var fraction by mutableFloatStateOf(0f)
+        private set
+    var opened by mutableStateOf(false)
+        private set
+    var moving by mutableStateOf(false)
+        private set
+    private var job: kotlinx.coroutines.Job? = null
+
+    fun drag(value: Float) {
+        moving = true
+        fraction = value.coerceIn(0f, 1f)
+    }
+    fun settle(show: Boolean) {
+        job?.cancel()
+        opened = show
+        val end = if (show) 1f else 0f
+        if (reduced || fraction == end) {
+            fraction = end
+            moving = false
+            return
+        }
+        moving = true
+        job = scope.launch {
+            androidx.compose.animation.core.animate(fraction, end, animationSpec = tween(195)) { value, _ ->
+                fraction = value
+            }
+            moving = false
+        }
+    }
+}
+
+internal fun Modifier.drawerGesture(enabled: Boolean, drawer: DrawerMotion): Modifier =
+    if (!enabled) this else pointerInput(drawer) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val width = size.width.toFloat()
+            val edge = 24.dp.toPx()
+            val closing = drawer.opened
+            if (drawer.moving || drawer.pickerOpen || down.position.x !in edge..(width-edge) ||
+                !closing && down.position.x < width / 2) return@awaitEachGesture
+            val sign = if (closing) 1 else -1
+            val threshold = minOf(64.dp.toPx(), width * .22f)
+            val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+            tracker.addPosition(down.uptimeMillis, down.position)
+            var dragging = false
+            var commit = false
+            try {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val point = event.changes.singleOrNull() ?: break
+                    if (point.id != down.id || point.isConsumed) break
+                    val delta = point.position - down.position
+                    val travel = delta.x * sign
+                    tracker.addPosition(point.uptimeMillis, point.position)
+                    if (!point.pressed) {
+                        if (dragging) {
+                            point.consume()
+                            commit = drawerAccepts(travel, tracker.calculateVelocity().x * sign, threshold)
+                        }
+                        break
+                    }
+                    if (!dragging) {
+                        if (point.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) break
+                        if (delta.getDistance() < viewConfiguration.touchSlop) continue
+                        if (travel <= kotlin.math.abs(delta.y) * 1.35f) break
+                        dragging = true
+                    }
+                    point.consume()
+                    drawer.drag((if (closing) 1f else 0f) - delta.x / (width * .8f))
+                }
+            } finally {
+                if (dragging) drawer.settle(if (commit) !closing else closing)
+            }
+        }
     }
 
 @Composable
-internal fun JourneyDrawer(app: AppController, importPack: () -> Unit, onCovered: (Float) -> Unit, dismiss: () -> Unit) {
-    Dialog(onDismissRequest = { dismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterRight) {
-            Box(Modifier.matchParentSize().clickable(onClickLabel = "Dismiss menu") { dismiss() })
-            val reduced = app.library?.settings?.reducedMotion == true
-            val slide = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
-            var panel by remember { mutableStateOf<LayoutCoordinates?>(null) }
-            val safeInset = with(LocalDensity.current) { 28.dp.toPx() }
-            LaunchedEffect(panel) {
-                slide.animateTo(1f, tween(if (reduced) 0 else 210))
-                panel?.takeIf { it.isAttached }?.let {
-                    onCovered(it.localToScreen(Offset.Zero).x + safeInset)
-                }
-            }
-            Surface(Modifier.fillMaxHeight().fillMaxWidth(.8f).onGloballyPositioned { panel = it }.graphicsLayer {
-                translationX = (1f - slide.value) * size.width
-            }, color = JourneyPopupBackground,
-                shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)) {
-                Column(Modifier.appLight().verticalScroll(rememberScrollState()).padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+internal fun JourneyDrawer(app: AppController, importPack: () -> Unit, drawer: DrawerMotion) {
+    val dismiss = { drawer.settle(false) }
+    BackHandler { dismiss() }
+    Box(Modifier.fillMaxSize().semantics { paneTitle = "Menu" },
+        contentAlignment = androidx.compose.ui.AbsoluteAlignment.CenterRight) {
+        Box(Modifier.matchParentSize().drawBehind { drawRect(Color.Black, alpha = drawer.fraction * .52f) }
+            .clickable(interactionSource = null, indication = null, onClickLabel = "Dismiss menu") { dismiss() })
+        Surface(Modifier.fillMaxHeight().fillMaxWidth(.8f).graphicsLayer {
+            translationX = (1f - drawer.fraction) * size.width
+        }, color = JourneyPopupBackground,
+            shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp)) {
+            Column(Modifier.appLight().drawWithContent {
+                drawContent()
+                val p = drawer.fraction
+                drawLine(Color(0xffa4ebff), Offset.Zero, Offset(0f, size.height),
+                    4.dp.toPx(), alpha = .34f + 1.6f * p * (1f-p))
+            }.verticalScroll(rememberScrollState()).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.glassSurface().padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("स्मृत्र", Modifier.weight(1f), fontFamily = WordmarkFont,
                             style = MaterialTheme.typography.headlineSmall, color = JourneyCaption)
@@ -424,13 +508,12 @@ internal fun JourneyDrawer(app: AppController, importPack: () -> Unit, onCovered
                         Triple("Library", R.drawable.ic_book, Page.Library),
                     )
                     destinations.forEach { (label, icon, page) ->
-                        DrawerRoute(label, icon, app.page == page) { dismiss(); app.navigate(page) }
+                        DrawerRoute(label, icon, app.page == page) { if (drawer.opened && !drawer.moving) { dismiss(); app.navigate(page) } }
                     }
                     HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    DrawerRoute("Study profile", R.drawable.ic_book) { dismiss(); app.navigate(Page.Courses) }
-                    DrawerRoute("Import a pack", R.drawable.ic_add) { dismiss(); importPack() }
-                    DrawerRoute("Settings", R.drawable.ic_settings) { dismiss(); app.navigate(Page.Settings) }
-                }
+                    DrawerRoute("Study profile", R.drawable.ic_book) { if (drawer.opened && !drawer.moving) { dismiss(); app.navigate(Page.Courses) } }
+                    DrawerRoute("Import a pack", R.drawable.ic_add) { if (drawer.opened && !drawer.moving) { dismiss(); importPack() } }
+                    DrawerRoute("Settings", R.drawable.ic_settings) { if (drawer.opened && !drawer.moving) { dismiss(); app.navigate(Page.Settings) } }
             }
         }
     }
@@ -474,16 +557,17 @@ private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boo
             recognition -> Color(0xFF367187)
             else -> Color(0xFF665394)
         }
-        val halo = animateFloatAsState(if (highlighted) 1f else 0f,
-            tween(if (reducedMotion) 0 else 220), label = "Highlighted activity")
+        val motion = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled() &&
+            !androidx.compose.ui.platform.LocalContext.current.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
+        val halo = animateFloatAsState(if (highlighted || expanded) 1f else 0f,
+            tween(if (!motion) 0 else 220), label = "Highlighted activity")
         val interaction = remember { MutableInteractionSource() }
         val pressed by interaction.collectIsPressedAsState()
         val progress = animateFloatAsState(resolved.toFloat() / total,
-            tween(if (reducedMotion) 0 else 320), label = "Activity progress")
+            tween(if (!motion) 0 else 320), label = "Activity progress")
         val density = LocalDensity.current
-        val margin = with(density) { 16.dp.roundToPx() }
+        val margin = with(density) { 10.dp.roundToPx() }
         val seed = node.plan.id.hashCode()
-        val motion = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
         val coveredFrom = LocalCoveredFrom.current
         var covered by remember(coveredFrom) { mutableStateOf(false) }
         val scrolling = list.isScrollInProgress
@@ -492,7 +576,7 @@ private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boo
         val diameter = with(density) { 98.dp.roundToPx() }
         val pointer = with(density) { pointerDepth.roundToPx() }
         val ready = guard?.takeIf { !scrolling && circleTop != Int.MIN_VALUE }
-        val slot = ready?.slot(circleTop, diameter, margin, pointer)
+        val slot = ready?.bestSlot(circleTop, diameter, margin, pointer)
         val shift = if (slot == null) ready?.clearance(circleTop, diameter, margin, pointer) else null
         val scope = rememberCoroutineScope()
         val action = if (shift != null && list.canScrollBackward) {
@@ -509,8 +593,12 @@ private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boo
         LaunchedEffect(expanded, slot == null) {
             if (expanded && slot == null) dismiss()
         }
-        Column(Modifier.width(if (LocalDensity.current.fontScale > 1.15f) 154.dp else 120.dp)
-            .then(action)
+        Column(Modifier.width(112.dp)
+            .semantics {
+                contentDescription = "$title, $resolved of $total completed" +
+                    (if (finished && (recognition || contextual)) ", ${node.slots.count { it.recognized == true }} correct" else "") +
+                    (if (!node.plan.activity.startsWith("Extra") && resolved > node.completedThatDay) ", ${node.completedThatDay} on this day" else "")
+            }.then(action)
             .padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -529,10 +617,13 @@ private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boo
                 if (progress.value > 0f) {
                     drawArc(color, -90f, progress.value * 360f, false, topLeft, arcSize, style = ring)
                 }
+                if (progress.value in 0.001f..0.999f && motion && progress.value != resolved.toFloat() / total) {
+                    drawArc(Color.White, -98f + progress.value * 360f, 8f, false, topLeft, arcSize, style = ring)
+                }
                 if (halo.value > 0f) drawCircle(color, radius = size.minDimension / 2 + 3.dp.toPx(),
                     alpha = halo.value, style = Stroke(2.dp.toPx()))
             }) {
-                GameSurface(color, shadow, pressed || expanded, reducedMotion,
+                GameSurface(color, shadow, pressed || expanded, !motion,
                     Modifier.align(Alignment.Center).width(72.dp), androidx.compose.foundation.shape.CircleShape, lip = 6.dp) {
                     Box(Modifier.size(72.dp).clip(androidx.compose.foundation.shape.CircleShape).appLight(3).bubbleDome(phase), contentAlignment = Alignment.Center) {
                     Text(when {
@@ -550,95 +641,81 @@ private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boo
                 if (slot != null && (popupMotion.currentState || popupMotion.targetState)) {
 
                     val position = remember(margin, slot) { JourneyPopupPosition(margin, slot) }
-                    Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
-                        val panel = color.copy(red = color.red * .29f, green = color.green * .31f, blue = color.blue * .34f)
-                        Box(Modifier.heightIn(max = with(density) { slot.height.toDp() }).drawBehind {
-                            val anchor = position.pointer ?: return@drawBehind
-                            val inset = 24.dp.toPx().coerceAtMost(size.width / 2)
-                            val x = anchor.x.toFloat().coerceIn(inset, size.width - inset)
-                            val base = pointerDepth.toPx()
-                            val tipY = if (anchor.pointsUp) 0f else size.height
-                            val baseY = if (anchor.pointsUp) base + 1f else size.height - base - 1f
-                            drawPath(Path().apply {
-                                moveTo(x, tipY)
-                                lineTo(x - base, baseY)
-                                lineTo(x + base, baseY)
-                                close()
-                            }, panel)
-                        }.padding(vertical = pointerDepth)) {
-                            val transition = androidx.compose.animation.core.rememberTransition(popupMotion, label = "Activity popup")
-                            val popupArrival = transition.animateFloat(
-                                transitionSpec = {
-                                    tween(if (!motion) 0 else if (targetState) PANEL_IN_MS else PANEL_OUT_MS,
-                                        easing = androidx.compose.animation.core.LinearEasing)
-                                }, label = "Attached card"
-                            ) { if (it) 1f else 0f }
-                            val gleam = transition.animateFloat(
-                                transitionSpec = {
-                                    tween(if (motion && targetState) LIGHT_PASS_MS else 0,
-                                        easing = androidx.compose.animation.core.LinearEasing)
-                                }, label = "Action reflection"
-                            ) { if (it) 1f else 0f }
-                            Surface(Modifier.fillMaxWidth(.88f).widthIn(max = 480.dp)
+                    val transition = androidx.compose.animation.core.rememberTransition(popupMotion, label = "Activity popup")
+                    val arrival = transition.animateFloat(transitionSpec = {
+                        tween(if (!motion) 0 else if (targetState) PANEL_IN_MS else PANEL_OUT_MS,
+                            easing = androidx.compose.animation.core.LinearEasing)
+                    }, label = "Attached card") { if (it) 1f else 0f }
+                    var detail by remember(slot, density.fontScale) { mutableStateOf(false) }
+                    val body: @Composable () -> Unit = {
+                        val tight = slot.height < with(density) { 196.dp.roundToPx() }
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (tight) 8.dp else 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 6.dp)) {
+                            Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold)
+                            Text(activityDescription(activity), color = Color(0xffedF6ff),
+                                style = MaterialTheme.typography.bodyLarge)
+                            if (!dateAvailable) Text("Available on the scheduled day.", color = JourneyCaption)
+                            val primary = when {
+                                !dateAvailable -> "Not available"
+                                finished && review == null -> "Close"
+                                finished -> "Review"
+                                resolved == 0 -> "Start"
+                                else -> "Continue"
+                            }
+                            GameButton(primary, if (finished) review ?: dismiss else start,
+                                Modifier.fillMaxWidth(), enabled = dateAvailable && expanded,
+                                reducedMotion = !motion, face = color, ink = JourneyActionText)
+                            if (finished && extra != null && dateAvailable) {
+                                OutlinedButton(onClick = extra, enabled = expanded,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, color),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                    Text("Extra work", color = Color.White)
+                                }
+                            }
+                        }
+                    }
+                    if (detail) {
+                        if (expanded) ActivityDetails(dismiss, body)
+                    } else Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
+                        // Measure the full, unscrolled surface. Never place a partially visible action.
+                        Box(Modifier.layout { measurable, limits ->
+                            val card = measurable.measure(limits.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+                            if (card.height > minOf(slot.height, limits.maxHeight)) {
+                                detail = true
+                                layout(1, 1) {}
+                            } else layout(card.width, card.height) { card.place(0, 0) }
+                        }.padding(top = if (slot.below) pointerDepth else 0.dp)
+                            .pointerInput(Unit) {
+                                detectVerticalDragGestures { change, _ -> change.consume() }
+                            }) {
+                            Surface(Modifier.widthIn(max = 480.dp).fillMaxWidth(.91f)
                                 .graphicsLayer {
-                                    val t = popupArrival.value
+                                    val t = arrival.value
                                     val growth = if (expanded) panelGrowth(t) else t * t
-                                    alpha = (growth * 4f).coerceAtMost(1f)
+                                    alpha = (growth * 4f).coerceIn(0f, 1f)
                                     scaleX = .04f + .96f * growth
                                     scaleY = scaleX
-                                    // Scale from the attached edge without crossing the waist.
                                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
-                                        (position.pointer?.x?.toFloat()?.div(size.width) ?: .5f).coerceIn(0f, 1f),
-                                        if (position.pointer?.pointsUp != false) 0f else 1f)
-                                },
-                                shape = RoundedCornerShape(22.dp), border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .6f)),
-                                color = panel, shadowElevation = 8.dp) {
-                                Column(Modifier.panelGlass { popupArrival.value }.background(panel.copy(alpha = .14f)).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-                                    Text(when {
-                                        contextual -> "Use the word in an authored example or dialogue."
-                                        rating -> "Recall the meaning, then rate how easily it came to mind."
-                                        recognition -> "Choose the meaning that matches the word."
-                                        else -> "Recall the word from its meaning."
-                                    })
-                                    Text(if (node.plan.activity.startsWith("Extra") || resolved == node.completedThatDay)
-                                        "$resolved of $total completed" else "$resolved of $total completed · ${node.completedThatDay} on this day",
-                                        style = MaterialTheme.typography.bodyMedium, color = JourneyCaption)
-                                    if (!dateAvailable) Text("This activity is dated after today.")
-                                    if (node.completedThatDay < resolved && !node.plan.activity.startsWith("Extra")) {
-                                        Text("${resolved - node.completedThatDay} completed on a later day")
-                                    }
-                                    if (finished && (recognition || contextual)) {
-                                        Text("${node.slots.count { it.recognized == true }} correct")
-                                    }
-                                    GameButton(
-                                        if (finished) { if (review == null) "Close" else "Review" }
-                                        else if (resolved == 0) "Start" else "Continue",
-                                        if (finished) review ?: dismiss else start,
-                                        Modifier.fillMaxWidth().graphicsLayer {
-                                            val reveal = if (expanded) (popupArrival.value * PANEL_IN_MS).progress(94, 185) else 1f
-                                            alpha = reveal
-                                            scaleX = .82f + .18f * panelGrowth(reveal)
-                                            scaleY = scaleX
-                                        }.clip(RoundedCornerShape(17.dp)).drawWithContent {
-                                            drawContent()
-                                            glint((gleam.value * LIGHT_PASS_MS).progress(165, LIGHT_PASS_MS), .92f)
-                                        }, enabled = dateAvailable || finished && review == null,
-                                        reducedMotion = reducedMotion, face = color, ink = JourneyActionText)
-                                    if (finished && extra != null) {
-                                        OutlinedButton(onClick = extra, enabled = dateAvailable,
-                                            border = androidx.compose.foundation.BorderStroke(1.dp, color),
-                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Extra work") }
-                                    }
-                                }
+                                        ((position.pointer?.x ?: 0) / size.width).coerceIn(0f, 1f),
+                                        if (slot.below) 0f else 1f)
+                                }, shape = RoundedCornerShape(22.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .84f)),
+                                color = JourneyPopupBackground, shadowElevation = 6.dp) {
+                                Box(Modifier.panelGlass { arrival.value }
+                                    .background(Color(0x44102032)).drawBehind {
+                                        val x = position.pointer?.x?.toFloat() ?: size.width / 2
+                                        val y = if (slot.below) 0f else size.height
+                                        val spread = (14f + 16f * arrival.value).dp.toPx()
+                                        drawLine(color, Offset(x-spread,y), Offset(x+spread,y),
+                                            6.dp.toPx(), StrokeCap.Round)
+                                    }) { body() }
                             }
                         }
                     }
                 }
             }
-            Text(title, fontWeight = FontWeight.ExtraBold, color = JourneyGlyphForeground,
-                textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
-            Text("$resolved / $total", color = color, style = MaterialTheme.typography.labelLarge)
+
         }
 
     }
@@ -678,8 +755,7 @@ internal fun ExtraRecallScreen(app: AppController) {
         val current = packs.indexOfLast { it.resolved < it.plan.plannedTotal }
         if (current < 0) Text("No more questions are ready.", Modifier.padding(vertical = 12.dp))
         BoxWithConstraints(Modifier.weight(1f)) {
-            val fontScale = LocalDensity.current.fontScale
-            val laneMinimum = if (fontScale >= 1.5f) 164f else 146f
+            val laneMinimum = 146f
             val portraitSize = (maxWidth.value * .54f)
                 .coerceAtMost((maxWidth.value - laneMinimum).coerceIn(0f, 260f)).toInt()
             val portraitHeight = (portraitSize.dp * 2.62f).coerceAtMost(maxHeight * .88f)
@@ -695,7 +771,7 @@ internal fun ExtraRecallScreen(app: AppController) {
             }
             LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = travel.top, bottom = travel.bottom),
-                verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                verticalArrangement = Arrangement.spacedBy(ringGap(maxHeight))) {
                 itemsIndexed(packs, key = { _, pack -> pack.plan.id }) { index, pack ->
                     Box(Modifier.aroundRachel(list, index, portraitSize)) {
                         val targetIndex = if (current >= 0) current else packs.lastIndex
@@ -725,11 +801,33 @@ internal fun ExtraRecallScreen(app: AppController) {
 
 internal data class JourneyPopupPointer(val x: Int, val pointsUp: Boolean)
 
+internal fun activityDescription(activity: JourneyActivity) = when (activity) {
+    JourneyActivity.Context -> "Practice the word in a sentence or dialogue."
+    JourneyActivity.MeaningRating -> "Rate how well you remember the meaning."
+    JourneyActivity.Recognition -> "Choose the meaning of the word."
+    else -> "Remember the word from its meaning."
+}
+
+@Composable
+private fun ActivityDetails(close: () -> Unit, content: @Composable () -> Unit) {
+    Dialog(close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = JourneyPopupBackground) {
+            Column(Modifier.appLight().safeDrawingPadding()) {
+                TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) { Text("Back", color = Color.White) }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center) {
+                    Box(Modifier.padding(12.dp).glassSurface()) { content() }
+                }
+            }
+        }
+    }
+}
+
 internal data class PopupSlot(val top: Int, val bottom: Int, val below: Boolean) {
     val height get() = bottom - top
 }
 
-private val pointerDepth = 10.dp
+private val pointerDepth = 6.dp
 // Use the fitted portrait rather than the surrounding layout height.
 private fun LayoutCoordinates.mascotGuard(): MascotGuard {
     val center = positionInWindow().y.roundToInt() + size.height / 2
@@ -757,6 +855,13 @@ internal fun pathTravel(height: androidx.compose.ui.unit.Dp): PathTravel {
 }
 
 internal data class MascotGuard(val head: Int, val waist: Int, val floor: Int) {
+    fun bestSlot(circleTop: Int, diameter: Int, gap: Int, pointer: Int): PopupSlot? {
+        if (circleTop + diameter + gap + pointer < waist || circleTop + diameter / 2 >= floor) return null
+        val lower = PopupSlot(circleTop + diameter + gap, floor - gap, true)
+        val upper = PopupSlot(waist, circleTop - gap, false)
+        return if (lower.height - pointer >= upper.height) lower else upper
+    }
+
     fun clearance(circleTop: Int, diameter: Int, gap: Int, pointer: Int): Int? {
         val target = waist - diameter - gap - pointer
         if (circleTop >= target || slot(target, diameter, gap, pointer) == null) return null

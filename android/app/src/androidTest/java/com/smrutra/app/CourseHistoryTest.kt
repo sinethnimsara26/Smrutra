@@ -11,7 +11,8 @@ import org.junit.Test
 class CourseHistoryTest {
     @Test fun dailyPlanningReadsOneLibraryWithoutRequeryingOldDays() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val reads = mutableListOf<String>()
+        // Room invalidation queries may arrive while the assertions iterate the trace.
+        val reads = java.util.concurrent.CopyOnWriteArrayList<String>()
         val db = Room.inMemoryDatabaseBuilder(context, SmrutraDb::class.java)
             .setQueryCallback(object : RoomDatabase.QueryCallback {
                 override fun onQuery(sqlQuery: String, bindArgs: List<Any?>) {

@@ -92,7 +92,10 @@ internal fun LessonAction(label: String, onClick: () -> Unit, modifier: Modifier
                         Color.Transparent, Color.White.copy(.14f))))
                     drawRoundRect(Color.White.copy(.52f), cornerRadius = CornerRadius(28.dp.toPx()),
                         style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-                    if (reward != null) glint(reward.value.progress(SECOND_NOTE_MS, 505), .48f)
+                    pressedEdge(press)
+                    if (reward != null) clipRect(bottom = 4.dp.toPx()) {
+                        glint(reward.value.progress(SECOND_NOTE_MS, 505), .65f)
+                    }
                 }
             }.padding(12.dp).clearAndSetSemantics {},
             textAlign = TextAlign.Center, color = if (ready) Color(0xFF13252A) else Color(0xFFE0ECF8),
@@ -115,7 +118,7 @@ internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wro
         chosen -> Color(0xFF193E52)
         else -> Color(0xFF15242B)
     }
-    val rim = if (right || chosen) ink else Color(0xFF475D67)
+    val rim = if (right || chosen || wrong) ink else Color(0xFF92ACBD)
     val ms by clock
     val tap = lessonClock(chosen, !chosen || !enabled || LocalLessonReduced.current, 260)
     val shape = RoundedCornerShape(28.dp)
@@ -151,14 +154,14 @@ internal fun RecognitionTile(label: String, chosen: Boolean, right: Boolean, wro
             }
         }.clip(shape).questionGlass { tap.value.arc(0, 260) }
             .background(fill.copy(alpha = if (chosen || wrong || right) .62f else .13f))
-            .then(if (chosen || wrong || right) Modifier.border(2.dp, rim, shape) else Modifier)
+            .border(if (chosen || wrong || right) 2.dp else 1.dp, rim, shape)
             .drawWithContent {
+            pressedEdge(tap.value.arc(0, 260))
+            if (wrong || right) clipRect(bottom = 4.dp.toPx()) { glint(ms.progress(0, 343), .85f) }
             if (celebrate) {
                 drawRect(Brush.verticalGradient(listOf(Color(0x184BDDB8), Color.Transparent, Color(0x113EB598))))
                 drawRect(Color.White, size = Size(size.width, 3.dp.toPx()), alpha = .26f)
-                clipRect(bottom = 5.dp.toPx()) {
-                    glint(ms.progress(0, 343), 1f)
-                }
+
             }
             drawContent()
         }.padding(horizontal = 16.dp,

@@ -174,7 +174,8 @@ private const val FinishLight = """
         float rimLight = 1.0 - smoothstep(0.0, radius*.23, d);
         if (kind < 1.5) {
             // The high-energy reflections stay inside the padded perimeter.
-            float3 reading = min(rgb, float3(.15,.21,.29));
+            float3 still = float3(illumination.eval((origin+p)/viewport*float2(96.0,192.0)).rgb);
+            float3 reading = min(still*.36 + float3(.038,.066,.098), float3(.15,.21,.29));
             rgb = mix(reading, rgb, rimLight);
         }
         return half4(rgb,1.0);
