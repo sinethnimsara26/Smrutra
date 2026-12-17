@@ -1,4 +1,4 @@
-# English demo audio (SM-AUDIO-01)
+# English demo audio (SM-AUDIO-01 and SM-AUDIO-02)
 
 ## Rebuild on the authoring PC
 
@@ -36,8 +36,32 @@ The 4 MiB pack limit includes the index and trailer. Up to 256 rows, 64 KiB stag
 
 A foreground owner handles one MediaPlayer, audio focus, a duration watchdog and existing SoundPool cues. The question token invalidates old callbacks. Stop cancels the current and queued clips. A submitted review uses existing grade transactions and checkpoints. Audio playback is transient and never replays a grade.
 
+Rachel is the only lesson speech control. Tap during speech to skip the entire sequence, or when idle to repeat the visible phase. On a hidden-word prompt only the matching definition is eligible for manual replay. Contrast and dialogue have no authorized spoken target. Hindi and personal profiles have no Ava replay.
+
+A visit identifies a profile, plan, slot and attempt. A word waits for the visible phase, foreground window and loaded index. Accepted start or terminal unavailability consumes it. Backgrounding before acceptance retains the pending word. Restoring a consumed phase does not repeat it. Deliberately reopening a checkpoint creates a fresh visit. DemoExamples.kt pins the exact revision-one sentences. Keep it synchronized with the authoring script when changing the fixtures.
+
 - Recognition says the word, then after Check plays feedback followed by meaning and example.
 - Self-rating reveals immediately. Any grade interrupts explanation and keeps existing auxiliary scoring.
 - Recall and typed cloze speak the correct form before the result. Correct and assisted results allow immediate action while the example plays. A miss waits for the full example unless skipped or interrupted. Back, missing files, mute and errors cannot leave a permanent lock.
 
 For an isolated device test, build with -PauditSandbox and place the private .sma at files/Ava.sma under com.smrutra.app.audit using adb run-as. Pass -e requireAva true to AndroidJUnitRunner to require the real-media import test. Audit-only SmrVoice timestamps use the device monotonic clock. Effect times reflect SoundPool dispatch and known sample lengths. Hardware output latency and user preference require listening.
+
+## Reproduce the offline matrix
+
+Use only a disposable 720 x 1610 audit installation. The following tests reset synthetic progress. First run the real-media import test above, enable media output and keep the screen unlocked. Put the phone offline. Set $out to an empty private directory and $pack to the local SMA path.
+
+```powershell
+$pkg = 'com.smrutra.app.audit'
+$runner = "$pkg.test/androidx.test.runner.AndroidJUnitRunner"
+foreach ($m in 'rating','recognition','extra','cloze','contrast','recall','reopen') {
+    adb shell am instrument -w -e voiceJourney true -e batch $m -e class com.smrutra.app.VoiceJourneyTest $runner | Set-Content "$out/$m.log" -Encoding utf8
+    adb shell run-as $pkg cat files/matrix-$m.tsv | Set-Content "$out/$m.tsv" -Encoding utf8
+    adb shell run-as $pkg cat files/timing-$m.tsv | Set-Content "$out/timing-$m.tsv" -Encoding utf8
+}
+adb shell run-as $pkg cat no_backup/demo-ava/active | Set-Content "$out/index.txt" -Encoding utf8
+adb shell "run-as $pkg sh -c 'cd no_backup/demo-ava && sha256sum *.mp3'" | Set-Content "$out/installed.txt" -Encoding utf8
+adb shell "run-as $pkg sh -c 'cd no_backup/demo-ava && wc -c *.mp3'" | Set-Content "$out/sizes.txt" -Encoding utf8
+py tools/verify_voice_journey.py $out $pack
+```
+
+The observer delegates to PhoneVoice and compares ordered start and completion callbacks. Matrix stamps are elapsed milliseconds at assertion time. A successful Android callback does not certify acoustic quality. Keep the media private.

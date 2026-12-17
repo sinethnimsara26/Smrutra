@@ -5,14 +5,14 @@ import org.junit.Test
 import java.io.File
 
 class LessonVoiceTest {
-    private val item = Item("i","s",1,"en","word","meaning","[]","")
+    private val item = Item("i","learning-sense-0",1,"en","impulsive","meaning","[]","")
     private val events = mutableListOf<String>()
     private var active: ((Boolean) -> Unit)? = null
     private var timer: (() -> Unit)? = null
     private var enabled = true
     private val voice = LessonVoice().apply {
         clips = listOf("target","meaning","example").map {
-            VoiceClip(File("test"),"s",1,it,if (it=="target") "word" else "meaning word".takeIf { _ -> it=="example" } ?: "meaning","",0,1)
+            VoiceClip(File("test"),item.senseId,1,it,when(it) { "target" -> item.form; "example" -> demoExamples.getValue(item.senseId); else -> item.meaning },"",0,1)
         }
         output = object: VoiceOutput {
             override fun start(clip: VoiceClip, done: (Boolean)->Unit) {
@@ -26,7 +26,108 @@ class LessonVoiceTest {
             override fun available() = enabled
         }
     }
+    private var taps = 0L
+    private fun replay(word: Item = item) {
+        val q = SpokenQuestion("visit", word, SpokenPhase.Word)
+        voice.visible(q, false)
+        voice.tap(q, taps)
+        taps += 500
+    }
     private fun finish(ok: Boolean = true) { val cb = checkNotNull(active); active = null; cb(ok) }
+    @Test fun readinessLossBeforeStartAndProcessRecovery() {
+        val q = SpokenQuestion("reopened", item, SpokenPhase.Word)
+        val backend = voice.output!!
+        var ready = true
+        lateinit var accepted: () -> Unit
+        lateinit var complete: (Boolean) -> Unit
+        voice.output = object : VoiceOutput by backend {
+            override fun ready() = ready
+            override fun request(clip: VoiceClip, acceptedCallback: () -> Unit, done: (Boolean) -> Unit) {
+                accepted = acceptedCallback
+                complete = done
+            }
+        }
+        voice.indexed = true
+        voice.visible(q,true)
+        val stale = accepted
+        ready = false
+        voice.visible(q,false)
+        stale()
+        complete(false)
+        assertEquals("",voice.consumed)
+        ready = true
+        voice.visible(q,true)
+        accepted()
+        complete(true)
+        assertEquals(q.key,voice.consumed)
+        voice.interrupt()
+        voice.visible(q,true)
+        assertFalse(voice.playing)
+        val restored = LessonVoice()
+        restored.indexed = true
+        restored.clips = voice.clips
+        restored.output = backend
+        restored.consumed = voice.consumed
+        restored.visible(q,true)
+        assertTrue(events.isEmpty())
+        restored.visible(q.copy(visit="extra"),true)
+        assertEquals(listOf("target"),events)
+    }
+
+    @Test fun mascotCannotDiscloseAnswerOrTriggerOldQuestion() {
+        val q = SpokenQuestion("recall", item, SpokenPhase.Clue)
+        voice.visible(q,true)
+        assertTrue(events.isEmpty())
+        voice.tap(q,0)
+        finish()
+        assertEquals(listOf("meaning"),events)
+        val silent = q.copy(phase=SpokenPhase.Silent)
+        voice.visible(silent,true)
+        assertFalse(voice.legal(silent))
+        voice.tap(q,1000)
+        assertNull(active)
+        voice.result(item,FeedbackEvent.Missed,visit="recall")
+        val answer = q.copy(phase=SpokenPhase.Answer)
+        voice.tap(answer,1500)
+        voice.tap(answer,1510)
+        assertFalse(voice.locked || voice.playing)
+        voice.tap(answer,2000)
+        finish()
+        finish()
+        assertEquals(listOf("meaning","target","Missed","target","example"),events)
+        assertFalse(voice.locked)
+    }
+
+    @Test fun exactExamplesAndMissingClips() {
+        val example = voice.clip(item,"example")!!
+        assertFalse(example.copy(text="Another impulsive choice.").fits(item))
+        assertFalse(example.fits(item.copy(revision=2)))
+        voice.clips = listOf(example)
+        voice.result(item,FeedbackEvent.Missed)
+        assertFalse(voice.waiting || voice.locked)
+        assertEquals(listOf("Missed"),events)
+    }
+
+    @Test fun readinessAndVisitIdentity() {
+        val first = SpokenQuestion("one",item,SpokenPhase.Word)
+        val out = voice.output
+        voice.output = null
+        voice.visible(first, true)
+        voice.indexed = true
+        voice.visible(first, true)
+        voice.output = out
+        voice.visible(first, false)
+        assertTrue(events.isEmpty())
+        voice.visible(first, true)
+        finish()
+        voice.visible(first, true)
+        voice.interrupt()
+        voice.visible(first, true)
+        assertEquals(listOf("target"),events)
+        voice.visible(first.copy(visit="two"), true)
+        finish()
+        assertEquals(listOf("target","target"),events)
+    }
     @Test fun wrongWaitsForBothAndReplayNeverLocks() {
         voice.result(item,FeedbackEvent.Missed)
         assertTrue(voice.waiting && voice.locked)
@@ -36,7 +137,7 @@ class LessonVoiceTest {
         assertTrue(voice.locked)
         finish()
         assertFalse(voice.locked)
-        voice.speak(item,"target")
+        replay()
         assertFalse(voice.locked)
         assertEquals(listOf("target","Missed","example","target"), events)
     }
@@ -52,9 +153,10 @@ class LessonVoiceTest {
         }
     }
     @Test fun entryRevealEarlyGradeAndStaleCompletions() {
-        voice.speak(item,"target")
+        replay()
         val old = active!!
-        voice.speak(item,"target")
+        voice.stop()
+        replay()
         old(true)
         assertEquals(listOf("target","target"),events)
         voice.result(item,FeedbackEvent.Correct,true)
@@ -62,7 +164,7 @@ class LessonVoiceTest {
         finish()
         assertEquals("example",events.last())
         voice.stop()
-        voice.speak(item,"meaning","example")
+        voice.reveal(SpokenQuestion("second", item, SpokenPhase.Definition))
         val stale = active!!
         voice.stop()
         stale(true)
@@ -74,12 +176,12 @@ class LessonVoiceTest {
         finish()
         val previous = timer!!
         voice.stop()
-        voice.speak(item, "target")
+        replay()
         previous()
         assertEquals(listOf("target","Missed","target"),events)
         voice.stop()
         assertFalse(voice.waiting || voice.playing || voice.locked)
-        voice.speak(item.copy(language="hi"), "target")
+        replay(item.copy(language="hi"))
         assertNull(active)
     }
     @Test fun interruptionMuteMissingAndTimeoutUnlock() {

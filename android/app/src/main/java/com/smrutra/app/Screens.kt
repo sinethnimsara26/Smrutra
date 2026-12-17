@@ -598,6 +598,9 @@ private fun Study(app: AppController) {
     val submit = { keyboard?.hide(); app.checkAnswer() }
     val ready = card.letterClueReady || card.rehearsal || card.fullAnswer
     val pendingVoice = app.voice.waiting || app.submitting
+    val speechQuestion = SpokenQuestion("demo/${app.sessionId}/${card.eventId}", card.item,
+        if (card.feedback == null) SpokenPhase.Clue else SpokenPhase.Answer)
+    ReportSpeech(app, speechQuestion)
     val feedback = card.feedback.takeUnless { pendingVoice }
     val unlocked = !app.busy && !app.voice.locked
     androidx.compose.runtime.LaunchedEffect(feedback, unlocked) {
@@ -672,24 +675,29 @@ private fun Study(app: AppController) {
                     maxLines = 3, constraints = Constraints(maxWidth = remaining))
                 if (measured.hasVisualOverflow) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CastPortrait(guides.first(), reaction, reduced, portrait)
+                        RachelSpeech(app, speechQuestion, reduced) {
+                            CastPortrait(guides.first(), reaction, reduced, portrait)
+                        }
                         prompt(true)
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        CastPortrait(guides.first(), reaction, reduced, portrait)
+                        RachelSpeech(app, speechQuestion, reduced) {
+                            CastPortrait(guides.first(), reaction, reduced, portrait)
+                        }
                         Box(Modifier.weight(1f)) { prompt(false) }
                     }
                 }
             }
         } else {
+            if (app.voice.legal(speechQuestion)) RachelSpeech(app, speechQuestion, reduced) {
+                CastPortrait(guides.first(), reaction, reduced, 64)
+            }
             prompt(null)
         }
-        if (pendingVoice) {
-            VoiceControls(app, card.item, false)
-            return@LessonShell
-        }
-        if (feedback != null) VoiceControls(app, card.item, true)
+        if (pendingVoice) return@LessonShell
+        val example = app.voice.clip(card.item, "example")?.text
+        if (feedback != null && example != null) Text(example)
         if (feedback == null) {
             if (!ready) return@LessonShell
             OutlinedTextField(answer, { input ->
@@ -722,7 +730,7 @@ private fun Study(app: AppController) {
                     }
                     if (!feedback.isNull("usage")) Secondary(feedback.getString("usage"))
                     if (feedback.optBoolean("known_contrast")) Secondary("That is a related word. This sense asks for the target shown above.")
-                    repeat(examples.length()) { Secondary("Example · " + examples.getString(it)) }
+                    repeat(examples.length()) { if (examples.getString(it) != example) Secondary("Example · " + examples.getString(it)) }
                 }
             }
             if (card.saved && !card.rehearsal && (!correct || card.hintLevel > 0)) {

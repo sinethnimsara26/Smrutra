@@ -129,7 +129,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                             "Continue" -> continueLesson()
                             "Check answer" -> if (selectedChoice != null)
                                 app.recognizeMeaning(slot, selectedChoice)
-                            "Show answer" -> { revealed = true; item?.let { app.voice.speak(it, "meaning", "example") } }
+                            "Show answer" -> { revealed = true; app.revealMeaning(slot) }
                         }
                     }, modifier = Modifier.fillMaxWidth(),
                         enabled = !app.busy && ready, ready = ready)
@@ -140,21 +140,20 @@ internal fun MeaningRatingScreen(app: AppController) {
             Text("This question has changed since the activity was planned.")
             return@LessonShell
         }
-        // The launch popup can hold window focus for the first few frames.
-        val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
-        androidx.compose.runtime.LaunchedEffect(questionId, focused) {
-            if (focused && app.autoWord && !slot.resolved && !revealed) {
-                androidx.compose.runtime.withFrameNanos { }
-                app.autoWord = false
-                app.voice.speak(item, "target")
-            }
-        }
+        val q = SpokenQuestion(app.wordKey(plan.plan.id, ordinal), item, when {
+            slot.selfRating != null -> SpokenPhase.Rated
+            revealed || slot.recognized != null -> SpokenPhase.Definition
+            recognition && choices == null -> SpokenPhase.Silent
+            else -> SpokenPhase.Word
+        })
+        ReportSpeech(app, q)
+        val example = app.voice.clip(item, "example")?.text
         QuestionTitle(if (recognition) "Choose the meaning" else "Recall the meaning", questionId, reduced)
         val density = androidx.compose.ui.platform.LocalDensity.current
         val portraitSize = when {
             density.fontScale >= 1.6f -> 72
             density.fontScale > 1.25f -> 104
-            !recognition && revealed && item.language == "en" && app.voice.clips.isNotEmpty() -> 116
+            !recognition && revealed && app.voice.legal(q) -> 116
             else -> 166
         }
         val victory = if (recognition) rememberVictoryArt(portraitSize, reduced, sheets = sheets) else null
@@ -168,16 +167,20 @@ internal fun MeaningRatingScreen(app: AppController) {
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     key(slot.ordinal) {
-                        if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo, requireNotNull(victory))
-                        else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
+                        RachelSpeech(app, q, reduced) {
+                            if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo, requireNotNull(victory))
+                            else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
+                        }
                     }
                     PromptBubble(false) { Text(word, style = style) }
                 }
             } else {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     key(slot.ordinal) {
-                        if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo, requireNotNull(victory))
-                        else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
+                        RachelSpeech(app, q, reduced) {
+                            if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo, requireNotNull(victory))
+                            else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
+                        }
                     }
                     PromptBubble(true) {
                         Text(word, style = style, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -185,12 +188,11 @@ internal fun MeaningRatingScreen(app: AppController) {
                 }
             }
         }
-        if (recognition || !revealed && slot.selfRating == null)
-            VoiceControls(app, item, slot.recognized != null, meaning = true)
+        if (recognition && slot.recognized != null && example != null) Text(example)
         if (recognition) {
             if (choices != null) {
                 val height = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-                if (density.fontScale <= 1.15f && height >= 750 && (slot.recognized == null || item.language != "en" || app.voice.clips.isEmpty())) {
+                if (density.fontScale <= 1.15f && height >= 750 && (slot.recognized == null || !app.voice.legal(q))) {
                     Box(Modifier.fillMaxWidth().height(if (cameo) 38.dp else 22.dp), contentAlignment = Alignment.Center) {
                         if (cameo) Text(listOf("Halfway there!", "Keep it up!", "You’ve got this!")[variant],
                             modifier = Modifier.arrive(entry, 90), color = Color(0xFFFFCF48),
@@ -208,7 +210,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                             selected = chosen
                             if (correctChoice) contentDescription = "Correct answer · $choice"
                             if (incorrectChoice) contentDescription = "Your answer · $choice"
-                        }) { selection = choiceKey(choice); if (item.language == "en" && app.voice.clips.isNotEmpty() && !app.voice.playing) app.feedback.send(null, FeedbackEvent.Next) }
+                        }) { selection = choiceKey(choice); if (app.voice.legal(q) && !app.voice.playing) app.feedback.send(null, FeedbackEvent.Next) }
                 }
             } else if (slot.recognized != null) {
                 LessonAnswerFeedback(slot.recognized, reduced) { Text(item.meaning) }
@@ -216,9 +218,8 @@ internal fun MeaningRatingScreen(app: AppController) {
         } else if (revealed || slot.selfRating != null) {
             AnswerLens(rating?.accent, reward) {
                 Text(item.meaning, style = MaterialTheme.typography.titleLarge)
-                VoiceControls(app, item, true, meaning = true)
                 val examples = org.json.JSONArray(item.examples)
-                if (examples.length() > 0) Text(examples.getString(0))
+                if (example != null) Text(example) else if (examples.length() > 0) Text(examples.getString(0))
                 if (rating != null && slot.selfRating != null) {
                     Spacer(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(.19f)))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

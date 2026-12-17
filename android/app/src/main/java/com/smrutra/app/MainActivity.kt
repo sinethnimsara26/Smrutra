@@ -95,6 +95,8 @@ internal class AppController(
             clearAuxiliaryDraft()
             saved.remove<String>("studyDraft")
             feedback.startSession()
+            voice.stop()
+            soundPrefs.edit().remove("visit").remove("spokenPhase").apply()
             restartProfile()
         }
     }
@@ -125,7 +127,22 @@ internal class AppController(
     fun traceVoice(value: String) {
         if (context.packageName.endsWith(".audit")) android.util.Log.i("SmrVoice", value)
     }
-    val voice = LessonVoice(::traceVoice)
+    val voice = LessonVoice(::traceVoice).apply {
+        consumed = soundPrefs.getString("spokenPhase", "").orEmpty()
+        persist = { soundPrefs.edit().putString("spokenPhase", it).apply() }
+    }
+    private var visit = soundPrefs.getString("visit", "").orEmpty()
+    private fun newVisit() {
+        visit = UUID.randomUUID().toString()
+        soundPrefs.edit().putString("visit", visit).apply()
+    }
+    fun wordKey(plan: String, ordinal: Int) = "demo/$visit/$plan/$ordinal"
+
+    fun revealMeaning(slot: JourneySlot) {
+        val item = library?.items?.firstOrNull { it.id == slot.itemId && it.revision == slot.itemRevision } ?: return
+        if (isJourneyDemo && item.language == "en" && !slot.resolved)
+            voice.reveal(SpokenQuestion(wordKey(slot.planId, slot.ordinal), item, SpokenPhase.Definition))
+    }
     var speechEnabled by mutableStateOf(soundPrefs.getBoolean("speech", isJourneyDemo))
         private set
     var speechVolume by mutableStateOf(soundPrefs.getFloat("speechVolume", .85f))
@@ -136,7 +153,6 @@ internal class AppController(
         speechVolume = volume.coerceIn(0f, 1f)
         soundPrefs.edit().putBoolean("speech", enable).putFloat("speechVolume", speechVolume).apply()
     }
-    var autoWord = false
     var submitting by mutableStateOf(false)
         private set
     private val studyPrefs = profilePreferences("device_study")
@@ -222,7 +238,6 @@ internal class AppController(
             clearAuxiliaryDraft()
             feedback.send("meaning-complete:${plan.plan.id}", FeedbackEvent.Complete)
         }
-        autoWord = true
         onSaved()
     }
 
@@ -265,9 +280,10 @@ internal class AppController(
         meaningPlan = plan.copy(slots = plan.slots.map {
             if (it.ordinal == slot.ordinal) it.copy(completionDay = day, recognized = correct) else it
         })
-        val item = library?.items?.find { it.id == slot.itemId }
+        val item = library?.items?.find { it.id == slot.itemId && it.revision == slot.itemRevision }
         val event = if (correct) FeedbackEvent.Correct else FeedbackEvent.Missed
-        if (item?.language == "en" && voice.clips.isNotEmpty()) voice.result(item, event, recognition = true)
+        if (isJourneyDemo && item?.language == "en") voice.result(item, event, recognition = true,
+            visit = wordKey(plan.plan.id, slot.ordinal))
         else feedback.send("${plan.plan.id}:${slot.ordinal}", event)
     }
 
@@ -336,6 +352,7 @@ internal class AppController(
             }
             val checkpoint = plan.checkpoint
             rachelLessonDay = outfitDay
+            if (!restoring) newVisit()
             auxiliary = AuxiliarySession(item, content.first, content.second,
                 turn = checkpoint?.missing?.toIntOrNull() ?: 0,
                 draft = checkpoint?.answer.orEmpty(), correct = slot.recognized, journeySlot = slot)
@@ -346,7 +363,7 @@ internal class AppController(
         if (plan.plan.mode == JourneyActivity.MeaningRating.name ||
             plan.plan.mode == JourneyActivity.Recognition.name) {
             rachelLessonDay = outfitDay
-            autoWord = !restoring && plan.checkpoint == null && voice.clips.isNotEmpty()
+            if (!restoring) newVisit()
             meaningPlan = plan
             if (!restoring) {
                 val slot = plan.checkpoint?.let { plan.slots.getOrNull(it.ordinal) }
@@ -438,6 +455,7 @@ internal class AppController(
             if (isJourneyDemo) withContext(Dispatchers.IO) {
                 store.populateJourneyDemo(context, Instant.now().epochSecond)
                 voice.clips = media.load()
+                voice.indexed = true
             }
             reload()
         } catch (error: CancellationException) {
@@ -557,7 +575,12 @@ internal class AppController(
         if (!restore && bytes.take(4).toByteArray().decodeToString() == "SMA1") {
             require(isJourneyDemo) { "Open the Demo library to import English audio." }
             val items = requireNotNull(library).items
-            voice.clips = withContext(Dispatchers.IO) { media.install(bytes, items) }
+            voice.stop()
+            voice.clips = withContext(Dispatchers.IO) {
+                val imported = media.install(bytes, items)
+                media.load().also { check(it == imported) { "Demo audio verification failed. Reimport the pack." } }
+            }
+            voice.indexed = true
             notice("Ava · ${voice.clips.size} clips installed in Demo")
             return@run
         }
@@ -664,6 +687,7 @@ internal class AppController(
 
     fun startAuxiliary(item: Item, lesson: JSONObject, exercise: JSONObject) {
         if (busy) return
+        newVisit()
         auxiliary = AuxiliarySession(item, lesson, exercise)
         page = Page.Auxiliary
     }
@@ -707,8 +731,12 @@ internal class AppController(
         }
     }
 
+    fun auxiliaryKey(session: AuxiliarySession) =
+        wordKey(session.journeySlot?.planId ?: session.item.id, session.journeySlot?.ordinal ?: 0)
+
     fun checkAuxiliary() = run {
         val current = auxiliary ?: return@run
+        voice.stop()
         if (current.draft.isBlank() || current.correct != null) return@run
         val correct = withContext(Dispatchers.IO) {
             val slot = current.journeySlot
@@ -720,8 +748,8 @@ internal class AppController(
         }
         auxiliary = current.copy(correct = correct)
         val event = if (correct) FeedbackEvent.Assisted else FeedbackEvent.Missed
-        if (current.item.language == "en" && current.exercise.getString("type") in listOf("cloze", "recall") && voice.clips.isNotEmpty())
-            voice.result(current.item, event)
+        if (isJourneyDemo && current.item.language == "en" && current.exercise.getString("type") in listOf("cloze", "recall"))
+            voice.result(current.item, event, visit = auxiliaryKey(current), phase = current.copy(correct = correct).safePhase())
         else feedback.send(null, event)
     }
 
@@ -814,6 +842,7 @@ internal class AppController(
             original.copy(answer = answer)
         } else original
         if (current.feedback != null || current.saved || (!reveal && current.answer.isBlank())) return@run
+        voice.stop()
         val feedback = withContext(Dispatchers.IO) {
             store.question(current.item.id, false, current.answer).getJSONObject("feedback")
         }
@@ -831,7 +860,7 @@ internal class AppController(
                 else -> FeedbackEvent.Correct
             }
             persistStudyDraft(studyDraft())
-            if (checked.item.language == "en" && voice.clips.isNotEmpty()) voice.result(checked.item, outcome)
+            if (isJourneyDemo && checked.item.language == "en") voice.result(checked.item, outcome, visit = "demo/$sessionId/${checked.eventId}")
             else this.feedback.send(checked.eventId, outcome)
         } finally { submitting = false }
     }
@@ -841,7 +870,7 @@ internal class AppController(
         if (voice.locked || voice.waiting || current.saved || current.feedback == null) return@run
         voice.stop()
         save(current, rating)
-        if (current.item.language == "en" && voice.clips.isNotEmpty()) feedback.send(current.eventId, FeedbackEvent.Next)
+        if (current.item.language == "en" && isJourneyDemo) feedback.send(current.eventId, FeedbackEvent.Next)
     }
 
     private suspend fun save(current: Card, rating: String) {
@@ -866,14 +895,14 @@ internal class AppController(
         }
         card = current.copy(saved = true)
         reload()
-        if (!submitting && (current.item.language != "en" || voice.clips.isEmpty()) && (outcome != FeedbackEvent.Missed || current.revealed || !event.getBoolean("first_answer_correct"))) {
+        if (!submitting && (current.item.language != "en" || !isJourneyDemo) && (outcome != FeedbackEvent.Missed || current.revealed || !event.getBoolean("first_answer_correct"))) {
             feedback.send(current.eventId, outcome)
         }
         val after = library?.progression
         if (before != null && after != null) {
             val unlocked = after.achievements.zip(before.achievements).firstOrNull { (new, old) -> new.earned && !old.earned }
             if (unlocked != null) {
-                if (!submitting || current.item.language != "en" || voice.clips.isEmpty()) feedback.send(current.eventId, FeedbackEvent.Achievement)
+                if (!submitting || current.item.language != "en" || !isJourneyDemo) feedback.send(current.eventId, FeedbackEvent.Achievement)
                 notice("Achievement earned · ${unlocked.first.title}")
             }
         }
@@ -881,6 +910,7 @@ internal class AppController(
 
     fun navigate(destination: Page) {
         if (busy || page == destination) return
+        voice.stop()
         page = destination
         feedback.send(null, FeedbackEvent.Next)
     }
@@ -951,16 +981,15 @@ internal fun SmrutraApp() {
                 return duration
             }
             voice.output = PhoneVoice(view.context, {
-                if (controller.speechEnabled && view.hasWindowFocus()) controller.speechVolume else 0f
-            }, player, ::effect, controller::traceVoice)
+                if (controller.speechEnabled) controller.speechVolume else 0f
+            }, player, ::effect, controller::traceVoice, view::hasWindowFocus)
             try {
                 controller.feedback.events.collect { event ->
                     if (event == FeedbackEvent.Complete) voice.stop()
                     if (!voice.playing) effect(event)
                 }
             } finally {
-                controller.autoWord = false
-                voice.stop()
+                voice.interrupt()
                 voice.output = null
                 player.close()
             }

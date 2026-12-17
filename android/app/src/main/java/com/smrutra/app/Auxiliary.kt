@@ -46,6 +46,9 @@ internal fun AuxiliaryScreen(app: AppController) {
     val submit: () -> Unit = { keyboard?.hide(); app.checkAuxiliary() }
     val reduced = app.library?.settings?.reducedMotion == true
     val showDialogue = turn != null && session.correct == null
+    val speechQuestion = SpokenQuestion(app.auxiliaryKey(session), session.item,
+        if (showDialogue) SpokenPhase.Silent else session.safePhase())
+    ReportSpeech(app, speechQuestion)
     val action = when {
         app.voice.waiting -> null
         showDialogue -> null
@@ -106,11 +109,15 @@ internal fun AuxiliaryScreen(app: AppController) {
                     false -> Expressions.forFeedback(FeedbackEvent.Missed)
                     null -> Expressions.resolve("neutral")
                 }
-                CastPortrait(guides.first(), pose, reduced, 152)
+                RachelSpeech(app, speechQuestion, reduced) { CastPortrait(guides.first(), pose, reduced, 152) }
+            }
+        }
+        if ((density.fontScale > 1.25f || WindowInsets.ime.getBottom(density) != 0) && app.voice.legal(speechQuestion)) {
+            RachelSpeech(app, speechQuestion, reduced) {
+                CastPortrait(guides.first(), Expressions.resolve("neutral"), reduced, 64)
             }
         }
         Text(prompt, style = MaterialTheme.typography.titleLarge)
-        if (app.voice.waiting) VoiceControls(app, session.item, false)
         if ((cloze || recall) && session.correct == null) {
             OutlinedTextField(session.draft, app::editAuxiliary, Modifier.fillMaxWidth(),
                 enabled = !app.busy, label = { Text("Your answer") }, singleLine = true,
@@ -126,12 +133,13 @@ internal fun AuxiliaryScreen(app: AppController) {
             }
         }
         if (session.correct != null && !app.voice.waiting) {
-            if (cloze || recall) VoiceControls(app, session.item, true)
+            if (speechQuestion.phase == SpokenPhase.Answer)
+                app.voice.clip(session.item, "example")?.let { Text(it.text) }
             DeckSurface(if (session.correct) 1 else 2) {
                 if (!session.correct && session.draft.isNotBlank()) Text("Your answer · " + session.draft)
-                if (recall) Text("Answer · " + session.item.form.displayWord())
-                else if (cloze) Text("Answer · " + exercise.getJSONArray("answers").getString(0))
-                else exercise.getJSONArray("choices").objects().forEachIndexed { index, choice ->
+                if (recall && (session.correct || session.journeySlot == null)) Text("Answer · " + session.item.form.displayWord())
+                if (cloze && (session.correct || session.journeySlot == null)) Text("Answer · " + exercise.getJSONArray("answers").getString(0))
+                if (!cloze && !recall) exercise.getJSONArray("choices").objects().forEachIndexed { index, choice ->
                     Text((if (index == exercise.getInt("correct")) "Answer · " else "") +
                         choice.getString("text") + " · " + choice.getString("explanation"))
                 }

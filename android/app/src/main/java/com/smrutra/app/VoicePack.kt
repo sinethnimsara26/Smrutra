@@ -14,7 +14,7 @@ internal data class VoiceClip(val file: File, val id: String, val revision: Long
         when (role) {
             "target" -> text == item.form
             "meaning" -> text == item.meaning
-            "example" -> text.contains(item.form)
+            "example" -> revision == 1L && demoExamples[id] == text && text.contains(item.form)
             else -> false
         }
 }
@@ -41,8 +41,16 @@ internal class VoicePack(private val root: File) {
         }
     }
 
+    // Only call on Dispatchers.IO. Verify persisted files, including same-size corruption.
     fun load(): List<VoiceClip> = runCatching {
-        parse(index.readFully().decodeToString()).filter { it.file.length() == it.size.toLong() }
+        val checked = mutableMapOf<String, Boolean>()
+        parse(index.readFully().decodeToString()).filter { clip ->
+            checked.getOrPut(clip.hash) {
+                runCatching {
+                    clip.file.length() == clip.size.toLong() && clip.file.readBytes().digest().hex() == clip.hash
+                }.getOrDefault(false)
+            }
+        }
     }.getOrDefault(emptyList())
 
     fun install(bytes: ByteArray, items: List<Item>): List<VoiceClip> {
