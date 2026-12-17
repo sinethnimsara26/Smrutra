@@ -125,3 +125,5 @@ PR #10 optimization cycle closed at owner request. Installed ebcdec3c57621773881
 2026-12-17 PR #10 course picker edge fix complete at 7cdc6905375d3afe5af208d86d4bf07d6c43f471. [Phone checks](https://github.com/sinethnimsara26/Smrutra/tree/07a3f6fdfe05b479e383e90eaf845a89ce6a72a2/evidence/SM-JOURNEY-04/course-picker). 35 unit and 21 offline tests passed. Release installed and verified on HONOR. No blockers.
 
 2026-12-17 PR #10 double-tap clearance complete at d5fac6fa16702e7e2ddec39c5556db1d071ff42f. [Device evidence](https://github.com/sinethnimsara26/Smrutra/tree/6f37e9c0ada8b07edd319506a672525ddb52318d/evidence/SM-JOURNEY-04/double-tap). 36 unit and 21 offline tests passed. Release installed on HONOR. No blockers.
+
+2026-12-17 Codex claimed SM-AUDIO-01 on PR #10 at d5fac6f. Private Ava demo media only.
