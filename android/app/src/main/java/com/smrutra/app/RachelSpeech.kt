@@ -38,8 +38,9 @@ internal fun RachelSpeech(app: AppController, q: SpokenQuestion, reduced: Boolea
     val active = voice.playing || voice.locked || voice.waiting
     val label = if (active) "Stop speech" else q.phase.label
     val pulse = if (!active || reduced || !android.animation.ValueAnimator.areAnimatorsEnabled()) null
-        else rememberInfiniteTransition(label = "Speech").animateFloat(.45f, 1f,
-            infiniteRepeatable(tween(340), RepeatMode.Reverse), label = "Voice level")
+        else remember(q.key) { Animatable(.45f) }
+    // Show speech onset without scheduling full-rate draws throughout the sentence.
+    if (pulse != null) LaunchedEffect(pulse) { pulse.animateTo(1f, tween(140)) }
     Box(Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
         .semantics(mergeDescendants = true) { contentDescription = label }
         .clickable(role = Role.Button, onClickLabel = label) {
