@@ -1,5 +1,7 @@
 # Smrutra
 
+Before changing Android features, read the [performance guide](docs/ANDROID-PERFORMANCE.md) for reusable patterns, rejected experiments and device checks.
+
 Smrutra is an offline, sense-first vocabulary trainer. The Rust CLI builds portable content packs. The native Android app imports packs, practices recall offline with FSRS-7, and exports logical backups.
 
 ## Build and try it
