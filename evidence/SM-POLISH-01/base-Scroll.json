@@ -1,0 +1,23 @@
+{
+  "sha256": "14044a46b63c211fb52faae76e23d2d7e0e14841839137e132057e921aa19d7f",
+  "workload": "Scroll",
+  "seconds": 11.0222223,
+  "cpuSeconds": 8.78,
+  "cores": 0.7965725750241854,
+  "mainSeconds": 3.09,
+  "renderSeconds": 4.48,
+  "frames": [
+    "Total frames rendered: 970",
+    "Janky frames: 10 (1.03%)",
+    "50th percentile: 11ms",
+    "90th percentile: 16ms",
+    "95th percentile: 18ms",
+    "99th percentile: 21ms"
+  ],
+  "memoryKiB": [
+    "           Java Heap:    10616                          47432",
+    "         Native Heap:    38552                          42312",
+    "            Graphics:    40960                          40964",
+    "           TOTAL PSS:   101290            TOTAL RSS:   202928      TOTAL SWAP (KB):      232"
+  ]
+}

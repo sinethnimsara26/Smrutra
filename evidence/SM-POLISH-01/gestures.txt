@@ -1,0 +1,21 @@
+PASS  Recognize meaning, 0 of 4 completed
+PASS input tap 517 733 Start
+PASS input swipe 350 1070 351 890 456 Start
+PASS input tap 54 333 Recognize meaning, 0 of 4 completed
+PASS input swipe 585 534 515 535 460 Recognize meaning, 0 of 4 completed
+PASS input swipe 568 716 116 720 590 Close menu
+PASS input swipe 250 755 303 758 430 Close menu
+PASS input swipe 258 1120 277 590 530 Close menu
+PASS input swipe 210 874 601 870 437 Recognize meaning, 0 of 4 completed
+PASS input swipe 580 744 170 735 130 Close menu
+PASS input swipe 75 666 541 661 250 Recognize meaning, 0 of 4 completed
+PASS input tap 636 138 Close menu
+PASS input keyevent 4 Recognize meaning, 0 of 4 completed
+PASS input tap 636 138 Close menu
+PASS input tap 71 435 Recognize meaning, 0 of 4 completed
+PASS input tap 636 138 Close menu
+PASS input tap 634 155 Recognize meaning, 0 of 4 completed
+PASS input tap 355 128 Hindi
+PASS input swipe 524 386 151 385 348 Hindi
+PASS input keyevent 4 Recognize meaning, 0 of 4 completed
+PASS input swipe 543 1087 422 651 594 Menu
