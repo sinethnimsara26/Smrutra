@@ -134,3 +134,5 @@ PR #10 optimization cycle closed at owner request. Installed ebcdec3c57621773881
 
 2026-12-17 SM-AUDIO-02 delivered for owner listening on PR #10 at 2e80b14908ea90d97d3dbe77223bd7bd6fc6672a. See [coverage, package and limitations](AUDIO-02.md). All 36 English Demo senses exercised, 108/108 roles verified. Offline main updated, Demo reset at owner request, personal library untouched. SM-AUDIO-01 listening rejected. No merge or release.
 2026-12-17 Codex claimed SM-POLISH-01 from 09e556e for popup, glass, readability and right drawer verification.
+
+2026-12-17 U035 [SM-POLISH-01](POLISH-01.md) installed from PR #10 8cf78a42c792749ae0d6b2467da2bf1034c0d97f. Owner requested circles without titles or counts, revised curve and no course arrow. Measured compact popup, edge lighting and right drawer delivered. See linked test commands, evidence, installation and limitations. Await owner visual review.
