@@ -82,3 +82,5 @@ Matched previous release vs combined build, CPU cores / endpoint PSS KiB / p95 m
 - Eight swipes .809 / 88401 / 14 to .790 / 83449 / 16.
 
 Home and scrolling p95 worsened in this pair, so repeat before drawing conclusions on smoothness. Goal open. Rendering cost during continuous interaction still dominates.
+
+Reverse order repeat c7de3c8 vs 728185d: Home .618 vs .647 cores, 88402 vs 92922 KiB, both p95 20 ms. Drawer .414 vs .405 cores, 105928 vs 106471 KiB, p95 10 vs 11 ms. Scroll .781 vs .794 cores, 84003 vs 84673 KiB, p95 13 vs 15 ms. Same 2 ms scroll gap in both pairs. Restored e91c1554 and verified on-device SHA-256.
