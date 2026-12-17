@@ -1,0 +1,19 @@
+120091.946 end target true
+120091.976 finished recognition-sense-compass target true
+120097.901 accepted recognition-sense-compass target
+120097.901 start target 1152
+120098.546 cancel
+120099.366 accepted recognition-sense-compass target
+120099.366 start target 1152
+120100.828 end target true
+120100.875 finished recognition-sense-compass target true
+120101.257 effect Next 56
+120101.828 panel Correct
+120101.868 effect Correct 1000
+120102.883 cue complete
+120102.953 accepted recognition-sense-compass meaning
+120102.954 start meaning 2544
+120103.955 cancel
+120104.224 accepted recognition-sense-harbor target
+120104.225 start target 912
+120104.589 cancel

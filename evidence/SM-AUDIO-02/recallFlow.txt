@@ -1,0 +1,46 @@
+119856.106 finished learning-sense-17 target true
+119856.106 panel Missed
+119856.154 effect Missed 185
+119856.224 recall visible enabled=false
+119856.348 cue complete
+119856.451 accepted learning-sense-17 example
+119856.451 start example 2064
+119858.795 end example true
+119858.826 finished learning-sense-17 example true
+119858.826 unlocked
+119858.859 recall visible enabled=true
+119858.892 effect Next 56
+119859.298 accepted learning-sense-18 target
+119859.299 start target 1128
+119860.736 end target true
+119860.773 finished learning-sense-18 target true
+119860.773 panel Missed
+119860.825 effect Missed 185
+119860.909 recall visible enabled=false
+119861.013 cue complete
+119861.082 accepted learning-sense-18 example
+119861.082 start example 1560
+119862.976 end example true
+119863.019 finished learning-sense-18 example true
+119863.019 unlocked
+119863.053 recall visible enabled=true
+119863.106 effect Next 56
+119863.430 accepted learning-sense-19 target
+119863.430 start target 1128
+119864.862 end target true
+119864.891 finished learning-sense-19 target true
+119864.891 panel Correct
+119864.956 effect Correct 1000
+119865.036 recall visible enabled=true
+119865.965 cue complete
+119866.025 accepted learning-sense-19 example
+119866.025 start example 1992
+119868.321 end example true
+119868.350 finished learning-sense-19 example true
+119868.350 unlocked
+119868.396 recall visible enabled=false
+119868.517 effect Next 56
+119868.559 recall visible enabled=true
+119868.600 effect Complete 277
+119869.460 accepted learning-sense-2 target
+119869.460 start target 1344

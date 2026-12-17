@@ -1,0 +1,16 @@
+120165.598 accepted learning-sense-10 meaning
+120165.598 start meaning 1440
+120166.510 cancel
+120167.613 accepted learning-sense-10 target
+120167.613 start target 1128
+120168.150 cancel
+120168.191 panel Missed skipped
+120168.217 effect Missed 185
+120168.314 recall visible enabled=true
+120169.201 accepted learning-sense-10 target
+120169.201 start target 1128
+120170.620 end target true
+120170.651 finished learning-sense-10 target true
+120170.721 accepted learning-sense-10 example
+120170.721 start example 2376
+120171.669 cancel

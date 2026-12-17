@@ -1,0 +1,210 @@
+143893646 end learning-sense-0/example true
+143894488 start learning-sense-1/target
+143896092 end learning-sense-1/target true
+143896332 start learning-sense-1/meaning
+143899011 end learning-sense-1/meaning true
+143899055 start learning-sense-1/example
+143901669 end learning-sense-1/example true
+143902533 start learning-sense-10/target
+143903922 end learning-sense-10/target true
+143904168 start learning-sense-10/meaning
+143905876 end learning-sense-10/meaning true
+143905933 start learning-sense-10/example
+143908576 end learning-sense-10/example true
+143909415 start learning-sense-11/target
+143910795 end learning-sense-11/target true
+143911040 start learning-sense-11/meaning
+143912906 end learning-sense-11/meaning true
+143912951 start learning-sense-11/example
+143915678 end learning-sense-11/example true
+143917397 start learning-sense-12/target
+143918792 end learning-sense-12/target true
+143919011 start learning-sense-12/meaning
+143921292 end learning-sense-12/meaning true
+143921349 start learning-sense-12/example
+143923833 end learning-sense-12/example true
+143924548 start learning-sense-13/target
+143925915 end learning-sense-13/target true
+143926125 start learning-sense-13/meaning
+143928195 end learning-sense-13/meaning true
+143928260 start learning-sense-13/example
+143931041 end learning-sense-13/example true
+143931786 start learning-sense-14/target
+143933201 end learning-sense-14/target true
+143933423 start learning-sense-14/meaning
+143937001 end learning-sense-14/meaning true
+143937061 start learning-sense-14/example
+143939863 end learning-sense-14/example true
+143940602 start learning-sense-15/target
+143942120 end learning-sense-15/target true
+143942333 start learning-sense-15/meaning
+143946067 end learning-sense-15/meaning true
+143946126 start learning-sense-15/example
+143948680 end learning-sense-15/example true
+143950380 start learning-sense-16/target
+143951839 end learning-sense-16/target true
+143952058 start learning-sense-16/meaning
+143954588 end learning-sense-16/meaning true
+143954638 start learning-sense-16/example
+143957112 end learning-sense-16/example true
+143957806 start learning-sense-17/target
+143959250 end learning-sense-17/target true
+143959469 start learning-sense-17/meaning
+143961241 end learning-sense-17/meaning true
+143961299 start learning-sense-17/example
+143963661 end learning-sense-17/example true
+143964395 start learning-sense-18/target
+143965796 end learning-sense-18/target true
+143966016 start learning-sense-18/meaning
+143968203 end learning-sense-18/meaning true
+143968248 start learning-sense-18/example
+143970091 end learning-sense-18/example true
+143970827 start learning-sense-19/target
+143972237 end learning-sense-19/target true
+143972436 start learning-sense-19/meaning
+143975272 end learning-sense-19/meaning true
+143975340 start learning-sense-19/example
+143977633 end learning-sense-19/example true
+143979186 start learning-sense-2/target
+143980814 end learning-sense-2/target true
+143981016 start learning-sense-2/meaning
+143984365 end learning-sense-2/meaning true
+143984427 start learning-sense-2/example
+143987870 end learning-sense-2/example true
+143988574 start learning-sense-20/target
+143989817 end learning-sense-20/target true
+143990009 start learning-sense-20/meaning
+143992168 end learning-sense-20/meaning true
+143992227 start learning-sense-20/example
+143994278 end learning-sense-20/example true
+143994967 start learning-sense-21/target
+143996358 end learning-sense-21/target true
+143996555 start learning-sense-21/meaning
+143999238 end learning-sense-21/meaning true
+143999294 start learning-sense-21/example
+144001726 end learning-sense-21/example true
+144002465 start learning-sense-22/target
+144003679 end learning-sense-22/target true
+144003897 start learning-sense-22/meaning
+144005700 end learning-sense-22/meaning true
+144005745 start learning-sense-22/example
+144008115 end learning-sense-22/example true
+144009806 start learning-sense-23/target
+144011338 end learning-sense-23/target true
+144011533 start learning-sense-23/meaning
+144013856 end learning-sense-23/meaning true
+144013902 start learning-sense-23/example
+144016354 end learning-sense-23/example true
+144017035 start learning-sense-24/target
+144018438 end learning-sense-24/target true
+144018647 start learning-sense-24/meaning
+144020690 end learning-sense-24/meaning true
+144020737 start learning-sense-24/example
+144023181 end learning-sense-24/example true
+144023833 start learning-sense-25/target
+144025194 end learning-sense-25/target true
+144025395 start learning-sense-25/meaning
+144027233 end learning-sense-25/meaning true
+144027281 start learning-sense-25/example
+144029372 end learning-sense-25/example true
+144030037 start learning-sense-26/target
+144031454 end learning-sense-26/target true
+144031675 start learning-sense-26/meaning
+144033670 end learning-sense-26/meaning true
+144033722 start learning-sense-26/example
+144035921 end learning-sense-26/example true
+144037487 start learning-sense-27/target
+144038939 end learning-sense-27/target true
+144039129 start learning-sense-27/meaning
+144041594 end learning-sense-27/meaning true
+144041642 start learning-sense-27/example
+144043797 end learning-sense-27/example true
+144044475 start learning-sense-28/target
+144045647 end learning-sense-28/target true
+144045861 start learning-sense-28/meaning
+144049067 end learning-sense-28/meaning true
+144049124 start learning-sense-28/example
+144051631 end learning-sense-28/example true
+144052320 start learning-sense-29/target
+144053675 end learning-sense-29/target true
+144053846 start learning-sense-29/meaning
+144055771 end learning-sense-29/meaning true
+144055819 start learning-sense-29/example
+144057726 end learning-sense-29/example true
+144058395 start learning-sense-3/target
+144059916 end learning-sense-3/target true
+144060120 start learning-sense-3/meaning
+144062477 end learning-sense-3/meaning true
+144062526 start learning-sense-3/example
+144065669 end learning-sense-3/example true
+144067238 start learning-sense-30/target
+144068638 end learning-sense-30/target true
+144068823 start learning-sense-30/meaning
+144070589 end learning-sense-30/meaning true
+144070635 start learning-sense-30/example
+144072919 end learning-sense-30/example true
+144073542 start learning-sense-31/target
+144074965 end learning-sense-31/target true
+144075162 start learning-sense-31/meaning
+144077993 end learning-sense-31/meaning true
+144078067 start learning-sense-31/example
+144080158 end learning-sense-31/example true
+144080800 start learning-sense-4/target
+144082399 end learning-sense-4/target true
+144082590 start learning-sense-4/meaning
+144084865 end learning-sense-4/meaning true
+144084912 start learning-sense-4/example
+144087843 end learning-sense-4/example true
+144088498 start learning-sense-5/target
+144089914 end learning-sense-5/target true
+144090114 start learning-sense-5/meaning
+144094001 end learning-sense-5/meaning true
+144094084 start learning-sense-5/example
+144097918 end learning-sense-5/example true
+144099413 start learning-sense-6/target
+144100798 end learning-sense-6/target true
+144100987 start learning-sense-6/meaning
+144104585 end learning-sense-6/meaning true
+144104645 start learning-sense-6/example
+144107437 end learning-sense-6/example true
+144108104 start learning-sense-7/target
+144109544 end learning-sense-7/target true
+144109748 start learning-sense-7/meaning
+144112578 end learning-sense-7/meaning true
+144112637 start learning-sense-7/example
+144115192 end learning-sense-7/example true
+144115764 start learning-sense-8/target
+144117160 end learning-sense-8/target true
+144117344 start learning-sense-8/meaning
+144119660 end learning-sense-8/meaning true
+144119703 start learning-sense-8/example
+144121850 end learning-sense-8/example true
+144122505 start learning-sense-9/target
+144123805 end learning-sense-9/target true
+144124032 start learning-sense-9/meaning
+144126507 end learning-sense-9/meaning true
+144126558 start learning-sense-9/example
+144129196 end learning-sense-9/example true
+144130695 start recognition-sense-compass/target
+144132155 end recognition-sense-compass/target true
+144132340 start recognition-sense-compass/meaning
+144135140 end recognition-sense-compass/meaning true
+144135184 start recognition-sense-compass/example
+144137787 end recognition-sense-compass/example true
+144138448 start recognition-sense-harbor/target
+144139633 end recognition-sense-harbor/target true
+144139827 start recognition-sense-harbor/meaning
+144142231 end recognition-sense-harbor/meaning true
+144142290 start recognition-sense-harbor/example
+144144392 end recognition-sense-harbor/example true
+144145062 start recognition-sense-kiln/target
+144146162 end recognition-sense-kiln/target true
+144146343 start recognition-sense-kiln/meaning
+144148678 end recognition-sense-kiln/meaning true
+144148727 start recognition-sense-kiln/example
+144151021 end recognition-sense-kiln/example true
+144151611 start recognition-sense-orchard/target
+144152839 end recognition-sense-orchard/target true
+144153030 start recognition-sense-orchard/meaning
+144155476 end recognition-sense-orchard/meaning true
+144155531 start recognition-sense-orchard/example

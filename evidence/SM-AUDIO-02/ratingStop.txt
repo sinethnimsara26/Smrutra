@@ -1,0 +1,16 @@
+120259.046 effect Next 56
+120268.801 accepted learning-sense-0 meaning
+120268.801 start meaning 2832
+120269.497 cancel
+120269.672 effect Correct 1000
+120271.113 accepted learning-sense-1 target
+120271.113 start target 1344
+120271.605 cancel
+120271.823 accepted learning-sense-1 meaning
+120271.823 start meaning 2424
+120274.550 end meaning true
+120274.580 finished learning-sense-1 meaning true
+120274.645 accepted learning-sense-1 example
+120274.645 start example 2304
+120275.314 cancel
+120275.417 effect Correct 1000
