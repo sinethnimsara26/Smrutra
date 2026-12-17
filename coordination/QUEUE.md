@@ -19,6 +19,7 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | SM-AUDIO-01 | Codex | [DELIVERED — owner listening REJECTED; repair under SM-AUDIO-02](AUDIO-01.md) | [Audio pilot](../prompts/codex/018-ava-english-audio-pilot.md) | work/014-continuous-journey |
 | SM-AUDIO-02 | Codex | [DELIVERED — installed, owner listening pending](AUDIO-02.md) | [Corrective assignment](../prompts/codex/019-audio-consistency-rachel-replay.md) | work/014-continuous-journey |
 | SM-POLISH-01 | Codex | [DELIVERED — installed, owner visual review pending](POLISH-01.md) | [Focused polish](../prompts/codex/020-compact-popup-interactive-glass.md) | work/014-continuous-journey |
+| SM-IMMERSION-01 | Codex | READY — Hindi Swara audio, rare idle chair, smoother motion and outfit-matched varied celebrations | [Implementation goal](../prompts/codex/021-hindi-audio-rachel-motion.md) | work/014-continuous-journey |
 | SM-CAST-03 | Codex | PLANNED — 100+ expressions, later wardrobe/supporting cast | [Character plan](../docs/CHARACTER-BIBLE-PLAN.md) | TBD |
 | SM-CONTENT remainder / SM-SYNC-01 | Codex | PLANNED | [Updated roadmap](../docs/ROADMAP-IDENTITY-ADDENDUM.md) | TBD |
 SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.
@@ -104,3 +105,5 @@ PR #10 optimization cycle closed at owner request. Installed ebcdec3c57621773881
 2026-12-17 U034: SM-AUDIO-01 listening acceptance rejected; SM-AUDIO-02 corrective goal queued, retain existing audio assets and one-app delivery.
 
 2026-12-17 U035: SM-POLISH-01 focused UI polish queued; preserve AUDIO-02 and current learning/animation logic.
+
+2026-12-17 U036: SM-IMMERSION-01 queued after POLISH-01; Hindi demo audio and Rachel motion expansion, preserve English and existing UI.
