@@ -107,3 +107,5 @@ SM-LEARNING-02 core checkpoint verified at 8afd1566c24aeb0f7dc44567e80c6b9eae178
 PR #10 7fea0dcf8460e5d58dc7da9044b8ce65049b22f3 releases finish frames. See coordination/RESOURCE-04.md for hardware measurements. Overall resource goal open.
 
 PR #10 7214ec75021da03d484cb118a21643ee15efd4b8. See coordination/RESOURCE-04.md for six full demo runs. Overall goal open.
+
+PR #10 c7de3c8b38ef930d587f5d5483a28739e26b9c01. See coordination/RESOURCE-04.md for indexed grading, atlas sharing and HONOR runs. Overall half-resource goal open.

@@ -51,3 +51,19 @@ Compared with c927c33, two-run mean endpoint PSS decreased 33.5% and CPU time de
 Eight of eight drawable XML icons are already native Android vector paths. Scanning nontransparent RGBA pixels of the original artwork with FFmpeg found 43,148 distinct colors in wardrobe/1/lesson-cheer and 329,230 in idle/1. This is a complexity check, not a benchmark of every possible SVG representation. No lossy outline tracing or palette reduction.
 
 A separate trial shared one native vector outline for six finish stars and cached particle geometry. Two isolated release lessons verified 4/4. Settled crop x=0 y=80 width=720 height=740 was identical across 532800 RGB pixels against 7214ec7. The immediate prior run used 16.04 CPU seconds, 176077 KiB PSS, p95 19 ms. Trials used 15.66 and 15.59 CPU seconds, 199402 and 203104 KiB PSS, p95 20 and 24 ms. Timing and memory variance preclude attributing this to the paths. No convincing overall saving, so the trial was excluded. Main unchanged at 7214ec7, temporary package removed.
+
+## 17 December indexed grading and shared sheets
+
+Implementation c7de3c8b38ef930d587f5d5483a28739e26b9c01. One lesson owns two original-resolution atlases. Phone assertions verify bitmap identity through the size change and double bridge height on the larger screen. Room reads the exact plan slot and item revision through existing primary keys. Saved choices remain authoritative, older missing-choice plans still rebuild the bank. No migration.
+
+Ten matching target reads on a synthetic 4096-row in-memory Room database took 1000.47 ms with the original list/filter path versus 9.14 ms with the primary key. This is elapsed read time from a debug instrumentation rerun, not whole-app CPU. Invalid choices, duplicate and stale submissions tested. 34 unit and 20 offline phone tests passed.
+
+Same audit release DemoLesson on HONOR. Each achieved 4/4. Sample count and variable wall times preclude a firm speedup estimate.
+
+|Revision|Wall s|CPU s|UI s|Renderer s|PSS KiB|p95 ms|Janky/frames|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|c927c33|34.71|18.18|6.52|7.84|243677|24|181/1599|
+|c7de3c8|35.89|16.60|5.71|8.25|177546|23|82/1619|
+|c7de3c8|29.46|14.94|4.96|7.55|186054|24|52/1512|
+
+Post-run gfxinfo snapshots for original and first candidate reported 131.41 and 77.52 MiB GPU caches, of which 125.18 and 70.29 MiB purgeable. No forced collection. Main installed in place from e5e8133d to 0e529bbc5a61e4402cdea30ec08c7d347a46087fac0ab06c673aeb0e842ce38f. 544 assets unchanged. Airplane mode off before and after. Isolated test packages removed. Overall goal open, renderer CPU is still similar.
