@@ -111,3 +111,5 @@ PR #10 7214ec75021da03d484cb118a21643ee15efd4b8. See coordination/RESOURCE-04.md
 PR #10 c7de3c8b38ef930d587f5d5483a28739e26b9c01. See coordination/RESOURCE-04.md for indexed grading, atlas sharing and HONOR runs. Overall half-resource goal open.
 
 PR #10 728185db65c0432b5d6e9011c9939e3d7dfaf11c. See coordination/RESOURCE-04.md for daily planning, glass and device measurements. Goal open.
+
+PR #10 440325a73ed6aa5e6798a7d9d38ffd93938ef0d9. Lesson-specific retained highlights, original Home clock. See RESOURCE-04.md. Goal open.
