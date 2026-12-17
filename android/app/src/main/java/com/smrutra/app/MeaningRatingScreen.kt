@@ -57,6 +57,7 @@ internal fun MeaningRatingScreen(app: AppController) {
         app.library?.items?.firstOrNull { it.id == saved.itemId && it.revision == saved.itemRevision }
     }
     val reduced = app.library?.settings?.reducedMotion == true
+    val sheets = remember(plan.plan.id, reduced) { VictorySheets() }
     if (slot == null) {
         val replay = plan.plan.activity.startsWith("Replay")
         val stats = if (recognition) recognitionStats(plan.slots.map { it.recognized == true })
@@ -67,7 +68,7 @@ internal fun MeaningRatingScreen(app: AppController) {
             else -> "${plan.resolved} meanings practiced"
         }
         LessonFinish(plan.plan.id, if (replay) "Review complete!" else "Lesson complete!",
-            message, stats, reduced, !app.busy, "Continue", close)
+            message, stats, reduced, !app.busy, "Continue", close, sheets)
         return
     }
     val questionId = "${plan.plan.id}:$ordinal"
@@ -146,7 +147,7 @@ internal fun MeaningRatingScreen(app: AppController) {
             density.fontScale > 1.25f -> 104
             else -> 166
         }
-        val victory = if (recognition) rememberVictoryArt(portraitSize, reduced) else null
+        val victory = if (recognition) rememberVictoryArt(portraitSize, reduced, sheets = sheets) else null
         val word = item.form.displayWord()
         val style = MaterialTheme.typography.headlineMedium.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Bold)
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()

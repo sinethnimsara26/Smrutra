@@ -242,7 +242,15 @@ internal fun RachelCelebration(
     }
 }
 
-internal class VictoryArt(val oneShot: Boolean = false, restored: Boolean = false) {
+// Both atlases are decoded at source size for every presentation. Their owner
+// follows a single lesson, while the sampled bridges belong to one layout.
+internal class VictorySheets {
+    var jump by mutableStateOf<Bitmap?>(null)
+    var rest by mutableStateOf<Bitmap?>(null)
+}
+
+internal class VictoryArt(val oneShot: Boolean = false, restored: Boolean = false,
+                          private val sheets: VictorySheets = VictorySheets()) {
     var settled by mutableStateOf(restored)
         private set
 
@@ -254,8 +262,12 @@ internal class VictoryArt(val oneShot: Boolean = false, restored: Boolean = fals
         sheet = null
     }
 
-    var sheet by mutableStateOf<Bitmap?>(null)
-    var rest by mutableStateOf<Bitmap?>(null)
+    var sheet: Bitmap?
+        get() = sheets.jump
+        set(value) { sheets.jump = value }
+    var rest: Bitmap?
+        get() = sheets.rest
+        set(value) { sheets.rest = value }
     val bridges = androidx.compose.runtime.mutableStateMapOf<Int, androidx.compose.ui.graphics.ImageBitmap>()
 }
 
@@ -263,12 +275,14 @@ internal class VictoryArt(val oneShot: Boolean = false, restored: Boolean = fals
 // the small and large bridge sets together after entering the finish screen.
 @Composable
 internal fun rememberVictoryArt(size: Int, reduced: Boolean,
-                                finishClock: androidx.compose.runtime.State<Float>? = null): VictoryArt {
+                                finishClock: androidx.compose.runtime.State<Float>? = null,
+                                sheets: VictorySheets? = null): VictoryArt {
     val assets = LocalContext.current.assets
     val sample = if (size > 185) 1 else 2
     val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
-    val art = remember(assets, sample, animate, finishClock) {
-        VictoryArt(oneShot = finishClock != null, restored = finishClock != null && finishClock.value >= REWARD_END_MS)
+    val art = remember(assets, sample, animate, finishClock, sheets) {
+        VictoryArt(oneShot = finishClock != null, restored = finishClock != null && finishClock.value >= REWARD_END_MS,
+            sheets = sheets ?: VictorySheets())
     }
     LaunchedEffect(art, art.settled) {
         if (!animate) return@LaunchedEffect
@@ -283,13 +297,13 @@ internal fun rememberVictoryArt(size: Int, reduced: Boolean,
             if (art.rest == null) art.rest = read("cast/motion/settle.webp")
             return@LaunchedEffect
         }
-        art.sheet = read("cast/motion/victory.webp")
+        if (art.sheet == null) art.sheet = read("cast/motion/victory.webp")
         for (index in (0..4) + (6..13)) {
             val frame = try { read("cast/bridges/v$index.webp", sample) }
                 catch (_: IOException) { null }
             if (frame != null) art.bridges[index] = frame.asImageBitmap()
         }
-        art.rest = read("cast/motion/settle.webp")
+        if (art.rest == null) art.rest = read("cast/motion/settle.webp")
     }
     return art
 }

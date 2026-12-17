@@ -125,6 +125,10 @@ internal interface SmrutraDao {
     @Query("SELECT * FROM JourneyPlan WHERE id = :id") suspend fun journeyPlanById(id: String): JourneyPlan?
     @Query("SELECT * FROM JourneySlot WHERE planId = :planId ORDER BY ordinal")
     suspend fun journeySlots(planId: String): List<JourneySlot>
+    @Query("SELECT * FROM JourneySlot WHERE planId = :planId AND ordinal = :ordinal")
+    suspend fun journeySlot(planId: String, ordinal: Int): JourneySlot?
+    @Query("SELECT * FROM Item WHERE id = :id AND revision = :revision")
+    suspend fun currentItem(id: String, revision: Long): Item?
     @Query("SELECT * FROM JourneyPlan WHERE courseId = :course AND day < :day AND activity = 'Recall' ORDER BY day")
     suspend fun priorRecallPlans(course: String, day: Long): List<JourneyPlan>
     @Insert suspend fun addJourneyPlan(plan: JourneyPlan)
@@ -438,19 +442,23 @@ internal class Store(private val db: SmrutraDb) {
     suspend fun rateMeaning(planId: String, ordinal: Int, rating: String, day: Long) = db.withTransaction {
         require(rating in setOf("Again", "Hard", "Good", "Easy"))
         val plan = checkNotNull(dao.journeyPlanById(planId))
-        val slot = dao.journeySlots(planId)[ordinal]
+        val slot = checkNotNull(dao.journeySlot(planId, ordinal))
         check(plan.mode == JourneyActivity.MeaningRating.name && plan.day <= day)
-        check(dao.items().any { it.id == slot.itemId && it.revision == slot.itemRevision })
+        checkNotNull(dao.currentItem(slot.itemId, slot.itemRevision))
         check(dao.rateMeaningSlot(planId, ordinal, rating, day) == 1) { "This answer was already rated." }
     }
 
     suspend fun recognizeMeaning(planId: String, ordinal: Int, selected: String, day: Long): Boolean = db.withTransaction {
         val plan = checkNotNull(dao.journeyPlanById(planId))
-        val slot = dao.journeySlots(planId)[ordinal]
+        val slot = checkNotNull(dao.journeySlot(planId, ordinal))
         check(plan.mode == JourneyActivity.Recognition.name && plan.day <= day)
-        val pool = dao.items().filter { journeyCourses.first().includes(it.language) }
-        val target = pool.single { it.id == slot.itemId && it.revision == slot.itemRevision }
-        val choices = slot.recognitionChoices ?: RecognitionBank(pool).choices(target).orEmpty()
+        val target = checkNotNull(dao.currentItem(slot.itemId, slot.itemRevision))
+        val course = journeyCourses.first()
+        check(course.includes(target.language))
+        // Only legacy plans without frozen choices need to rebuild the bank.
+        val choices = slot.recognitionChoices ?: RecognitionBank(
+            dao.items().filter { course.includes(it.language) }
+        ).choices(target).orEmpty()
         check(selected in choices && target.meaning in choices) { "The answer choices have changed." }
         val correct = selected == target.meaning
         check(dao.recognizeSlot(planId, ordinal, correct, day) == 1) { "This answer was already checked." }
