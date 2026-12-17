@@ -129,3 +129,5 @@ PR #10 optimization cycle closed at owner request. Installed ebcdec3c57621773881
 2026-12-17 Codex claimed SM-AUDIO-01 on PR #10 at d5fac6f. Private Ava demo media only.
 
 2026-12-17 SM-AUDIO-01 delivered on PR #10 at 7c46aaed4287f2243e724b7449543686883b99b5. [Results, traces and recovery](https://github.com/sinethnimsara26/Smrutra/blob/middle-man/coordination/AUDIO-01.md). 108/108 English roles installed. 21 Rust, 41 Android host, 22 offline device tests passed. Listening review pending.
+
+2026-12-17 Codex claimed SM-AUDIO-02 from 7c46aae. Owner additionally requests fresh demo progress and cleanup.
