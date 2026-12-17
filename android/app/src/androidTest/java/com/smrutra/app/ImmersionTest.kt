@@ -68,7 +68,7 @@ class ImmersionTest {
             val count = args.getString("count")?.toInt() ?: 36
             repeat(count) { i ->
                 scenario.onActivity { index.intValue = i }
-                SystemClock.sleep(2550)
+                SystemClock.sleep(4500)
             }
         }
     }

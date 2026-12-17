@@ -67,13 +67,16 @@ internal suspend fun playStrip(ms: Int, reverse: Boolean, show: (Int) -> Unit) {
 
 @Composable
 internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
-                      modifier: Modifier = Modifier, finish: Int? = null) {
+                      modifier: Modifier = Modifier, finish: Int? = null,
+                      pulse: MutableFloatState? = null, settled: Boolean = false) {
     val assets = LocalContext.current.assets
     val target by rememberUpdatedState(pose)
     val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
     val active = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     key(look, animate, finish) {
         var image by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+        val eyes = remember(look) { eyesFor(look) }
+        var eyelids by remember { mutableFloatStateOf(0f) }
         var frame by remember { mutableIntStateOf(0) }
         val opacity = remember { androidx.compose.animation.core.Animatable(if (animate) 0f else 1f) }
         var played by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
@@ -82,7 +85,9 @@ internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
                 suspend fun load(path: String) = withContext(Dispatchers.IO) {
                     CastCache.load(assets,listOf(path),1)?.asImageBitmap()
                 }
-                val perform = finish != null && animate && !played
+                eyelids = 0f
+                pulse?.floatValue = 0f
+                val perform = finish != null && animate && !settled && !played
                 played = true
                 var current = if (perform) "ready" else target
                 image = load(still(look,current))
@@ -96,8 +101,13 @@ internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
                         val edge = if (current == "ready") next else current
                         val strip = load("cast/bridges/$look-$edge.webp")
                         if (strip != null) playStrip(if (finish == null) 475 else 510,
-                            (current == "ready") == (edge == "think")) { image = strip; frame = it }
+                            (current == "ready") == (edge == "think")) {
+                                image = strip
+                                frame = it
+                                pulse?.floatValue = kotlin.math.sin(Math.PI * it / 14).toFloat()
+                            }
                     }
+                    pulse?.floatValue = 0f
                     image = end.await()
                     frame = 0
                     current = next
@@ -108,6 +118,20 @@ internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
                     delay(290)
                     move("ready")
                     move(if (finish == 0) "good" else "easy")
+                    delay(620)
+                    move("ready")
+                }
+                if (finish != null && animate) {
+                    delay(690)
+                    while (isActive) {
+                        val start = withFrameNanos { it }
+                        do {
+                            val t = withFrameNanos { (it-start)/1_000_000f }
+                            eyelids = minOf(t/68f, (225f-t)/102f).coerceIn(0f,1f)
+                            pulse?.floatValue = eyelids*.26f
+                        } while (t < 225f)
+                        delay(Random.nextLong(2900,5500))
+                    }
                 } else snapshotFlow { target }.collect {
                     if (it != current && current != "ready" && it != "ready" && animate) move("ready")
                     move(target)
@@ -120,6 +144,7 @@ internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
             drawImage(img,srcOffset=IntOffset(frame*side,0),srcSize=IntSize(side,side),
                 dstSize=IntSize(this.size.width.toInt(),this.size.height.toInt()),
                 filterQuality=androidx.compose.ui.graphics.FilterQuality.Medium)
+            blink(eyes,look.startsWith("day"),eyelids)
         }
     }
 }

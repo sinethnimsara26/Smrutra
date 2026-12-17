@@ -61,6 +61,7 @@ internal fun Modifier.arrive(clock: State<Float>, start: Int, distance: Float = 
 @Composable
 private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int, finale: Finale) {
 
+    val pulse = remember(finale) { mutableFloatStateOf(0f) }
     Box(Modifier.size(side.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val ms = timer.value
@@ -79,14 +80,17 @@ private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int, finale: 
                 }
             }
             repeat(6) { i ->
-                val angle = i * 1.0472f - .38f
-                val point = center + Offset(cos(angle)*r*.93f, sin(angle)*r*.89f)
-                val a = (if (i%2 == 0) 9.dp else 6.dp).toPx() * (1 + ms.arc(140+i*90,500+i*90))
+                val beat = pulse.floatValue
+                val orbit = if (reduced || finale.seen) 0f else ms.progress(0,1780)
+                val angle = i * 1.0472f - .38f + .42f*(orbit-1f) + beat * (if (i%2==0) .13f else -.10f)
+                val point = center + Offset(cos(angle)*r*(.93f+.06f*beat),
+                    sin(angle)*r*(.89f+.05f*beat)-r*.04f*beat)
+                val a = (if (i%2 == 0) 9.dp else 6.dp).toPx() * (1 + .38f*beat + ms.arc(140+i*90,500+i*90))
                 val path = Path()
                 repeat(8) { n ->
                     val d = if (n%2 == 0) a else a*.32f
-                    val x = point.x + cos(n*.785398f)*d
-                    val y = point.y + sin(n*.785398f)*d
+                    val x = point.x + cos(n*.785398f+beat*.52f)*d
+                    val y = point.y + sin(n*.785398f+beat*.52f)*d
                     if (n == 0) path.moveTo(x,y) else path.lineTo(x,y)
                 }
                 path.close()
@@ -101,7 +105,7 @@ private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int, finale: 
                 blendMode = BlendMode.DstIn)
         }, contentAlignment = Alignment.BottomCenter) {
             val size = (side*.93f).toInt()
-            Portrait(finale.look, if (finale.style == 0) "good" else "easy", size, reduced, finish = finale.style)
+            Portrait(finale.look, "ready", size, reduced, finish = finale.style, pulse = pulse, settled = finale.seen)
         }
     }
 }
@@ -155,7 +159,7 @@ internal fun LessonFinish(id: String, title: String, message: String, stats: Lis
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Spacer(Modifier.weight(1f))
-                TrophyArt(timer, reduced || finale.seen, side, finale)
+                TrophyArt(timer, reduced, side, finale)
                 Text(title, Modifier.arrive(timer, 185).semantics { heading() },
                     color = Gold, fontFamily = MascotDisplayFont, fontSize = 31.sp, lineHeight = 38.sp,
                     letterSpacing = (-.45).sp, fontWeight = FontWeight.ExtraBold,
