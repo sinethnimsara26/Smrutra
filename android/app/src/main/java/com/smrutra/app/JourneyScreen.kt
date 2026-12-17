@@ -41,6 +41,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -293,24 +295,33 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
         exit = androidx.compose.animation.fadeOut(tween(if (reduced) 0 else 115))
     ) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.matchParentSize().background(Color.Black.copy(.58f))
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0f to Color.Transparent, .12f to Color.Black.copy(.44f), 1f to Color.Black.copy(.58f)))
                 .clickable(interactionSource = null, indication = null, onClickLabel = "Close courses") {
                     picking = false
                 })
             val arrival = remember { androidx.compose.animation.core.Animatable(if (reduced) 1f else 0f) }
             LaunchedEffect(Unit) { arrival.animateTo(1f, tween(if (reduced) 0 else 195)) }
-            Row(Modifier.fillMaxWidth().graphicsLayer { translationY = -28.dp.toPx() * (1f - arrival.value) }
-                .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+            // Match the glass lens radius on every corner, including during entry.
+            val outline = RoundedCornerShape(28.dp)
+            Row(Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp)
+                .graphicsLayer {
+                    val t = arrival.value
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 0f)
+                    scaleX = .94f + .06f * t
+                    scaleY = scaleX
+                    translationY = -6.dp.toPx() * (1f - t)
+                }
+                .shadow(10.dp, outline, clip = true)
                 .background(JourneyPopupBackground).panelGlass { arrival.value }
-                .horizontalScroll(rememberScrollState()).padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
+                .horizontalScroll(rememberScrollState()).padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
                 journeyCourses.forEach { course ->
                     val selected = app.course == course
                     val shape = RoundedCornerShape(18.dp)
                     Column(Modifier.widthIn(min = 96.dp).clip(shape)
-                        .background(if (selected) Color(0xFF294C64) else Color.Transparent)
-                        .border(2.dp, if (selected) JourneyActivityColors.getValue(JourneyActivity.Recognition)
-                            else Color.Transparent, shape)
+                        .background(if (selected) Color(0x384EBFEE) else Color.Transparent)
+                        .border(1.dp, if (selected) Color(0xBB8CE4FA) else Color.Transparent, shape)
                         .selectable(selected, enabled = !app.busy, role = Role.Tab) {
                             picking = false
                             app.chooseCourse(course)
