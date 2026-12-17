@@ -16,6 +16,7 @@ User requested larger, precise batches to use remaining AG trial allowance befor
 | SM-JOURNEY-02 | Codex | DEVELOPMENT BUILD INSTALLED — Library performance, remaining visual coverage and user approval open | [Corrective assignment](../prompts/codex/015-journey-visual-recovery.md) | work/014-continuous-journey |
 | SM-JOURNEY-03 | Codex | DEMO INSTALLED — component recovery and offline handset review, visual acceptance and residual performance open | [Detailed assignment](../prompts/codex/016-game-ui-component-recovery.md) | work/014-continuous-journey |
 | SM-JOURNEY-04 | Codex | SUCCESS FEEDBACK REVISED / owner review pending — true circles, liquid glass, animated seven-outfit Rachel, Git visual evidence, one-app delivery | [Tight goal specification](../prompts/codex/017-liquid-game-identity.md) | work/014-continuous-journey |
+| SM-AUDIO-01 | Codex | READY — Ava English demo audio, offline import and coordinated feedback | [Audio pilot](../prompts/codex/018-ava-english-audio-pilot.md) | work/014-continuous-journey |
 | SM-CAST-03 | Codex | PLANNED — 100+ expressions, later wardrobe/supporting cast | [Character plan](../docs/CHARACTER-BIBLE-PLAN.md) | TBD |
 | SM-CONTENT remainder / SM-SYNC-01 | Codex | PLANNED | [Updated roadmap](../docs/ROADMAP-IDENTITY-ADDENDUM.md) | TBD |
 SM-RAPID-01 supersedes individual SM-002/003 launch gates and pulls minimum gamification forward. SM-RAPID-02 supersedes original SM-004 prompt. No agent runs automatically; launch explicitly. AG preflight may run independently without touching Codex implementation checkout or competing for SDK installs. Do not wait/poll for missing build; hand off and resume when APK is available.
@@ -95,3 +96,5 @@ PR #10 optimization cycle closed at owner request. Installed ebcdec3c57621773881
 2026-12-17 PR #10 course picker edge fix complete at 7cdc6905375d3afe5af208d86d4bf07d6c43f471. [Phone checks](https://github.com/sinethnimsara26/Smrutra/tree/07a3f6fdfe05b479e383e90eaf845a89ce6a72a2/evidence/SM-JOURNEY-04/course-picker). Follow-up closed. No merge.
 
 2026-12-17 PR #10 double-tap clearance complete at d5fac6fa16702e7e2ddec39c5556db1d071ff42f. [Device evidence](https://github.com/sinethnimsara26/Smrutra/tree/6f37e9c0ada8b07edd319506a672525ddb52318d/evidence/SM-JOURNEY-04/double-tap). Owner follow-up closed.
+
+2026-12-17: U033 selects Edge TTS Ava and authorizes SM-AUDIO-01, English demo audio enrichment, playback ordering and safe installed single-app delivery. No reopening resource optimization cycle.
