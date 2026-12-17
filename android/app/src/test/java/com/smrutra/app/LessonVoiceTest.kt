@@ -34,6 +34,23 @@ class LessonVoiceTest {
         taps += 500
     }
     private fun finish(ok: Boolean = true) { val cb = checkNotNull(active); active = null; cb(ok) }
+    @Test fun continuousTapsCannotToggleOrRestartQueuedSpeech() {
+        val q = SpokenQuestion("visit", item, SpokenPhase.Definition)
+        voice.visible(q, true)
+        for (t in 0L..1200L step 100) voice.tap(q, t)
+        assertEquals(listOf("meaning"), events)
+        val stale = checkNotNull(active)
+        for (t in 1600L..2800L step 100) voice.tap(q, t)
+        assertFalse(voice.playing)
+        voice.tap(q, 3200)
+        stale(true)
+        assertEquals(listOf("meaning", "meaning"), events)
+        finish()
+        finish()
+        assertEquals(listOf("meaning", "meaning", "example"), events)
+        assertFalse(voice.playing)
+    }
+
     @Test fun readinessLossBeforeStartAndProcessRecovery() {
         val q = SpokenQuestion("reopened", item, SpokenPhase.Word)
         val backend = voice.output!!

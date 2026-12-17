@@ -152,8 +152,11 @@ internal class LessonVoice(private val trace: (String) -> Unit = {}) {
     }
 
     fun tap(q: SpokenQuestion, now: Long) {
-        if (current != q || (lastTap != Long.MIN_VALUE && now - lastTap < 320)) return
+        if (current != q) return
+        // Extend the quiet period on every tap so a long burst cannot toggle repeatedly.
+        val previous = lastTap
         lastTap = now
+        if (previous != Long.MIN_VALUE && now - previous < 320) return
         if (playing || locked || waiting) {
             stop(skip = true)
             return
