@@ -67,3 +67,18 @@ Same audit release DemoLesson on HONOR. Each achieved 4/4. Sample count and vari
 |c7de3c8|29.46|14.94|4.96|7.55|186054|24|52/1512|
 
 Post-run gfxinfo snapshots for original and first candidate reported 131.41 and 77.52 MiB GPU caches, of which 125.18 and 70.29 MiB purgeable. No forced collection. Main installed in place from e5e8133d to 0e529bbc5a61e4402cdea30ec08c7d347a46087fac0ab06c673aeb0e842ce38f. 544 assets unchanged. Airplane mode off before and after. Isolated test packages removed. Overall goal open, renderer CPU is still similar.
+
+## 17 December retained highlights and daily planning
+
+728185db65c0432b5d6e9011c9939e3d7dfaf11c. On Android 13+ wide glass highlights use two strip-sized cached graphics layers, moved by a lifecycle-bound Choreographer callback at the existing 50 ms delay. Circular rims keep arc drawing. A separate diagnostic APK with glass disabled took 10.68 CPU seconds in DemoLesson and is excluded from delivery and savings. No reduction in artwork, sample quality or animation timing.
+
+Audit measurements of the new renderer before the planner change on the same Compass question for 15 seconds: c927c33 3.33 CPU s / 123551 KiB PSS / 232 frames / p95 19 ms, new 2.27 CPU s / 111011 KiB / 232 frames / p95 16 ms. Screenshot RGB changes restricted to the same 18 rows of the 720x740 answer crop as the previous release. Complete demo 4/4 in 15.40 CPU seconds / 182991 KiB / p95 24 ms / 76 of 1562 janky. No inference of app-wide halving.
+
+Within a single Room transaction, query only the course and standard activities, reuse history and one library snapshot for all missing daily plans. CourseHistoryTest with 90 past days checks one library item read, one slot query, saved draft, order, isolation and repeat planning. Combined 34 unit tests and 21 offline phone tests passed. Signed release assembled and launched, 544 assets identical. Main upgraded from 0e529bbc to e91c1554d8139101cde61dd8db936efa33573dda957e4384e0107a00ce480070. Airplane mode restored off. Only the main app remains installed.
+
+Matched previous release vs combined build, CPU cores / endpoint PSS KiB / p95 ms:
+- Home .612 / 93935 / 19 to .630 / 91184 / 21.
+- Drawer .403 / 108039 / 11 to .400 / 103865 / 10.
+- Eight swipes .809 / 88401 / 14 to .790 / 83449 / 16.
+
+Home and scrolling p95 worsened in this pair, so repeat before drawing conclusions on smoothness. Goal open. Rendering cost during continuous interaction still dominates.
