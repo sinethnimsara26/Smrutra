@@ -131,3 +131,5 @@ PR #10 optimization cycle closed at owner request. Installed ebcdec3c57621773881
 2026-12-17 SM-AUDIO-01 delivered on PR #10 at 7c46aaed4287f2243e724b7449543686883b99b5. [Results, traces and recovery](https://github.com/sinethnimsara26/Smrutra/blob/middle-man/coordination/AUDIO-01.md). 108/108 English roles installed. 21 Rust, 41 Android host, 22 offline device tests passed. Listening review pending.
 
 2026-12-17 Codex claimed SM-AUDIO-02 from 7c46aae. Owner additionally requests fresh demo progress and cleanup.
+
+2026-12-17 SM-AUDIO-02 delivered for owner listening on PR #10 at 2e80b14908ea90d97d3dbe77223bd7bd6fc6672a. See [coverage, package and limitations](AUDIO-02.md). All 36 English Demo senses exercised, 108/108 roles verified. Offline main updated, Demo reset at owner request, personal library untouched. SM-AUDIO-01 listening rejected. No merge or release.
