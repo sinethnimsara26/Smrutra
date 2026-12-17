@@ -1,0 +1,10 @@
+116912.673 recall visible enabled=true
+116921.483 effect Next 56
+116931.262 start target 1128
+116932.672 end target true
+116932.702 panel Assisted
+116932.761 effect Assisted 185
+116932.835 recall visible enabled=true
+116933.023 start example 2448
+116935.747 end example true
+116935.774 unlocked

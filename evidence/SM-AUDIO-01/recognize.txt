@@ -1,0 +1,10 @@
+116833.793 effect Next 0
+116834.196 start target 1152
+116835.575 end target true
+116842.668 effect Next 56
+116843.243 panel Correct
+116843.273 effect Correct 1000
+116844.343 start meaning 2544
+116845.480 cancel
+116845.773 start target 912
+116846.983 end target true

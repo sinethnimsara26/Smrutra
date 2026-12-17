@@ -1,0 +1,11 @@
+116885.689 cancel
+116885.807 effect Assisted 185
+116908.113 start target 1128
+116909.525 end target true
+116909.553 panel Missed
+116909.607 effect Missed 185
+116909.704 recall visible enabled=false
+116909.870 start example 2376
+116912.570 end example true
+116912.605 unlocked
+116912.673 recall visible enabled=true

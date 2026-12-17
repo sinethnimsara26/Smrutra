@@ -1,0 +1,15 @@
+116997.015 end example true
+116997.050 unlocked
+117005.823 recall visible enabled=false
+117005.986 effect Next 56
+117006.016 recall visible enabled=true
+117016.463 start target 1128
+117017.841 end target true
+117017.871 panel Correct
+117017.940 effect Correct 1000
+117018.041 recall visible enabled=true
+117019.021 start example 2448
+117019.707 cancel
+117019.792 recall visible enabled=false
+117019.973 effect Next 56
+117020.012 recall visible enabled=true

@@ -1,0 +1,8 @@
+116991.836 start target 1128
+116993.209 end target true
+116993.231 panel Correct
+116993.283 effect Correct 1000
+116993.394 recall visible enabled=true
+116994.356 start example 2376
+116997.015 end example true
+116997.050 unlocked

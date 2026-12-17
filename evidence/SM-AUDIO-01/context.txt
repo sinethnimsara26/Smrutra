@@ -1,0 +1,7 @@
+117063.517 start target 1248
+117065.040 end target true
+117065.072 panel Missed
+117065.140 effect Missed 185
+117065.412 start example 2856
+117068.563 end example true
+117068.593 unlocked

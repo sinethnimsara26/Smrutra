@@ -1,0 +1,12 @@
+116866.902 start target 1344
+116867.534 cancel
+116867.731 start meaning 2424
+116868.301 cancel
+116868.417 effect Next 56
+116880.501 start target 1128
+116881.895 end target true
+116882.253 start meaning 1440
+116884.010 end meaning true
+116884.076 start example 2376
+116885.689 cancel
+116885.807 effect Assisted 185

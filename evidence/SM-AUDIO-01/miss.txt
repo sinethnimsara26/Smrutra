@@ -1,0 +1,13 @@
+116698.624 end meaning true
+116698.701 start example 2952
+116701.905 end example true
+116702.110 effect Next 56
+116727.900 start target 1128
+116729.282 end target true
+116729.307 panel Missed
+116729.364 effect Missed 185
+116729.449 recall visible enabled=false
+116729.628 start example 2376
+116732.330 end example true
+116732.363 unlocked
+116732.420 recall visible enabled=true

@@ -1,0 +1,9 @@
+117654.854 effect Next 0
+117664.960 effect Next 56
+117665.535 panel Correct
+117665.567 effect Correct 1000
+117666.648 start meaning 2544
+117669.500 end meaning true
+117669.586 start example 2304
+117672.140 end example true
+117672.168 unlocked

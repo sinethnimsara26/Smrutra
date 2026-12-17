@@ -1,0 +1,8 @@
+116732.330 end example true
+116732.363 unlocked
+116732.420 recall visible enabled=true
+116742.374 effect Next 56
+116758.128 start target 1128
+116758.141 cancel
+116758.180 effect Assisted 185
+116758.243 recall visible enabled=true

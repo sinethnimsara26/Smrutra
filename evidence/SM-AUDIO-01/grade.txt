@@ -1,0 +1,11 @@
+116854.164 end target true
+116857.919 start meaning 2832
+116860.974 end meaning true
+116861.045 start example 2952
+116864.253 end example true
+116865.245 effect Correct 1000
+116866.902 start target 1344
+116867.534 cancel
+116867.731 start meaning 2424
+116868.301 cancel
+116868.417 effect Next 56
