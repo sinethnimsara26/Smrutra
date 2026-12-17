@@ -92,3 +92,16 @@ Reverse order repeat c7de3c8 vs 728185d: Home .618 vs .647 cores, 88402 vs 92922
 Owner requested the best tested build installed and this cycle ended. Implementation ebcdec3c57621773881fc734ed3e956db73d4413. Shared frame callback and cached bubble reflection. Excluded a slower per-layer state experiment. Verified installed SHA-256 3234124fafce79f157ce9b0815243900224c0d71de50060be22b9b8a96eaaecc after in-place install and cold launch. Started cycle segment at 417e2b87. Only main remains, airplane mode restored off. 35 unit and 21 offline phone tests passed. All 544 assets unchanged. APK 68052587 to 61449779 bytes (-9.7%).
 
 Against original c927c33 controls above, arithmetic mean CPU seconds per wall second and endpoint PSS KiB. Two runs per build except one original scroll. Final Home .499/.602 cores, 106121/82808 KiB (31.7% CPU, 21.2% PSS saved). Drawer .391/.402 cores, 102060/102050 KiB (32.9%, 27.4%). Scroll .751/.717 cores, 96474/80351 KiB (17.6%, 18.1%). Final Home p95 18/19ms. Workload and run variation apply. No measured 50% app-wide reduction or energy claim. No further work scheduled.
+
+## Reuse in future features
+[Android performance guide](https://github.com/sinethnimsara26/Smrutra/blob/144838242e2b776ed777a74bf789a92c8b046003/docs/ANDROID-PERFORMANCE.md) links to the implementation and tests, explains the alternatives and includes a handoff template.
+
+Final comparison inputs from the original and installed APKs. Each cell contains CPU seconds / wall seconds / endpoint PSS KiB. Average the per-run CPU rates and PSS values separately before comparing builds.
+
+| Workload | Original c927c33 | Installed ebcdec3 |
+| --- | --- | --- |
+| Home | 21.32 / 25.1673295 / 112525 and 19.30 / 25.1963302 / 127341 | 12.59 / 25.2269207 / 106121 and 15.16 / 25.1777867 / 82808 |
+| Drawer | 7.20 / 12.1536818 / 141309 and 7.18 / 12.1752765 / 139924 | 4.77 / 12.1941587 / 102060 and 4.91 / 12.225219 / 102050 |
+| Scroll | 9.64 / 10.8257002 / 107934 | 8.29 / 11.0405436 / 96474 and 8.03 / 11.2023127 / 80351 |
+
+The excluded separate-phase experiment used 15.08 and 16.50 CPU seconds on Home, 5.02 and 5.09 in the drawer, and 8.82 and 8.85 for scrolling. It had lower mean endpoint Home PSS than the chosen version but lost on CPU across these workloads. Keep both metrics in future comparisons.

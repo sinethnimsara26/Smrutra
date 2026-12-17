@@ -135,3 +135,5 @@ User rejects installed 0.5.1-dev visuals. Screens show rounded-square faces in r
 2026-12-16 SM-JOURNEY-04 PR #10 resource checkpoint 41d8bf59e0657ddec70c1ae38f86d01beb167028. Owner goal remains OPEN for half CPU and memory without quality cuts. See coordination/RESOURCE-04.md.
 
 Owner permits true SVG vectorization where it cuts resource costs while preserving all artwork and animation quality.
+
+2026-12-17 Owner requested detailed Git guidance so future features reuse proven techniques and avoid repeating dead ends. [Guide](https://github.com/sinethnimsara26/Smrutra/blob/144838242e2b776ed777a74bf789a92c8b046003/docs/ANDROID-PERFORMANCE.md) and standing instructions in AGENTS.md.
