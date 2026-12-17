@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,7 +43,28 @@ internal fun Modifier.appLight(kind: Int = 0, phase: () -> Float = { 1f }): Modi
 internal fun Modifier.glassSurface(): Modifier = clip(RoundedCornerShape(28.dp)).appLight(1)
 
 internal fun Modifier.panelGlass(arrival: () -> Float): Modifier = appLight(1, arrival)
-private class GlassScene(val image: android.graphics.Bitmap, val drift: androidx.compose.runtime.State<Offset>)
+private class RimPair(val view: android.view.View) {
+    var update: ((Offset) -> Unit)? = null
+}
+
+private class GlassScene(val image: android.graphics.Bitmap) {
+    val pairs = mutableSetOf<RimPair>()
+    var drift by mutableStateOf(Offset.Zero)
+        private set
+
+    fun move(offset: Offset) {
+        drift = offset
+        var lastView: android.view.View? = null
+        for (pair in pairs) {
+            val update = pair.update ?: continue
+            update(offset)
+            if (pair.view !== lastView) {
+                pair.view.invalidate()
+                lastView = pair.view
+            }
+        }
+    }
+}
 internal val LocalCoveredFrom = androidx.compose.runtime.compositionLocalOf { Float.POSITIVE_INFINITY }
 private val LocalGlass = androidx.compose.runtime.staticCompositionLocalOf<GlassScene?> { null }
 
@@ -55,29 +75,37 @@ internal fun LivingGlass(reduced: Boolean, content: @androidx.compose.runtime.Co
     val supported = Build.VERSION.SDK_INT >= 33 && !androidx.compose.ui.res.booleanResource(R.bool.audit_solid_chrome)
     val power = androidx.compose.ui.platform.LocalContext.current.getSystemService(android.os.PowerManager::class.java)
     val animated = supported && !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
-    val drift = androidx.compose.runtime.produceState(Offset.Zero, animated, lifecycle) {
-        value = Offset.Zero
-        if (animated) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-            var angle = 0.0
-            while (true) {
-                if (power.isPowerSaveMode) {
-                    kotlinx.coroutines.delay(2000)
-                    continue
-                }
-                androidx.compose.runtime.withFrameNanos {
-                    value = Offset(kotlin.math.sin(angle).toFloat(), kotlin.math.sin(angle * 1.5).toFloat())
-                }
-                kotlinx.coroutines.delay(50)
-                angle += Math.PI / 150.0
-            }
-        }
-    }
-    val scene = remember(resources, supported, drift) {
+    val scene = remember(resources, supported) {
         if (!supported) null else {
             val bytes = resources.openRawResource(R.raw.glass_field).use { it.readBytes() }
             val image = android.graphics.Bitmap.createBitmap(96, 192, android.graphics.Bitmap.Config.ARGB_8888)
             image.copyPixelsFromBuffer(java.nio.ByteBuffer.wrap(bytes))
-            GlassScene(image, drift)
+            GlassScene(image)
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(scene, animated, lifecycle) {
+        if (scene == null) return@LaunchedEffect
+        scene.move(Offset.Zero)
+        if (animated) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            val frames = android.view.Choreographer.getInstance()
+            val tick = object : android.view.Choreographer.FrameCallback {
+                var angle = 0.0
+                override fun doFrame(frameTimeNanos: Long) {
+                    if (power.isPowerSaveMode) {
+                        frames.postFrameCallbackDelayed(this, 2000L)
+                        return
+                    }
+                    scene.move(Offset(kotlin.math.sin(angle).toFloat(), kotlin.math.sin(angle * 1.5).toFloat()))
+                    angle += Math.PI / 150.0
+                    frames.postFrameCallbackDelayed(this, 50L)
+                }
+            }
+            frames.postFrameCallback(tick)
+            try {
+                kotlinx.coroutines.awaitCancellation()
+            } finally {
+                frames.removeFrameCallback(tick)
+            }
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalGlass provides scene, content = content)
@@ -163,33 +191,63 @@ internal fun Modifier.finishLight(kind: Int, viewport: Offset, phase: () -> Floa
 
 // The child display list retains the refractive shader and text. Only the two
 // narrow perimeter strokes change during idle frames. No backdrop readback.
-private fun Modifier.ambientRim(kind: Int, scene: GlassScene) = graphicsLayer().drawWithCache {
-    val corner = CornerRadius(if (kind == 3) size.minDimension / 2 else minOf(28.dp.toPx(), size.height / 2))
-    val radius = corner.x
-    val span = (size.width - radius * 2).coerceAtLeast(0f)
-    val tip = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round)
-    val shine = Color(0xB0CBF6FF)
-    val inner = 1.dp.toPx()
-    val strip = Brush.horizontalGradient(listOf(Color.Transparent, shine, Color.Transparent),
-        startX = 0f, endX = 2f * span * .24f)
-    onDrawWithContent {
-        drawContent()
-        val drift = scene.drift.value
-        if (span < 32.dp.toPx()) {
-            drawArc(shine, 225f + 45f * drift.x, 55f, false, style = tip)
-            drawArc(shine, 58f - 45f * drift.y, 32f, false, style = tip, alpha = .65f)
-        } else {
-            // Two small strips with cached brushes, never a full-panel moving gradient.
-            val width = span * .48f
-            translate(radius + span * .26f * (1f + drift.x), 0f) {
-                drawRect(strip, size = Size(width, inner * 1.7f))
-            }
-            translate(radius + span * .26f * (1f - drift.y), size.height - inner) {
-                drawRect(strip, size = Size(width, inner), alpha = .75f)
-            }
+@androidx.compose.runtime.Composable
+private fun Modifier.ambientRim(kind: Int, scene: GlassScene): Modifier {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val pair = remember(scene, view) { RimPair(view) }
+    androidx.compose.runtime.DisposableEffect(pair) {
+        scene.pairs.add(pair)
+        onDispose {
+            scene.pairs.remove(pair)
+            pair.update = null
         }
     }
-}.graphicsLayer()
+    val base = if (kind == 3) graphicsLayer() else this
+    return base.drawWithCache {
+        val corner = CornerRadius(if (kind == 3) size.minDimension / 2 else minOf(28.dp.toPx(), size.height / 2))
+        val radius = corner.x
+        val span = (size.width - radius * 2).coerceAtLeast(0f)
+        val tip = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round)
+        val shine = Color(0xB0CBF6FF)
+        val inner = 1.dp.toPx()
+        val strip = Brush.horizontalGradient(listOf(Color.Transparent, shine, Color.Transparent),
+            startX = 0f, endX = 2f * span * .24f)
+        if (span < 32.dp.toPx()) {
+            pair.update = null
+            onDrawWithContent {
+                drawContent()
+                val drift = scene.drift
+                drawArc(shine, 225f + 45f * drift.x, 55f, false, style = tip)
+                drawArc(shine, 58f - 45f * drift.y, 32f, false, style = tip, alpha = .65f)
+            }
+        } else {
+            val width = span * .48f
+            val top = obtainGraphicsLayer()
+            val bottom = obtainGraphicsLayer()
+            // Keep damage bounds local even on a full-width panel. The float
+            // rectangle retains subpixel coverage inside the integer layer.
+            val pixels = kotlin.math.ceil(width).toInt()
+            top.record(size = IntSize(pixels, kotlin.math.ceil(inner * 1.7f).toInt())) {
+                drawRect(strip, size = Size(width, inner * 1.7f))
+            }
+            bottom.record(size = IntSize(pixels, kotlin.math.ceil(inner).toInt())) {
+                drawRect(strip, size = Size(width, inner), alpha = .75f)
+            }
+            bottom.translationY = size.height - inner
+            val move: (Offset) -> Unit = { drift ->
+                top.translationX = radius + span * .26f * (1f + drift.x)
+                bottom.translationX = radius + span * .26f * (1f - drift.y)
+            }
+            pair.update = move
+            androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { move(scene.drift) }
+            onDrawWithContent {
+                drawContent()
+                drawLayer(top)
+                drawLayer(bottom)
+            }
+        }
+    }.graphicsLayer()
+}
 @RequiresApi(33)
 @androidx.compose.runtime.Composable
 private fun Modifier.finishShader(kind: Int, viewport: Offset, origin: () -> Offset,

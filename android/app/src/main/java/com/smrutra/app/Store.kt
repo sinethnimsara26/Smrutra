@@ -129,8 +129,14 @@ internal interface SmrutraDao {
     suspend fun journeySlot(planId: String, ordinal: Int): JourneySlot?
     @Query("SELECT * FROM Item WHERE id = :id AND revision = :revision")
     suspend fun currentItem(id: String, revision: Long): Item?
-    @Query("SELECT * FROM JourneyPlan WHERE courseId = :course AND day < :day AND activity = 'Recall' ORDER BY day")
-    suspend fun priorRecallPlans(course: String, day: Long): List<JourneyPlan>
+    @Query("SELECT * FROM JourneyPlan WHERE courseId = :course AND activity IN (:modes) ORDER BY day")
+    suspend fun coursePlans(course: String, modes: List<String>): List<JourneyPlan>
+    @Query("SELECT s.* FROM JourneySlot s JOIN JourneyPlan p ON p.id = s.planId " +
+        "WHERE p.courseId = :course AND p.activity IN (:modes) ORDER BY s.planId, s.ordinal")
+    suspend fun courseSlots(course: String, modes: List<String>): List<JourneySlot>
+    @Query("SELECT c.* FROM JourneyCheckpoint c JOIN JourneyPlan p ON p.id = c.planId " +
+        "WHERE p.courseId = :course AND p.activity IN (:modes)")
+    suspend fun courseCheckpoints(course: String, modes: List<String>): List<JourneyCheckpoint>
     @Insert suspend fun addJourneyPlan(plan: JourneyPlan)
     @Insert suspend fun addJourneySlots(slots: List<JourneySlot>)
     @Query("SELECT * FROM JourneyPlan ORDER BY day, courseId, activity, id")
@@ -374,29 +380,51 @@ internal class Store(private val db: SmrutraDb) {
     }
 
     suspend fun recallPath(course: JourneyCourse, now: Long): List<PlannedJourney> = db.withTransaction {
-        planDailyRecall(course, now)
-        if (JourneyActivity.Recognition in course.activities) planMeaningActivity(course, now, JourneyActivity.Recognition)
-        if (JourneyActivity.MeaningRating in course.activities) planMeaningActivity(course, now, JourneyActivity.MeaningRating)
-        if (JourneyActivity.Context in course.activities) planContext(course, now)
-        journeySnapshot().filter { it.plan.courseId == course.id &&
-            it.plan.activity in setOf(JourneyActivity.Recall.name, JourneyActivity.MeaningRating.name, JourneyActivity.Recognition.name, JourneyActivity.Context.name) }
-            .sortedWith(compareBy<PlannedJourney> { it.plan.day }
+        val day = localDay(now)
+        val path = courseHistory(course, JourneyActivity.entries.map { it.name }).toMutableList()
+        val missing = JourneyActivity.entries.filter { mode ->
+            (mode == JourneyActivity.Recall || mode in course.activities) &&
+                path.none { it.plan.day == day && it.plan.activity == mode.name }
+        }
+        if (missing.isNotEmpty()) {
+            // Planning writes only plans and slots. The library and other modes'
+            // histories remain valid throughout this transaction.
+            val snapshot = library()
+            for (mode in missing) {
+                val history = path.filter { it.plan.activity == mode.name }
+                val created = when (mode) {
+                    JourneyActivity.Recall -> createRecall(course, now, day, snapshot, history)
+                    JourneyActivity.Context -> planContext(course, day, snapshot, history)
+                    else -> planMeaningActivity(course, day, mode, snapshot, history)
+                }
+                if (created != null) path.add(created)
+            }
+        }
+        path.sortedWith(compareBy<PlannedJourney> { it.plan.day }
                 .thenBy { JourneyActivity.valueOf(it.plan.activity).ordinal })
     }
 
-    private suspend fun planContext(course: JourneyCourse, now: Long) {
-        val day = localDay(now)
+    private suspend fun courseHistory(course: JourneyCourse, modes: List<String>): List<PlannedJourney> {
+        val plans = dao.coursePlans(course.id, modes)
+        if (plans.isEmpty()) return emptyList()
+        val slots = dao.courseSlots(course.id, modes).groupBy { it.planId }
+        val checkpoints = dao.courseCheckpoints(course.id, modes).associateBy { it.planId }
+        return plans.map { PlannedJourney(it, slots[it.id].orEmpty(), checkpoints[it.id]) }
+    }
+
+    private suspend fun planContext(course: JourneyCourse, day: Long, snapshot: Library,
+                                    history: List<PlannedJourney>): PlannedJourney? {
         val activity = JourneyActivity.Context.name
-        if (dao.journeyPlan(course.id, day, activity) != null) return
-        val snapshot = library()
-        val completed = journeySnapshot().filter { it.plan.courseId == course.id && it.plan.activity == activity }
-            .flatMap { it.slots }.filter { it.resolved }.map { it.itemId to it.itemRevision }.toSet()
+        val completed = history.asSequence().flatMap { it.slots }.filter { it.resolved }
+            .map { it.itemId to it.itemRevision }.toSet()
         val item = snapshot.items.firstOrNull {
             course.includes(it.language) && (it.id to it.revision) !in completed && snapshot.contextExercise(it) != null
-        } ?: return
+        } ?: return null
         val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, activity, 1)
+        val slots = listOf(JourneySlot(plan.id, 0, item.id, item.revision, null))
         dao.addJourneyPlan(plan)
-        dao.addJourneySlots(listOf(JourneySlot(plan.id, 0, item.id, item.revision, null)))
+        dao.addJourneySlots(slots)
+        return PlannedJourney(plan, slots)
     }
 
     suspend fun completeContext(slot: JourneySlot, exerciseId: String, answer: String, day: Long): Boolean =
@@ -412,12 +440,10 @@ internal class Store(private val db: SmrutraDb) {
             correct
         }
 
-    private suspend fun planMeaningActivity(course: JourneyCourse, now: Long, activity: JourneyActivity) {
-        val day = localDay(now)
+    private suspend fun planMeaningActivity(course: JourneyCourse, day: Long, activity: JourneyActivity,
+                                            snapshot: Library, history: List<PlannedJourney>): PlannedJourney? {
         val mode = activity.name
-        if (dao.journeyPlan(course.id, day, mode) != null) return
-        val snapshot = library()
-        val recent = journeySnapshot().filter { it.plan.courseId == course.id && it.plan.activity == mode }
+        val recent = history.asSequence()
             .flatMap { plan -> plan.slots.mapNotNull { slot -> slot.completionDay?.let { slot.itemId to it } } }
             .groupingBy { it.first }.fold(Long.MIN_VALUE) { latest, pair -> maxOf(latest, pair.second) }
         val pool = snapshot.items.filter { course.includes(it.language) }
@@ -430,13 +456,15 @@ internal class Store(private val db: SmrutraDb) {
             }
             .take(snapshot.settings.workload(course))
             .toList()
-        if (items.isEmpty()) return
+        if (items.isEmpty()) return null
         val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, mode, items.size)
-        dao.addJourneyPlan(plan)
-        dao.addJourneySlots(items.mapIndexed { index, (item, choices) ->
+        val slots = items.mapIndexed { index, (item, choices) ->
             JourneySlot(plan.id, index, item.id, item.revision, null,
                 recognitionChoicesJson = choices?.let { JSONArray(it).toString() })
-        })
+        }
+        dao.addJourneyPlan(plan)
+        dao.addJourneySlots(slots)
+        return PlannedJourney(plan, slots)
     }
 
     suspend fun rateMeaning(planId: String, ordinal: Int, rating: String, day: Long) = db.withTransaction {
@@ -582,23 +610,27 @@ internal class Store(private val db: SmrutraDb) {
         db.withTransaction {
             val prior = dao.journeyPlan(course.id, day, JourneyActivity.Recall.name)
             if (prior != null) return@withTransaction PlannedJourney(prior, dao.journeySlots(prior.id), dao.journeyCheckpoint(prior.id))
-            val snapshot = library()
-            val carry = dao.priorRecallPlans(course.id, day).flatMap { plan ->
-                dao.journeySlots(plan.id).filter { it.completionEventId == null }
-                    .map { CarrySlot(it.occurrence, plan.day, it.ordinal) }
-            }
-            val planned = planRecall(snapshot.recallCandidates(course), carry, now, day, snapshot.settings.workload(course))
-            if (planned.isEmpty()) return@withTransaction null
-            val revisions = snapshot.items.associate { it.id to it.revision }
-            val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, JourneyActivity.Recall.name, planned.size)
-            val slots = planned.mapIndexed { ordinal, candidate ->
-                val occurrence = candidate.occurrence
-                JourneySlot(plan.id, ordinal, occurrence.itemId, revisions.getValue(occurrence.itemId), occurrence.generation)
-            }
-            dao.addJourneyPlan(plan)
-            dao.addJourneySlots(slots)
-            PlannedJourney(plan, slots)
+            createRecall(course, now, day, library(), courseHistory(course, listOf(JourneyActivity.Recall.name)))
         }
+
+    private suspend fun createRecall(course: JourneyCourse, now: Long, day: Long, snapshot: Library,
+                                     history: List<PlannedJourney>): PlannedJourney? {
+        val carry = history.filter { it.plan.day < day }.flatMap { plan ->
+            plan.slots.filter { it.completionEventId == null }
+                .map { CarrySlot(it.occurrence, plan.plan.day, it.ordinal) }
+        }
+        val planned = planRecall(snapshot.recallCandidates(course), carry, now, day, snapshot.settings.workload(course))
+        if (planned.isEmpty()) return null
+        val revisions = snapshot.items.associate { it.id to it.revision }
+        val plan = JourneyPlan(UUID.randomUUID().toString(), course.id, day, JourneyActivity.Recall.name, planned.size)
+        val slots = planned.mapIndexed { ordinal, candidate ->
+            val occurrence = candidate.occurrence
+            JourneySlot(plan.id, ordinal, occurrence.itemId, revisions.getValue(occurrence.itemId), occurrence.generation)
+        }
+        dao.addJourneyPlan(plan)
+        dao.addJourneySlots(slots)
+        return PlannedJourney(plan, slots)
+    }
 
     suspend fun library() = db.withTransaction {
         val events = dao.events()
