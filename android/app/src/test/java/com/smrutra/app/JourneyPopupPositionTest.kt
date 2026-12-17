@@ -97,6 +97,25 @@ class JourneyPopupPositionTest {
         assertEquals(true, samples.zipWithNext().all { (a,b) -> a <= b && b <= 1f })
     }
 
+    @Test fun sharedFramesPreserveEveryVisibleBubblePhaseAndWakeBeforeWrap() {
+        for (speed in listOf(.5f, 1f, 2f)) {
+            val seeds = listOf(Int.MIN_VALUE, -47, 0, 71, Int.MAX_VALUE)
+            val beats = seeds.map { BubbleBeat(it) }
+            for (ms in 0..12000 step 10) {
+                val waits = beats.map { it.advance(1_000_000L + ms * 1_000_000L, speed) }
+                for ((i, seed) in seeds.withIndex()) {
+                    val expected = bubblePhase(ms / speed, seed)
+                    assertEquals(if (expected >= .61f) -1f else expected, beats[i].phase.floatValue, .00001f)
+                    if (expected < .61f) assertEquals(0L, waits.min())
+                    if (waits[i] > 0L) {
+                        val wakePhase = bubblePhase((ms + waits[i]) / speed, seed)
+                        assertEquals(true, wakePhase >= .61f)
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun unfinishedActivitiesHaveStaggeredBoundedCycles() {
         val seeds = listOf(Int.MIN_VALUE, -47, 0, 71, Int.MAX_VALUE)
         assertEquals(true, seeds.map { bubblePhase(0f, it) }.distinct().size > 3)

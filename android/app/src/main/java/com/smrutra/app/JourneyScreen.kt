@@ -148,6 +148,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
     val target = plans.indexOfFirst { it.plan.day == today && it.resolved < it.plan.plannedTotal }
         .takeIf { it >= 0 } ?: plans.indexOfLast { it.plan.day <= today }.coerceAtLeast(0)
     val list = rememberLazyListState()
+    val ticker = rememberBubbleTicker()
     val scope = rememberCoroutineScope()
     val reduced = app.library?.settings?.reducedMotion == true
     var initializedDay by rememberSaveable(app.course.id) { mutableStateOf<Long?>(null) }
@@ -252,7 +253,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
                     itemsIndexed(plans, key = { _, node -> node.plan.id }) { index, node ->
                         Column(Modifier.fillMaxWidth()) {
                             Box(Modifier.aroundRachel(list, index, portraitSize)) {
-                                RecallNode(node, selectedId == node.plan.id, guard, list.isScrollInProgress,
+                                RecallNode(ticker, node, selectedId == node.plan.id, guard, list.isScrollInProgress,
                                     open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
                                     start = { app.startJourney(node) },
                                     review = { app.replayJourney(node) },
@@ -433,7 +434,7 @@ private fun DrawerRoute(label: String, icon: Int, active: Boolean = false, open:
     }
 }
 @Composable
-private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGuard?, scrolling: Boolean,
+private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boolean, guard: MascotGuard?, scrolling: Boolean,
     open: () -> Unit, dismiss: () -> Unit,
     start: () -> Unit, review: (() -> Unit)? = null, extra: (() -> Unit)? = null,
     dateAvailable: Boolean = true, highlighted: Boolean = false, reducedMotion: Boolean = false) {
@@ -471,7 +472,7 @@ private fun RecallNode(node: PlannedJourney, expanded: Boolean, guard: MascotGua
         val motion = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
         val coveredFrom = LocalCoveredFrom.current
         var covered by remember(coveredFrom) { mutableStateOf(false) }
-        val phase = bubbleClock(motion && !finished && !scrolling && !covered, seed)
+        val phase = ticker.bubbleClock(motion && !finished && !scrolling && !covered, seed)
         var circleTop by remember { mutableIntStateOf(Int.MIN_VALUE) }
         val slot = if (scrolling || circleTop == Int.MIN_VALUE) null else guard?.slot(
             circleTop, with(density) { 98.dp.roundToPx() }, margin, with(density) { pointerDepth.roundToPx() })
@@ -627,6 +628,7 @@ internal fun ExtraRecallScreen(app: AppController) {
         }
     }
     val list = rememberLazyListState()
+    val ticker = rememberBubbleTicker()
     val scope = rememberCoroutineScope()
     val reduced = app.library?.settings?.reducedMotion == true
     val snapshot = app.library
@@ -667,7 +669,7 @@ internal fun ExtraRecallScreen(app: AppController) {
                 itemsIndexed(packs, key = { _, pack -> pack.plan.id }) { index, pack ->
                     Box(Modifier.aroundRachel(list, index, portraitSize)) {
                         val targetIndex = if (current >= 0) current else packs.lastIndex
-                        RecallNode(pack, expanded == pack.plan.id, guard, list.isScrollInProgress, open = { expanded = pack.plan.id },
+                        RecallNode(ticker, pack, expanded == pack.plan.id, guard, list.isScrollInProgress, open = { expanded = pack.plan.id },
                             dismiss = { expanded = null }, start = { expanded = null; app.startJourney(pack) },
                             highlighted = reacting && index == targetIndex, reducedMotion = reduced)
                     }

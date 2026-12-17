@@ -58,15 +58,17 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.glint(p: Float, st
     if (p <= 0f || p >= 1f) return
     val w = size.height * 1.42f
     val x = -w + p * (size.width + 2 * w)
-    drawRect(Brush.linearGradient(
+    drawRect(glintBrush(w, x), alpha = strength)
+}
+
+internal fun glintBrush(w: Float, x: Float = 0f) = Brush.linearGradient(
         0f to Color.Transparent, .18f to Color.White.copy(.12f),
         .22f to Color.White.copy(.66f), .26f to Color.White.copy(.26f),
         .63f to Color.White.copy(.42f), .65f to Color.Transparent,
         .72f to Color.Transparent, .74f to Color.White.copy(.38f),
         .81f to Color.White.copy(.16f), 1f to Color.Transparent,
         start = Offset(x, 0f), end = Offset(x + w, w * .42f)
-    ), alpha = strength)
-}
+    )
 
 @Composable
 internal fun LessonAction(label: String, onClick: () -> Unit, modifier: Modifier, enabled: Boolean,
