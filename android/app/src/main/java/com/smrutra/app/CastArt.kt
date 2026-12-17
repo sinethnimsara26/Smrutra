@@ -63,7 +63,7 @@ internal fun castPaths(guide: String, expression: String): List<String> {
     return listOf(expression, "neutral").distinct().map { "cast/$guide/$it.webp" }
 }
 
-private object CastCache {
+internal object CastCache {
     private val cache = object : LruCache<String, Bitmap>(2 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
     }
@@ -109,6 +109,14 @@ private fun CastPortraitForGuide(
         Expression.Happy -> "cheer"
         Expression.Encouraging -> "support"
         Expression.Ready -> "think"
+    }
+    if (guide.id == "recall" && look != null) {
+        Portrait(look, when (preset.face) {
+            Expression.Happy -> "good"
+            Expression.Encouraging -> "again"
+            Expression.Ready -> if (preset.id == "hint") "ready" else "think"
+        }, size, reducedMotion, placement)
+        return "Rachel"
     }
     val wardrobePose = when (preset.id) {
         "gesture.thumbs_up" -> "thumb"
@@ -547,7 +555,7 @@ private fun AssetManager.decodeDisplayBitmap(path: String): Bitmap? {
 }
 
 @Composable
-internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolean = false,
+internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, allowChair: Boolean = false, inviting: Boolean = false,
                         greeting: Boolean = false, reacting: Boolean = false) {
     val assets = LocalContext.current.assets
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -561,11 +569,18 @@ internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolea
             catch (_: IOException) { null }
         }
     }
+    val scout by produceState<Bitmap?>(null, assets, weekday, enabled) {
+        value = if (weekday == 1 && enabled) withContext(Dispatchers.IO) {
+            try { assets.decodeDisplayBitmap("cast/idle/1/scout.webp") } catch (_: IOException) { null }
+        } else null
+    }
     val sheet = atlas
     var cheer by remember(day, reacting) { mutableStateOf(reacting) }
     LaunchedEffect(day, reacting) {
         if (reacting) { delay(1300); cheer = false }
     }
+    val gate = remember(day) { RestGate(kotlin.random.Random.Default) }
+    val uncovered = LocalCoveredFrom.current.isInfinite()
     val idle = sheet != null && enabled && !inviting && !greeting && !cheer
     androidx.compose.animation.Crossfade(idle, Modifier.fillMaxSize(),
         animationSpec = androidx.compose.animation.core.tween(if (enabled) 180 else 0),
@@ -574,19 +589,31 @@ internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolea
             JourneyRachel(!enabled, size, reacting, day, greeting, inviting)
         } else androidx.compose.runtime.key(sheet) {
             val image = remember(sheet) { sheet.asImageBitmap() }
+            val extra = remember(scout) { scout?.asImageBitmap() }
             var cell by remember { androidx.compose.runtime.mutableIntStateOf(0) }
             var strip by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
             var tweenCell by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-            LaunchedEffect(lifecycle, active) {
-                if (!active) return@LaunchedEffect
+            LaunchedEffect(lifecycle, active, uncovered, idle, extra, allowChair) {
+                if (!active || !idle || !uncovered) return@LaunchedEffect
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                     val random = kotlin.random.Random.Default
                     var previous = -1
                     cell = 0
                     strip = null
+                    val since = android.os.SystemClock.elapsedRealtime()
+                    if (allowChair) android.util.Log.i("Immersion", "home=$since wait=${gate.waitMs}")
                     while (true) {
-                        val cycle = idleCycle(random, previous)
-                        previous = cycle[1].cell
+                        val elapsed = android.os.SystemClock.elapsedRealtime() - maxOf(since,lastInteraction)
+                        val sitting = allowChair && gate.start(elapsed)
+                        if (allowChair) android.util.Log.i("Immersion","rest=$sitting elapsed=$elapsed wait=${gate.waitMs}")
+                        val touched = lastInteraction
+                        val cycle = if (sitting) chairCycle(random) + IdleBeat(0,900) else {
+                            val beats = idleCycle(random, previous)
+                            if (extra == null) beats else beats.take(1) + listOf(30,31,32,31,30,0).map {
+                                IdleBeat(it, if (it == 32) 1450 else 590)
+                            } + beats.drop(1)
+                        }
+                        if (!sitting) previous = cycle.last { it.cell in 1..17 }.cell
                         for (beat in cycle) {
                             if (cell != beat.cell) {
                                 val edge = idleEdge(cell, beat.cell)
@@ -597,17 +624,23 @@ internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolea
                                 }
                                 if (bridge != null) {
                                     val reverse = edge.first != cell
-                                    val interval = if (cell >= 18 || beat.cell >= 18) 42L else 31L
-                                    for (step in 0..6) {
-                                        tweenCell = if (reverse) 6 - step else step
+                                    playStrip(if (sitting && touched != lastInteraction) 145 else if (sitting) 620 else 510, reverse) {
+                                        tweenCell = it
                                         strip = bridge
-                                        delay(interval)
                                     }
                                 }
                                 cell = beat.cell
                                 strip = null
                             }
-                            delay(beat.holdMs)
+                            if (sitting) android.util.Log.i("Immersion","cell=$cell at=${android.os.SystemClock.elapsedRealtime()-since}")
+                            if (sitting) {
+                                var left = beat.holdMs
+                                while (left > 0 && lastInteraction == touched) {
+                                    delay(minOf(left,150L))
+                                    left -= 150
+                                }
+                            } else delay(beat.holdMs)
+                            if (!sitting && cell == 0 && allowChair && android.os.SystemClock.elapsedRealtime() - maxOf(since,lastInteraction) >= gate.waitMs && !gate.done) break
                         }
                     }
                 }
@@ -625,9 +658,9 @@ internal fun IdleRachel(day: Long, size: Int, reduced: Boolean, inviting: Boolea
                 val origin = androidx.compose.ui.unit.IntOffset(
                     (this.size.width.toInt() - width) / 2, (this.size.height.toInt() - height) / 2)
                 val bridge = strip
-                val src = if (bridge == null) androidx.compose.ui.unit.IntOffset(cell % 6 * 180, cell / 6 * 304)
+                val src = if (bridge == null) androidx.compose.ui.unit.IntOffset(cell % 6 * 180, (cell % 30) / 6 * 304)
                     else androidx.compose.ui.unit.IntOffset(tweenCell * 180, 0)
-                drawImage(bridge ?: image, srcOffset = src,
+                drawImage(bridge ?: (if (cell >= 30) extra ?: image else image), srcOffset = src,
                     srcSize = androidx.compose.ui.unit.IntSize(180, 304), dstOffset = origin, dstSize = target)
             }
         }

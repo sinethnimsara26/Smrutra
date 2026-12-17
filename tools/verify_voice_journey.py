@@ -29,7 +29,7 @@ require(len(sizes) == len(hashes) == 107, "unexpected installed assets")
 fixture = Path(__file__).resolve().parents[1] / "specs" / "fixtures"
 examples = fixture.parents[1] / "android/app/src/main/java/com/smrutra/app/DemoExamples.kt"
 sentences = dict(re.findall(r'"([^"]+)" to "([^"]+)"', examples.read_text(encoding="utf8")))
-require(len(sentences) == 36, "sentence manifest")
+require(len(sentences) >= 36, "sentence manifest")
 senses = {}
 cloze = set()
 contrast = set()

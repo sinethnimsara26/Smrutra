@@ -91,12 +91,8 @@ internal fun SmrutraScreen(
         LivingGlass(app.library?.settings?.reducedMotion == true,
             retained = app.page in setOf(Page.Study, Page.Rating, Page.Auxiliary, Page.Summary)) {
         val lessonLook = when (app.page) {
-            Page.Rating -> if (app.meaningPlan?.plan?.mode == JourneyActivity.Recognition.name) "v-neck" else null
-            Page.Auxiliary -> {
-                val exercise = app.auxiliary?.exercise
-                val prompt = listOf("before", "after", "prompt").joinToString(" ") { exercise?.optString(it).orEmpty() }
-                if (waterfrontPrompt.containsMatchIn(prompt)) "beach" else "crop"
-            }
+            Page.Study -> app.card?.let { app.wardrobe.choose("session:${app.sessionId}", it.eventId.toString()) }
+            Page.Auxiliary -> app.auxiliary?.let { app.wardrobe.choose("aux", app.auxiliaryKey(it)) }
             else -> null
         }
         androidx.compose.runtime.CompositionLocalProvider(
@@ -537,7 +533,7 @@ private fun Preferences(app: AppController, library: Library?, importPack: () ->
         PreferencesSection.Feedback -> Panel {
             PreferenceSwitch("Haptic feedback", settings.haptics, !app.busy) { app.preferences(settings.copy(haptics = it)) }
             if (app.isJourneyDemo) {
-                PreferenceSwitch("English speech · Ava", app.speechEnabled, !app.busy) { app.speech(it) }
+                PreferenceSwitch("Speech · Ava & Swara", app.speechEnabled, !app.busy) { app.speech(it) }
                 Secondary("Demo audio · ${app.voice.clips.size} clips. Reimport the audio pack separately after moving a backup.")
                 if (app.speechEnabled) androidx.compose.material3.Slider(value = app.speechVolume,
                     onValueChange = { app.speech(true, it) },
@@ -767,7 +763,7 @@ private fun Summary(app: AppController) {
             listOf(ResultStat("Unaided", result.correct), ResultStat("Assisted", result.assisted),
                 ResultStat("Missed or Again", result.missed)),
             app.library?.settings?.reducedMotion == true, !app.busy,
-            if (app.summaryReturnsToExtra) "Back to extra work" else "Back to Home", app::leaveSummary)
+            if (app.summaryReturnsToExtra) "Back to extra work" else "Back to Home", app::leaveSummary, remember(app.sessionId) { app.wardrobe.finish("session:${app.sessionId}") })
         return
     }
     PaddedPage {

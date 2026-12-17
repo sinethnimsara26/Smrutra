@@ -61,7 +61,7 @@ internal class LessonVoice(private val trace: (String) -> Unit = {}) {
     fun clip(item: Item, role: String) = clips.firstOrNull { it.role == role && it.fits(item) }
 
     private fun resolve(q: SpokenQuestion): List<VoiceClip> = buildList {
-        if (q.item.language != "en") return@buildList
+        if (!q.item.hasDemoVoice) return@buildList
         for (role in q.phase.roles) {
             val c = clip(q.item, role)
             if (c == null) trace("missing ${q.item.senseId} $role")
@@ -82,7 +82,7 @@ internal class LessonVoice(private val trace: (String) -> Unit = {}) {
         if (current != q && (preparing != null || current?.visit != q.visit && playing)) stop()
         current = q
         if (!focused && preparing == q.key) interrupt()
-        if (q.phase != SpokenPhase.Word || q.item.language != "en" || consumed == q.key) return
+        if (q.phase != SpokenPhase.Word || !q.item.hasDemoVoice || consumed == q.key) return
         if (!focused || output?.ready() != true || !indexed) {
             trace("pending ${q.key}")
             return

@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 // Readiness belongs to the lesson, independent of alternate portrait layouts.
 @Composable
 internal fun ReportSpeech(app: AppController, q: SpokenQuestion) {
-    if (!app.isJourneyDemo || q.item.language != "en") return
+    if (!app.isJourneyDemo || !q.item.hasDemoVoice) return
     val voice = app.voice
     val focused = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(q, focused, voice.output, voice.indexed) {

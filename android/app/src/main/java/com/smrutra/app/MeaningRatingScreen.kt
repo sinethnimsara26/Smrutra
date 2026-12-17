@@ -57,7 +57,7 @@ internal fun MeaningRatingScreen(app: AppController) {
         app.library?.items?.firstOrNull { it.id == saved.itemId && it.revision == saved.itemRevision }
     }
     val reduced = app.library?.settings?.reducedMotion == true
-    val sheets = remember(plan.plan.id, reduced) { VictorySheets() }
+
     if (slot == null) {
         val replay = plan.plan.activity.startsWith("Replay")
         val stats = if (recognition) recognitionStats(plan.slots.map { it.recognized == true })
@@ -68,32 +68,19 @@ internal fun MeaningRatingScreen(app: AppController) {
             else -> "${plan.resolved} meanings practiced"
         }
         LessonFinish(plan.plan.id, if (replay) "Review complete!" else "Lesson complete!",
-            message, stats, reduced, !app.busy, "Continue", close, sheets)
+            message, stats, reduced, !app.busy, "Continue", close, remember(plan.plan.id) { app.wardrobe.finish(plan.plan.id) })
         return
     }
     val questionId = "${plan.plan.id}:$ordinal"
-    val halfway = plan.resolved > 0 && plan.resolved == plan.plan.plannedTotal / 2
-    val cameo = recognition && halfway && !slot.resolved && selection == null
+    val cameo = recognition && plan.resolved > 0 && plan.resolved == plan.plan.plannedTotal / 2 && !slot.resolved && selection == null
     val entry = lessonClock(questionId, reduced || !cameo, 1580)
     val variant = rememberSaveable(questionId) { kotlin.random.Random.nextInt(3) }
-    val frames = if (!recognition) rememberRatingArt(plan.plan.day, ordinal) else emptyMap()
+    val look = remember(questionId) { app.wardrobe.choose(plan.plan.id, ordinal.toString()) }
     val rating = slot.selfRating?.let(ratingStyles::get)
     val celebrate = slot.recognized == true || rating != null
     val reward = key(plan.plan.id, ordinal) {
         val unanswered = remember { !slot.resolved }
         responsePhase(unanswered && (celebrate || slot.recognized == false) && !reduced)
-    }
-    val pose = when {
-        slot.recognized == true -> "correct"
-        slot.recognized == false -> "try_again"
-        recognition && selection != null -> "hint"
-        else -> when (slot.selfRating) {
-        "Again" -> "gesture.hand_heart"
-        "Hard" -> "gesture.high_five"
-        "Good" -> "gesture.thumbs_up"
-        "Easy" -> "face.laughter"
-        else -> if (revealed) "gesture.hands_clasped" else "neutral"
-        }
     }
     val library = app.library
     val choices = remember(library, slot, item) {
@@ -156,7 +143,11 @@ internal fun MeaningRatingScreen(app: AppController) {
             !recognition && revealed && app.voice.legal(q) -> 116
             else -> 166
         }
-        val victory = if (recognition) rememberVictoryArt(portraitSize, reduced, sheets = sheets) else null
+        val reaction = slot.selfRating?.lowercase() ?: when (slot.recognized) {
+            true -> "easy"
+            false -> "again"
+            null -> if (revealed || selection != null) "ready" else "think"
+        }
         val word = item.form.displayWord()
         val style = MaterialTheme.typography.headlineMedium.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Bold)
         val measurer = androidx.compose.ui.text.rememberTextMeasurer()
@@ -168,8 +159,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     key(slot.ordinal) {
                         RachelSpeech(app, q, reduced) {
-                            if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo, requireNotNull(victory))
-                            else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
+                            Portrait(look, reaction, portraitSize, reduced)
                         }
                     }
                     PromptBubble(false) { Text(word, style = style) }
@@ -178,8 +168,7 @@ internal fun MeaningRatingScreen(app: AppController) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     key(slot.ordinal) {
                         RachelSpeech(app, q, reduced) {
-                            if (recognition) QuestionRachel(pose, portraitSize, reduced, celebrate, reward, entry, variant, cameo, requireNotNull(victory))
-                            else RatingGuide(frames, slot.selfRating, revealed, reward, portraitSize, reduced, pose)
+                            Portrait(look, reaction, portraitSize, reduced)
                         }
                     }
                     PromptBubble(true) {

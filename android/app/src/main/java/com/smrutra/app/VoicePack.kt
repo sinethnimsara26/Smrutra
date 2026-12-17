@@ -8,9 +8,13 @@ import java.io.File
 import java.security.MessageDigest
 
 private const val HEADER = "SMA1\ten-US-AvaNeural\t+0%\t+0Hz\tmp3\tgain1"
+private const val MULTI = "SMA2\troles\t+0%\t+0Hz\tmp3\tgain1"
+private const val AVA = "en-US-AvaNeural"
+private const val SWARA = "hi-IN-SwaraNeural"
+internal val Item.hasDemoVoice get() = language == "en" || language == "hi"
 internal data class VoiceClip(val file: File, val id: String, val revision: Long, val role: String,
-    val text: String, val hash: String, val size: Int, val ms: Int) {
-    fun fits(item: Item) = item.language == "en" && item.senseId == id && revision == item.revision &&
+    val text: String, val hash: String, val size: Int, val ms: Int, val course: String = "en", val voice: String = AVA) {
+    fun fits(item: Item) = item.language == course && item.hasDemoVoice && item.senseId == id && revision == item.revision &&
         when (role) {
             "target" -> text == item.form
             "meaning" -> text == item.meaning
@@ -29,13 +33,18 @@ internal class VoicePack(private val root: File) {
 
     private fun parse(header: String): List<VoiceClip> {
         val rows = header.split('\n')
-        require(rows.first() == HEADER && rows.size in 2..257)
+        val multi = rows.first() == MULTI
+        require((multi || rows.first() == HEADER) && rows.size in 2..257)
         val keys = mutableSetOf<Pair<String,String>>()
         return rows.drop(1).map { line ->
             val f = line.split('\t')
-            require(f.size == 7 && validHash.matches(f[4]) && keys.add(f[0] to f[2]))
+            require(f.size == (if (multi) 10 else 7) && validHash.matches(f[4]) && keys.add(f[0] to f[2]))
             require(f[3].length in 1..1024 && f[3].none(Char::isISOControl))
-            VoiceClip(File(root, f[4]+".mp3"), f[0], f[1].toLong(), f[2], f[3], f[4], f[5].toInt(), f[6].toInt()).also {
+            val course = if (multi) f[7] else "en"
+            require(course in setOf("en", "hi"))
+            val expected = if (course == "hi" && f[2] != "meaning") SWARA else AVA
+            if (multi) require(f[8] == expected.take(5) && f[9] == expected)
+            VoiceClip(File(root, f[4]+".mp3"), f[0], f[1].toLong(), f[2], f[3], f[4], f[5].toInt(), f[6].toInt(), course, expected).also {
                 require(it.size in 1872..72000 && it.size % 144 == 0 && it.ms == it.size / 6)
             }
         }
@@ -53,7 +62,7 @@ internal class VoicePack(private val root: File) {
         }
     }.getOrDefault(emptyList())
 
-    fun install(bytes: ByteArray, items: List<Item>): List<VoiceClip> {
+    @Synchronized fun install(bytes: ByteArray, items: List<Item>): List<VoiceClip> {
         require(bytes.size in 64..4194304)
         val end = bytes.size - 32
         val checksum = MessageDigest.getInstance("SHA-256").apply { update(bytes, 0, end) }.digest()
@@ -63,6 +72,20 @@ internal class VoicePack(private val root: File) {
         val clips = parse(header.decodeToString(throwOnInvalidSequence = true))
         val senses = items.associateBy { it.senseId }
         require(clips.all { it.fits(requireNotNull(senses[it.id])) }) { "Audio does not match these senses" }
+        // Replace only the incoming language scopes. Validate the complete new index
+        // before touching storage, leaving the other course and its bytes intact.
+        val scopes = clips.map { it.course }.toSet()
+        val retained = load().filter { it.course !in scopes }
+        val merged = retained + clips
+        val next = if (retained.isEmpty()) header else buildString {
+            append(MULTI)
+            for (c in merged) {
+                append('\n')
+                append(listOf(c.id,c.revision,c.role,c.text,c.hash,c.size,c.ms,c.course,c.voice.take(5),c.voice).joinToString("\t"))
+            }
+        }.encodeToByteArray()
+        require(next.size <= 65536 && parse(next.decodeToString()) == merged)
+        require(merged.distinctBy { it.hash }.sumOf { it.size } + next.size + 34 <= 4194304)
         val assets = clips.distinctBy { it.hash }
         var offset = split + 2
         for (clip in assets) {
@@ -82,8 +105,8 @@ internal class VoicePack(private val root: File) {
                 decode(data)
                 AtomicFile(clip.file).commit(data)
             }
-            index.commit(header)
-            return clips
+            index.commit(next)
+            return merged
         } finally {
             val keep = load().mapTo(mutableSetOf()) { it.file.name }
             root.listFiles()?.filter { it.extension == "mp3" && it.name !in keep }?.forEach { it.delete() }

@@ -49,6 +49,20 @@ class VoiceImportTest {
         clips.first().file.delete()
         assertTrue(pack.load().size < 108)
         assertEquals(clips, pack.install(bytes, seeded.items))
+        if (InstrumentationRegistry.getArguments().getString("requireHindi") == "true") {
+            val hi = File(context.filesDir,"Hindi.sma").readBytes()
+            val both = pack.install(hi, seeded.items)
+            assertEquals(162,both.size)
+            assertEquals(36,both.count { it.voice == "hi-IN-SwaraNeural" })
+            assertEquals(54,seeded.items.count { i -> both.count { it.fits(i) } == 3 })
+            assertEquals(clips.map { it.hash }.toSet(),both.filter { it.course == "en" }.map { it.hash }.toSet())
+            assertEquals(both.toSet(),pack.install(bytes,seeded.items).toSet())
+            assertEquals(both.toSet(),pack.install(hi,seeded.items).toSet())
+            assertTrue(runCatching { pack.install(hi,stale) }.isFailure)
+            assertTrue(runCatching { pack.install(hi.copyOf(hi.size-100),seeded.items) }.isFailure)
+            assertEquals(both.toSet(),pack.load().toSet())
+            assertEquals(before.items,personal.library().items)
+        }
         Unit
     }
 }

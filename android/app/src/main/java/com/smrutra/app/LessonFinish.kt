@@ -59,8 +59,8 @@ internal fun Modifier.arrive(clock: State<Float>, start: Int, distance: Float = 
 }
 
 @Composable
-private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int, sheets: VictorySheets?) {
-    val jump = remember(timer) { derivedStateOf { timer.value.coerceAtMost(REWARD_END_MS.toFloat()) } }
+private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int, finale: Finale) {
+
     Box(Modifier.size(side.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val ms = timer.value
@@ -101,7 +101,7 @@ private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int, sheets: 
                 blendMode = BlendMode.DstIn)
         }, contentAlignment = Alignment.BottomCenter) {
             val size = (side*.93f).toInt()
-            RecognitionGuide("celebrate", size, reduced, true, jump, rememberVictoryArt(size, reduced, jump, sheets))
+            Portrait(finale.look, if (finale.style == 0) "good" else "easy", size, reduced, finish = finale.style)
         }
     }
 }
@@ -139,8 +139,8 @@ private fun StatCard(stat: ResultStat, index: Int, timer: State<Float>, modifier
 @Composable
 internal fun LessonFinish(id: String, title: String, message: String, stats: List<ResultStat>,
                           reduced: Boolean, enabled: Boolean, action: String, leave: () -> Unit,
-                          sheets: VictorySheets? = null) {
-    val timer = lessonClock(id, reduced, 1780)
+                          finale: Finale) {
+    val timer = lessonClock(id, reduced || finale.seen, 1780)
     val config = androidx.compose.ui.platform.LocalConfiguration.current
     val viewport = with(LocalDensity.current) {
         Offset(config.screenWidthDp.dp.toPx(), config.screenHeightDp.dp.toPx())
@@ -155,7 +155,7 @@ internal fun LessonFinish(id: String, title: String, message: String, stats: Lis
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Spacer(Modifier.weight(1f))
-                TrophyArt(timer, reduced, side, sheets)
+                TrophyArt(timer, reduced || finale.seen, side, finale)
                 Text(title, Modifier.arrive(timer, 185).semantics { heading() },
                     color = Gold, fontFamily = MascotDisplayFont, fontSize = 31.sp, lineHeight = 38.sp,
                     letterSpacing = (-.45).sp, fontWeight = FontWeight.ExtraBold,

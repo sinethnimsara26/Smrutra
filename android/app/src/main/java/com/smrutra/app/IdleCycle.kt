@@ -4,7 +4,17 @@ import kotlin.random.Random
 
 internal data class IdleBeat(val cell: Int, val holdMs: Long)
 
-// One pass includes every standing phrase before Rachel takes a break.
+internal var lastInteraction = 0L
+internal class RestGate(random: Random) {
+    val waitMs = random.nextLong(90000,150001)
+    private var consumed = false
+    val done get() = consumed
+    fun start(elapsed: Long): Boolean {
+        if (consumed || elapsed < waitMs) return false
+        consumed = true
+        return true
+    }
+}
 internal fun idleCycle(random: Random, previous: Int = -1): List<IdleBeat> = buildList {
     fun pose(cell: Int, min: Int, max: Int) {
         add(IdleBeat(cell, random.nextInt(min, max).toLong()))
@@ -30,6 +40,11 @@ internal fun idleCycle(random: Random, previous: Int = -1): List<IdleBeat> = bui
             }
         }
         pose(0, 1150, 2800)
+    }
+}
+internal fun chairCycle(random: Random): List<IdleBeat> = buildList {
+    fun pose(cell: Int, min: Int, max: Int) {
+        add(IdleBeat(cell, random.nextInt(min, max).toLong()))
     }
     pose(18, 600, 900)
     for (cell in 19..22) pose(cell, 280, 440)
@@ -58,5 +73,6 @@ internal val idleEdges = listOf(0,1,2,3,2,4,5,0,6,7,8,9,10,11,0,12,13,14,0,15,16
     16,0,5,4,15,14,0,11,9,8,7,6,0,18,19,20,21,22,23,24,25,26,27,28,29,24,25,29)
     .zipWithNext().distinctBy { (a,b) -> minOf(a,b) to maxOf(a,b) }.toSet()
 
+internal val scoutEdges = setOf(0 to 30, 30 to 31, 31 to 32)
 internal fun idleEdge(from: Int, target: Int): Pair<Int, Int> =
-    if ((from to target) in idleEdges) from to target else target to from
+    if ((from to target) in idleEdges || (from to target) in scoutEdges) from to target else target to from

@@ -80,44 +80,44 @@ class OfflineFlowTest {
                     assertTrue("Day $day frame $frame coverage $filled", filled in 8000..41000)
                 }
             } finally { sheet.recycle() }
-            for ((a, b) in idleEdges) {
+            for ((a, b) in (if (day == 1) idleEdges + scoutEdges else idleEdges)) {
                 val path = "cast/idle/$day/$a-$b.webp"
                 val motion = assets.open(path).use {
                     checkNotNull(android.graphics.BitmapFactory.decodeStream(it)) { path }
                 }
                 try {
-                    assertEquals(1260, motion.width)
+                    assertEquals(2700, motion.width)
                     assertEquals(304, motion.height)
                     assertTrue(motion.hasAlpha())
                     val hashes = mutableSetOf<Int>()
                     val pixels = IntArray(180 * 304)
-                    repeat(7) { step ->
+                    repeat(15) { step ->
                         motion.getPixels(pixels, 0, 180, step * 180, 0, 180, 304)
                         assertTrue(path, pixels.count { android.graphics.Color.alpha(it) > 128 } in 6500..44000)
                         hashes.add(pixels.contentHashCode())
                     }
-                    assertEquals(path, 7, hashes.size)
+                    assertEquals(path, 15, hashes.size)
                 } finally { motion.recycle() }
             }
         }
         val lessonStrips = ((0..4) + (6..13)).map { "v$it" } +
-            ratingLooks.flatMap { look -> ratingPoses.filter { it != "ready" }.map { "$look-$it" } }
-        assertEquals(38, lessonStrips.size)
+            looks.flatMap { look -> ratingPoses.filter { it != "ready" }.map { "$look-$it" } }
+        assertEquals(73, lessonStrips.size)
         lessonStrips.forEach { key ->
             val strip = assets.open("cast/bridges/$key.webp").use {
                 checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
             }
             try {
-                assertEquals(1792, strip.width)
+                assertEquals(3840, strip.width)
                 assertEquals(256, strip.height)
                 assertTrue(strip.hasAlpha())
                 val pixels = IntArray(256 * 256)
-                val hashes = (0..6).map { frame ->
+                val hashes = (0..14).map { frame ->
                     strip.getPixels(pixels, 0, 256, frame * 256, 0, 256, 256)
                     assertTrue(key, pixels.count { android.graphics.Color.alpha(it) > 128 } in 8000..62000)
                     pixels.contentHashCode()
                 }
-                assertEquals(key, 7, hashes.distinct().size)
+                assertEquals(key, 15, hashes.distinct().size)
             } finally { strip.recycle() }
         }
         val victory = assets.open("cast/motion/victory.webp").use {

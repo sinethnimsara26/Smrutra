@@ -301,7 +301,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
                     val total = visiblePlans.sumOf { it.plan.plannedTotal }
                     val celebratory = total > 0 && resolved * 4 >= total * 3
                     IdleRachel(visibleDay, portraitSize, reduced, reacting = celebratory,
-                        greeting = mascotReacting, inviting = selectedId != null)
+                        allowChair = !picking, greeting = mascotReacting, inviting = selectedId != null)
                 }
             }
         }

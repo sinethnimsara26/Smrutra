@@ -40,6 +40,10 @@ import java.time.Instant
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        lastInteraction = android.os.SystemClock.elapsedRealtime()
+        return super.dispatchTouchEvent(ev)
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableSmrutraEdgeToEdge()
@@ -118,6 +122,7 @@ internal class AppController(
     }
     val snackbar = SnackbarHostState()
     val feedback = FeedbackDispatcher()
+    val wardrobe = Wardrobe(profilePreferences("wardrobe"))
     private val soundPrefs = profilePreferences("device_feedback")
     var soundEnabled by mutableStateOf(soundPrefs.getBoolean("enabled", false))
         private set
@@ -140,7 +145,7 @@ internal class AppController(
 
     fun revealMeaning(slot: JourneySlot) {
         val item = library?.items?.firstOrNull { it.id == slot.itemId && it.revision == slot.itemRevision } ?: return
-        if (isJourneyDemo && item.language == "en" && !slot.resolved)
+        if (isJourneyDemo && item.hasDemoVoice && !slot.resolved)
             voice.reveal(SpokenQuestion(wordKey(slot.planId, slot.ordinal), item, SpokenPhase.Definition))
     }
     var speechEnabled by mutableStateOf(soundPrefs.getBoolean("speech", isJourneyDemo))
@@ -282,7 +287,7 @@ internal class AppController(
         })
         val item = library?.items?.find { it.id == slot.itemId && it.revision == slot.itemRevision }
         val event = if (correct) FeedbackEvent.Correct else FeedbackEvent.Missed
-        if (isJourneyDemo && item?.language == "en") voice.result(item, event, recognition = true,
+        if (isJourneyDemo && item?.hasDemoVoice == true) voice.result(item, event, recognition = true,
             visit = wordKey(plan.plan.id, slot.ordinal))
         else feedback.send("${plan.plan.id}:${slot.ordinal}", event)
     }
@@ -572,8 +577,8 @@ internal class AppController(
     fun open(uri: Uri, restore: Boolean) = run {
         val max = if (restore) 8 * 1024 * 1024 + 16 * 1024 else 1024 * 1024 + 16 * 1024
         val bytes = withContext(Dispatchers.IO) { readUri(context, uri, if (!restore && isJourneyDemo) 4194304 else max) }
-        if (!restore && bytes.take(4).toByteArray().decodeToString() == "SMA1") {
-            require(isJourneyDemo) { "Open the Demo library to import English audio." }
+        if (!restore && bytes.take(4).toByteArray().decodeToString() in setOf("SMA1", "SMA2")) {
+            require(isJourneyDemo) { "Open the Demo library to import lesson audio." }
             val items = requireNotNull(library).items
             voice.stop()
             voice.clips = withContext(Dispatchers.IO) {
@@ -581,7 +586,7 @@ internal class AppController(
                 media.load().also { check(it == imported) { "Demo audio verification failed. Reimport the pack." } }
             }
             voice.indexed = true
-            notice("Ava · ${voice.clips.size} clips installed in Demo")
+            notice("Speech · ${voice.clips.size} clips installed in Demo")
             return@run
         }
         require(bytes.size <= max)
@@ -748,7 +753,7 @@ internal class AppController(
         }
         auxiliary = current.copy(correct = correct)
         val event = if (correct) FeedbackEvent.Assisted else FeedbackEvent.Missed
-        if (isJourneyDemo && current.item.language == "en" && current.exercise.getString("type") in listOf("cloze", "recall"))
+        if (isJourneyDemo && current.item.hasDemoVoice && current.exercise.getString("type") in listOf("cloze", "recall"))
             voice.result(current.item, event, visit = auxiliaryKey(current), phase = current.copy(correct = correct).safePhase())
         else feedback.send(null, event)
     }
@@ -860,7 +865,7 @@ internal class AppController(
                 else -> FeedbackEvent.Correct
             }
             persistStudyDraft(studyDraft())
-            if (isJourneyDemo && checked.item.language == "en") voice.result(checked.item, outcome, visit = "demo/$sessionId/${checked.eventId}")
+            if (isJourneyDemo && checked.item.hasDemoVoice) voice.result(checked.item, outcome, visit = "demo/$sessionId/${checked.eventId}")
             else this.feedback.send(checked.eventId, outcome)
         } finally { submitting = false }
     }
@@ -870,7 +875,7 @@ internal class AppController(
         if (voice.locked || voice.waiting || current.saved || current.feedback == null) return@run
         voice.stop()
         save(current, rating)
-        if (current.item.language == "en" && isJourneyDemo) feedback.send(current.eventId, FeedbackEvent.Next)
+        if (current.item.hasDemoVoice && isJourneyDemo) feedback.send(current.eventId, FeedbackEvent.Next)
     }
 
     private suspend fun save(current: Card, rating: String) {
@@ -895,14 +900,14 @@ internal class AppController(
         }
         card = current.copy(saved = true)
         reload()
-        if (!submitting && (current.item.language != "en" || !isJourneyDemo) && (outcome != FeedbackEvent.Missed || current.revealed || !event.getBoolean("first_answer_correct"))) {
+        if (!submitting && (!current.item.hasDemoVoice || !isJourneyDemo) && (outcome != FeedbackEvent.Missed || current.revealed || !event.getBoolean("first_answer_correct"))) {
             feedback.send(current.eventId, outcome)
         }
         val after = library?.progression
         if (before != null && after != null) {
             val unlocked = after.achievements.zip(before.achievements).firstOrNull { (new, old) -> new.earned && !old.earned }
             if (unlocked != null) {
-                if (!submitting || current.item.language != "en" || !isJourneyDemo) feedback.send(current.eventId, FeedbackEvent.Achievement)
+                if (!submitting || !current.item.hasDemoVoice || !isJourneyDemo) feedback.send(current.eventId, FeedbackEvent.Achievement)
                 notice("Achievement earned · ${unlocked.first.title}")
             }
         }

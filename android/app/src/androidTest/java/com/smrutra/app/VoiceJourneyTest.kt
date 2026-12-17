@@ -69,6 +69,7 @@ class VoiceJourneyTest {
         val args = InstrumentationRegistry.getArguments()
         org.junit.Assume.assumeTrue(args.getString("voiceJourney") == "true")
         check(ctx.packageName.endsWith(".audit"))
+        val language = args.getString("language") ?: "en"
         val mode = args.getString("batch") ?: "rating"
         val log = File(ctx.filesDir, "matrix-$mode.tsv")
         val timing = File(ctx.filesDir,"timing-$mode.tsv")
@@ -88,8 +89,8 @@ class VoiceJourneyTest {
             scenario.onActivity { app = ViewModelProvider(it)[AppController::class.java] }
             waitFor("library") { app.isJourneyDemo && app.library != null && app.voice.output != null && app.voice.indexed }
             val lib = app.library!!
-            val pool = lib.items.filter { it.language == "en" }.sortedBy { it.id }
-            check(pool.size == 36 && app.voice.clips.size == 108)
+            val pool = lib.items.filter { it.language == language }.sortedBy { it.id }
+            check(pool.size == (if (language == "hi") 18 else 36) && app.voice.clips.count { it.course == language } == pool.size*3)
             val bank = RecognitionBank(pool)
             main {
                 val real = app.voice.output!!
@@ -150,7 +151,7 @@ class VoiceJourneyTest {
                 close()
             }
             fun create(kind: String, group: List<Item>, index: Int): PlannedJourney {
-                val plan = JourneyPlan(UUID.randomUUID().toString(),"en",localDay(now)-50-index,kind,group.size)
+                val plan = JourneyPlan(UUID.randomUUID().toString(),language,localDay(now)-50-index,kind,group.size)
                 val slots = group.mapIndexed { i, item -> JourneySlot(plan.id,i,item.id,item.revision,null,
                     recognitionChoicesJson = if (kind == "Recognition") org.json.JSONArray(bank.choices(item)!!).toString() else null) }
                 runBlocking { db.dao().addJourneyPlan(plan); db.dao().addJourneySlots(slots) }
@@ -206,7 +207,7 @@ class VoiceJourneyTest {
                         main { app.leaveSummary() }
                         SystemClock.sleep(450)
                     }
-                    check(runBlocking { store.library() }.activity.size == 36 - 4*(args.getString("from")?.toInt() ?: 0))
+                    check(runBlocking { store.library() }.activity.size == pool.size - 4*(args.getString("from")?.toInt() ?: 0))
                 }
                 "contrast" -> pool.filter { lib.contextExercise(it)?.second?.optString("type") == "contrast" }
                     .forEachIndexed { i,item ->

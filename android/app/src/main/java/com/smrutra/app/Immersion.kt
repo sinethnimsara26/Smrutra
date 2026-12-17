@@ -1,0 +1,125 @@
+package com.smrutra.app
+
+import androidx.lifecycle.repeatOnLifecycle
+import android.content.SharedPreferences
+import androidx.compose.runtime.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.*
+import kotlin.random.Random
+
+internal val looks = ratingLooks + (1..7).map { "day$it" }
+internal fun deck(last: String?, rng: Random): List<String> {
+    val bag = looks.shuffled(rng)
+    return if (bag.first() == last) bag.drop(1) + bag.first() else bag
+}
+internal data class Finale(val look: String, val style: Int, val seen: Boolean)
+internal class Wardrobe(private val prefs: SharedPreferences, private val rng: Random = Random.Default) {
+    fun choose(session: String, question: String): String {
+        val key = "look/$session/$question"
+        prefs.getString(key, null)?.takeIf { it in looks }?.let { return it }
+        val bag = prefs.getString("bag", "")!!.split(",").filter { it in looks }
+            .ifEmpty { deck(prefs.getString("last", null), rng) }
+        val history = prefs.getString("history", "")!!.lines().filter { it.isNotEmpty() } + key
+        val edit = prefs.edit()
+        history.dropLast(128).forEach { edit.remove(it) }
+        val sessions = (prefs.getString("sessions","")!!.lines().filter { it.isNotEmpty() && it != session } + session)
+        sessions.dropLast(32).forEach { edit.remove("final/$it").remove("style/$it") }
+        edit.putString("history",history.takeLast(128).joinToString("\n"))
+            .putString("sessions",sessions.takeLast(32).joinToString("\n"))
+            .putString(key,bag.first()).putString("last",bag.first()).putString("final/$session",bag.first())
+            .putString("bag",bag.drop(1).joinToString(",")).apply()
+        return bag.first()
+    }
+    fun finish(id: String): Finale {
+        val saved = prefs.getInt("style/$id",-1)
+        val style = if (saved >= 0) saved else (0..2).filter { it != prefs.getInt("previous",-1) }.random(rng)
+        if (saved < 0) prefs.edit().putInt("previous",style).putInt("style/$id",style).apply()
+        return Finale(prefs.getString("final/$id",looks.last())!!,style,saved >= 0)
+    }
+}
+
+internal fun still(look: String, pose: String): String {
+    if (!look.startsWith("day")) return "cast/ratings/$look-$pose.webp"
+    val name = when(pose) {
+        "again" -> "reflect"
+        "hard" -> "support"
+        "good" -> "thumb"
+        "easy" -> "laugh"
+        else -> pose
+    }
+    return "cast/wardrobe/${look.last()}/lesson-$name.webp"
+}
+
+internal suspend fun playStrip(ms: Int, reverse: Boolean, show: (Int) -> Unit) {
+    val start = withFrameNanos { it }
+    var step = 0
+    while (step < 15) {
+        show(if (reverse) 14-step else step)
+        step = withFrameNanos { ((it-start)*15 / (ms*1000000L)).toInt() }
+    }
+}
+
+@Composable
+internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
+                      modifier: Modifier = Modifier, finish: Int? = null) {
+    val assets = LocalContext.current.assets
+    val target by rememberUpdatedState(pose)
+    val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
+    val active = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    key(look, animate, finish) {
+        var image by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+        var frame by remember { mutableIntStateOf(0) }
+        val opacity = remember { androidx.compose.animation.core.Animatable(if (animate) 0f else 1f) }
+        var played by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(active) {
+            active.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                suspend fun load(path: String) = withContext(Dispatchers.IO) {
+                    CastCache.load(assets,listOf(path),1)?.asImageBitmap()
+                }
+                val perform = finish != null && animate && !played
+                played = true
+                var current = if (perform) "ready" else target
+                image = load(still(look,current))
+                if (opacity.value < 1f) launch { opacity.animateTo(1f, androidx.compose.animation.core.tween(150)) }
+                frame = 0
+                suspend fun move(next: String) {
+                    if (next == current) return
+                    android.util.Log.d("Immersion","$look $current>$next finish=$finish")
+                    val end = async { load(still(look,next)) }
+                    if (animate) {
+                        val edge = if (current == "ready") next else current
+                        val strip = load("cast/bridges/$look-$edge.webp")
+                        if (strip != null) playStrip(if (finish == null) 475 else 510,
+                            (current == "ready") == (edge == "think")) { image = strip; frame = it }
+                    }
+                    image = end.await()
+                    frame = 0
+                    current = next
+                }
+                if (perform && finish != null) {
+                    val first = listOf("easy","good","again")[finish]
+                    move(first)
+                    delay(290)
+                    move("ready")
+                    move(if (finish == 0) "good" else "easy")
+                } else snapshotFlow { target }.collect {
+                    if (it != current && current != "ready" && it != "ready" && animate) move("ready")
+                    move(target)
+                }
+            }
+        }
+        Canvas(modifier.size(size.dp).graphicsLayer { alpha = opacity.value }) {
+            val img = image ?: return@Canvas
+            val side = img.height
+            drawImage(img,srcOffset=IntOffset(frame*side,0),srcSize=IntSize(side,side),
+                dstSize=IntSize(this.size.width.toInt(),this.size.height.toInt()),
+                filterQuality=androidx.compose.ui.graphics.FilterQuality.Medium)
+        }
+    }
+}
