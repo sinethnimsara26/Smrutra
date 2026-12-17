@@ -17,6 +17,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -255,7 +258,7 @@ private fun CoursePath(app: AppController, importPack: () -> Unit, showMenu: () 
                     itemsIndexed(plans, key = { _, node -> node.plan.id }) { index, node ->
                         Column(Modifier.fillMaxWidth()) {
                             Box(Modifier.aroundRachel(list, index, portraitSize)) {
-                                RecallNode(ticker, node, selectedId == node.plan.id, guard, list.isScrollInProgress,
+                                RecallNode(ticker, node, selectedId == node.plan.id, guard, list,
                                     open = { selectedId = node.plan.id }, dismiss = { selectedId = null },
                                     start = { app.startJourney(node) },
                                     review = { app.replayJourney(node) },
@@ -445,7 +448,7 @@ private fun DrawerRoute(label: String, icon: Int, active: Boolean = false, open:
     }
 }
 @Composable
-private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boolean, guard: MascotGuard?, scrolling: Boolean,
+private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boolean, guard: MascotGuard?, list: androidx.compose.foundation.lazy.LazyListState,
     open: () -> Unit, dismiss: () -> Unit,
     start: () -> Unit, review: (() -> Unit)? = null, extra: (() -> Unit)? = null,
     dateAvailable: Boolean = true, highlighted: Boolean = false, reducedMotion: Boolean = false) {
@@ -483,15 +486,31 @@ private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boo
         val motion = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
         val coveredFrom = LocalCoveredFrom.current
         var covered by remember(coveredFrom) { mutableStateOf(false) }
+        val scrolling = list.isScrollInProgress
         val phase = ticker.bubbleClock(motion && !finished && !scrolling && !covered, seed)
         var circleTop by remember { mutableIntStateOf(Int.MIN_VALUE) }
-        val slot = if (scrolling || circleTop == Int.MIN_VALUE) null else guard?.slot(
-            circleTop, with(density) { 98.dp.roundToPx() }, margin, with(density) { pointerDepth.roundToPx() })
+        val diameter = with(density) { 98.dp.roundToPx() }
+        val pointer = with(density) { pointerDepth.roundToPx() }
+        val ready = guard?.takeIf { !scrolling && circleTop != Int.MIN_VALUE }
+        val slot = ready?.slot(circleTop, diameter, margin, pointer)
+        val shift = if (slot == null) ready?.clearance(circleTop, diameter, margin, pointer) else null
+        val scope = rememberCoroutineScope()
+        val action = if (shift != null && list.canScrollBackward) {
+            Modifier.combinedClickable(interactionSource = interaction, indication = null, role = Role.Button,
+                onClick = {}, onDoubleClick = {
+                    // Move the ring down, leaving selection for a separate tap.
+                    scope.launch {
+                        if (motion) list.animateScrollBy(-shift.toFloat(), tween(260))
+                        else list.scrollBy(-shift.toFloat())
+                    }
+                })
+        } else Modifier.clickable(interactionSource = interaction, indication = null,
+            role = Role.Button, enabled = slot != null, onClick = open)
         LaunchedEffect(expanded, slot == null) {
             if (expanded && slot == null) dismiss()
         }
         Column(Modifier.width(if (LocalDensity.current.fontScale > 1.15f) 154.dp else 120.dp)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, enabled = slot != null, onClick = open)
+            .then(action)
             .padding(horizontal = 4.dp, vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -680,7 +699,7 @@ internal fun ExtraRecallScreen(app: AppController) {
                 itemsIndexed(packs, key = { _, pack -> pack.plan.id }) { index, pack ->
                     Box(Modifier.aroundRachel(list, index, portraitSize)) {
                         val targetIndex = if (current >= 0) current else packs.lastIndex
-                        RecallNode(ticker, pack, expanded == pack.plan.id, guard, list.isScrollInProgress, open = { expanded = pack.plan.id },
+                        RecallNode(ticker, pack, expanded == pack.plan.id, guard, list, open = { expanded = pack.plan.id },
                             dismiss = { expanded = null }, start = { expanded = null; app.startJourney(pack) },
                             highlighted = reacting && index == targetIndex, reducedMotion = reduced)
                     }
@@ -738,9 +757,15 @@ internal fun pathTravel(height: androidx.compose.ui.unit.Dp): PathTravel {
 }
 
 internal data class MascotGuard(val head: Int, val waist: Int, val floor: Int) {
+    fun clearance(circleTop: Int, diameter: Int, gap: Int, pointer: Int): Int? {
+        val target = waist - diameter - gap - pointer
+        if (circleTop >= target || slot(target, diameter, gap, pointer) == null) return null
+        return target - circleTop
+    }
+
     fun slot(circleTop: Int, diameter: Int, gap: Int, pointer: Int): PopupSlot? {
         // Never move a panel away from the tapped ring to avoid the mascot.
-        // Wait until the user has scrolled the ring far enough down the path.
+        // Manual scrolling and double-tap positioning use the same threshold.
         val tip = circleTop + diameter + gap
         // Only the full-width card crosses the portrait. Its pointer is beside Rachel.
         if (tip + pointer < waist || circleTop + diameter / 2 >= floor) return null

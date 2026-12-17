@@ -9,6 +9,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class JourneyPopupPositionTest {
+    @Test fun doubleTapMovesOnlyToFirstSafePixel() {
+        val guard = MascotGuard(620, 975, 1578)
+        for (top in listOf(200, 670, 726)) {
+            val delta = requireNotNull(guard.clearance(top, 196, 32, 20))
+            assertEquals(null, guard.slot(top + delta - 1, 196, 32, 20))
+            assertEquals(975, requireNotNull(guard.slot(top + delta, 196, 32, 20)).top + 20)
+            assertEquals(null, guard.clearance(top + delta, 196, 32, 20))
+        }
+        assertEquals(null, guard.clearance(1550, 196, 32, 20))
+        assertEquals(null, guard.copy(floor = 990).clearance(200, 196, 32, 20))
+    }
+
     private val placement = JourneyPopupPosition(16)
     private val window = IntSize(360, 720)
     private val popup = IntSize(260, 190)
