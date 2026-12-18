@@ -14,6 +14,13 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Attach validated speech to existing content, without replacing its review history.
+    AudioPack {
+        directory: PathBuf,
+        output: PathBuf,
+        #[arg(required = true)]
+        sources: Vec<PathBuf>,
+    },
     /// Create a portable .smrpack from raw JSON, SMR1 or SMR2 (- reads stdin).
     Pack {
         file: PathBuf,
@@ -162,6 +169,24 @@ const AUTHORING_EXPRESSIONS: &[&str] = &[
 
 fn run(command: Command) -> Result<(), String> {
     match command {
+        Command::AudioPack {
+            directory,
+            output,
+            sources,
+        } => {
+            let sources = sources
+                .iter()
+                .map(|file| portable::read_token(&read(file, portable::MAX_CONTENT)?))
+                .collect::<Result<Vec<_>, _>>()?;
+            let manifest = read(&directory.join("clips.tsv"), 65536)?;
+            let bytes = portable::audio_pack(
+                &sources,
+                std::str::from_utf8(&manifest).map_err(|_| "Invalid UTF8")?,
+                |hash| read(&directory.join(format!("{hash}.mp3")), 72000),
+            )?;
+            save_new(&output, &bytes)?;
+            println!("{} bytes", bytes.len());
+        }
         Command::Author {
             file,
             output,

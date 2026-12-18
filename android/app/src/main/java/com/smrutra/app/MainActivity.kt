@@ -40,6 +40,10 @@ import java.time.Instant
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        lastInteraction = android.os.SystemClock.elapsedRealtime()
+        return super.dispatchTouchEvent(ev)
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableSmrutraEdgeToEdge()
@@ -52,7 +56,7 @@ internal fun ComponentActivity.enableSmrutraEdgeToEdge() {
     enableEdgeToEdge(statusBarStyle = dark, navigationBarStyle = dark)
 }
 
-internal enum class Page { Today, Library, Progress, Settings, Study, Summary, Auxiliary }
+internal enum class Page { Today, Courses, Library, Progress, Settings, Extra, Study, Summary, Auxiliary, Rating }
 
 internal data class Card(
     val item: Item,
@@ -81,15 +85,82 @@ internal class AppController(
 ) : AndroidViewModel(application) {
     private val context = application.applicationContext
     private val scope = viewModelScope
-    private val store = Store(SmrutraDb.get(context))
+    private val profiles = context.getSharedPreferences("profiles", Context.MODE_PRIVATE)
+    val isJourneyDemo = profiles.getBoolean("demo", false)
+    private val store = Store(SmrutraDb.get(context, demo = isJourneyDemo))
+
+    private fun profilePreferences(name: String) =
+        context.getSharedPreferences(if (isJourneyDemo) "demo_${name}" else name, Context.MODE_PRIVATE)
+
+    fun resetDemoProgress() {
+        if (!isJourneyDemo || busy || page != Page.Courses) return
+        run {
+            withContext(Dispatchers.IO) { store.resetDemoProgress(context) }
+            clearAuxiliaryDraft()
+            saved.remove<String>("studyDraft")
+            feedback.startSession()
+            voice.stop()
+            soundPrefs.edit().remove("visit").remove("spokenPhase").apply()
+            restartProfile()
+        }
+    }
+
+    fun switchProfile() {
+        voice.stop()
+        if (busy || page != Page.Courses) return
+        if (!profiles.edit().putBoolean("demo", !isJourneyDemo).commit()) {
+            notice("Could not switch study profile.")
+            return
+        }
+        restartProfile()
+    }
+
+    private fun restartProfile() {
+        val intent = android.content.Intent(context, MainActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        context.startActivity(intent)
+    }
     val snackbar = SnackbarHostState()
     val feedback = FeedbackDispatcher()
-    private val soundPrefs = context.getSharedPreferences("device_feedback", Context.MODE_PRIVATE)
+    val wardrobe = Wardrobe(profilePreferences("wardrobe"))
+    private val soundPrefs = profilePreferences("device_feedback")
     var soundEnabled by mutableStateOf(soundPrefs.getBoolean("enabled", false))
         private set
     var soundVolume by mutableStateOf(soundPrefs.getFloat("volume", 0.65f).coerceIn(0f, 1f))
         private set
-    private val studyPrefs = context.getSharedPreferences("device_study", Context.MODE_PRIVATE)
+    private val media = VoicePack(java.io.File(context.noBackupFilesDir, "demo-ava"))
+    fun traceVoice(value: String) {
+        if (context.packageName.endsWith(".audit")) android.util.Log.i("SmrVoice", value)
+    }
+    val voice = LessonVoice(::traceVoice).apply {
+        consumed = soundPrefs.getString("spokenPhase", "").orEmpty()
+        persist = { soundPrefs.edit().putString("spokenPhase", it).apply() }
+    }
+    private var visit = soundPrefs.getString("visit", "").orEmpty()
+    private fun newVisit() {
+        visit = UUID.randomUUID().toString()
+        soundPrefs.edit().putString("visit", visit).apply()
+    }
+    fun wordKey(plan: String, ordinal: Int) = "demo/$visit/$plan/$ordinal"
+
+    fun revealMeaning(slot: JourneySlot) {
+        val item = library?.items?.firstOrNull { it.id == slot.itemId && it.revision == slot.itemRevision } ?: return
+        if (isJourneyDemo && item.hasDemoVoice && !slot.resolved)
+            voice.reveal(SpokenQuestion(wordKey(slot.planId, slot.ordinal), item, SpokenPhase.Definition))
+    }
+    var speechEnabled by mutableStateOf(soundPrefs.getBoolean("speech", isJourneyDemo))
+        private set
+    var speechVolume by mutableStateOf(soundPrefs.getFloat("speechVolume", .85f))
+        private set
+    fun speech(enable: Boolean, volume: Float = speechVolume) {
+        if (!enable || volume == 0f) voice.stop()
+        speechEnabled = enable
+        speechVolume = volume.coerceIn(0f, 1f)
+        soundPrefs.edit().putBoolean("speech", enable).putFloat("speechVolume", speechVolume).apply()
+    }
+    var submitting by mutableStateOf(false)
+        private set
+    private val studyPrefs = profilePreferences("device_study")
     var startWithoutClues by mutableStateOf(studyPrefs.getBoolean("without_clues", false))
         private set
 
@@ -108,6 +179,246 @@ internal class AppController(
         soundPrefs.edit().putFloat("volume", soundVolume).apply()
     }
     var page by mutableStateOf(Page.Today)
+    private val journeyPrefs = profilePreferences("journey")
+    var course by mutableStateOf(journeyCourses.first { it.id == journeyPrefs.getString("course", "en") })
+        private set
+    var recallPath by mutableStateOf<List<PlannedJourney>>(emptyList())
+        private set
+    var extraOrigin by mutableStateOf<JourneyPlan?>(null)
+        private set
+    var extraPath by mutableStateOf<List<PlannedJourney>>(emptyList())
+        private set
+
+    fun openExtra(origin: PlannedJourney) {
+        if (extraOrigin != origin.plan) extraPath = emptyList()
+        extraOrigin = origin.plan
+        navigate(Page.Extra)
+    }
+
+    fun replayJourney(origin: PlannedJourney) {
+        if (busy) return
+        scope.launch {
+            try {
+                val replay = withContext(Dispatchers.IO) { store.openReplay(origin.plan.id, now) }
+                if (replay.plan.mode != JourneyActivity.Recall.name) {
+                    startJourney(replay)
+                    return@launch
+                }
+                val items = library?.items.orEmpty().associateBy(Item::id)
+                val remaining = replay.slots.filter { it.completionEventId == null }.map { slot ->
+                    checkNotNull(items[slot.itemId]?.takeIf { it.revision == slot.itemRevision }) {
+                        "An original question has changed."
+                    }
+                }
+                resumeJourney(replay, remaining, Page.Today, rehearsal = true)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                notice(error.message ?: "Exact review is unavailable.")
+            }
+        }
+    }
+
+    suspend fun refreshExtra(origin: JourneyPlan, timestamp: Long) {
+        val plans = withContext(Dispatchers.IO) { store.extraJourneyPath(origin, course, timestamp) }
+        if (extraOrigin == origin) extraPath = plans
+    }
+
+    val summaryReturnsToExtra get() = studyOrigin == Page.Extra
+
+    fun leaveSummary() { page = studyOrigin }
+    private var sessionPlanId: String? = null
+    var rachelLessonDay by mutableStateOf<Long?>(null)
+        private set
+
+    var meaningPlan by mutableStateOf<PlannedJourney?>(null)
+        private set
+
+    fun advanceMeaning(onSaved: () -> Unit) = run {
+        voice.stop()
+        val plan = meaningPlan ?: return@run
+        withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(plan.plan.id) }
+        meaningPlan = plan.copy(checkpoint = null)
+        if (plan.slots.all { it.resolved }) {
+            clearAuxiliaryDraft()
+            feedback.send("meaning-complete:${plan.plan.id}", FeedbackEvent.Complete)
+        }
+        onSaved()
+    }
+
+    fun closeMeaning(slot: JourneySlot?, revealed: Boolean, selected: String?) {
+        voice.stop()
+        if (busy) return
+        val plan = meaningPlan ?: return
+        run {
+            if (slot != null) {
+                val checkpoint = JourneyCheckpoint(plan.plan.id, slot.ordinal,
+                    java.util.UUID.randomUUID().toString(), selected.orEmpty(), "", 0, revealed, false)
+                withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(checkpoint) }
+                recallPath = recallPath.map { if (it.plan.id == plan.plan.id) plan.copy(checkpoint = checkpoint) else it }
+            }
+            clearAuxiliaryDraft()
+            page = if (plan.plan.activity.startsWith("Extra")) Page.Extra else Page.Today
+        }
+    }
+
+    fun rateMeaning(slot: JourneySlot, rating: String) = run {
+        voice.stop()
+        val plan = meaningPlan ?: return@run
+        val day = localDay(Instant.now().epochSecond)
+        withContext(Dispatchers.IO) { store.rateMeaning(plan.plan.id, slot.ordinal, rating, day) }
+        feedback.send("rating:${plan.plan.id}:${slot.ordinal}", when (rating) {
+            "Again" -> FeedbackEvent.Next
+            "Hard" -> FeedbackEvent.Assisted
+            else -> FeedbackEvent.Correct
+        })
+        meaningPlan = plan.copy(slots = plan.slots.map {
+            if (it.ordinal == slot.ordinal) it.copy(completionDay = day, selfRating = rating) else it
+        })
+    }
+
+    fun recognizeMeaning(slot: JourneySlot, selected: String) = run {
+        voice.stop()
+        val plan = meaningPlan ?: return@run
+        val day = localDay(Instant.now().epochSecond)
+        val correct = withContext(Dispatchers.IO) { store.recognizeMeaning(plan.plan.id, slot.ordinal, selected, day) }
+        meaningPlan = plan.copy(slots = plan.slots.map {
+            if (it.ordinal == slot.ordinal) it.copy(completionDay = day, recognized = correct) else it
+        })
+        val item = library?.items?.find { it.id == slot.itemId && it.revision == slot.itemRevision }
+        val event = if (correct) FeedbackEvent.Correct else FeedbackEvent.Missed
+        if (isJourneyDemo && item?.hasDemoVoice == true) voice.result(item, event, recognition = true,
+            visit = wordKey(plan.plan.id, slot.ordinal))
+        else feedback.send("${plan.plan.id}:${slot.ordinal}", event)
+    }
+
+    fun chooseCourse(selected: JourneyCourse) {
+        voice.stop()
+        if (course != selected) recallPath = emptyList()
+        course = selected
+        journeyPrefs.edit().putString("course", selected.id).apply()
+        navigate(Page.Today)
+    }
+
+    suspend fun refreshRecallPath(selected: JourneyCourse, timestamp: Long) {
+        val plans = withContext(Dispatchers.IO) { store.recallPath(selected, timestamp) }
+        if (course == selected) recallPath = plans
+    }
+
+    private var auxiliaryExtraOriginId: String? = null
+
+    fun persistAuxiliaryDraft(slot: JourneySlot, answer: String, position: Int, revealed: Boolean) {
+        val draft = JSONObject()
+            .put("plan", slot.planId).put("ordinal", slot.ordinal).put("answer", answer)
+            .put("position", position).put("revealed", revealed)
+            .put("origin", auxiliaryExtraOriginId)
+            .toString()
+        if (saved.get<String>("journeyLesson") == draft) return
+        saved["journeyLesson"] = draft
+        journeyPrefs.edit().putString("journeyLesson", draft).apply()
+    }
+
+    private fun clearAuxiliaryDraft() {
+        saved.remove<String>("journeyLesson")
+        journeyPrefs.edit().remove("journeyLesson").apply()
+    }
+
+    private suspend fun restoreAuxiliaryLesson(): Boolean {
+        val raw = saved.get<String>("journeyLesson") ?: journeyPrefs.getString("journeyLesson", null) ?: return false
+        val draft = JSONObject(raw)
+        val plan = withContext(Dispatchers.IO) { store.journeySnapshot(draft.getString("plan")) } ?: return false
+        if (plan.plan.courseId != course.id) return false
+        val ordinal = draft.optInt("ordinal", -1)
+        val checkpoint = plan.slots.getOrNull(ordinal)?.let { slot ->
+            JourneyCheckpoint(plan.plan.id, slot.ordinal, java.util.UUID.randomUUID().toString(),
+                draft.optString("answer"), draft.optInt("position").toString(), 0,
+                draft.optBoolean("revealed"), false)
+        }
+        val origin = draft.optString("origin")
+        if (origin.isNotBlank()) {
+            extraOrigin = withContext(Dispatchers.IO) { store.journeyPlan(origin) }
+        }
+        startJourney(plan.copy(checkpoint = checkpoint), restoring = true)
+        return page == Page.Auxiliary || page == Page.Rating
+    }
+
+    fun startJourney(plan: PlannedJourney, restoring: Boolean = false) {
+        if (busy) return
+        val outfitDay = extraOrigin?.day?.takeIf { plan.plan.activity.startsWith("Extra") } ?: plan.plan.day
+        auxiliaryExtraOriginId = extraOrigin?.id?.takeIf { plan.plan.activity.startsWith("Extra") }
+        if (plan.plan.mode == JourneyActivity.Context.name) {
+            val slot = plan.slots.singleOrNull()?.takeUnless { it.resolved && !restoring } ?: return
+            val snapshot = library ?: return
+            val item = snapshot.items.firstOrNull { it.id == slot.itemId && it.revision == slot.itemRevision }
+            val content = item?.let(snapshot::contextExercise)
+            if (item == null || content == null) {
+                notice("The planned exercise has changed.")
+                return
+            }
+            val checkpoint = plan.checkpoint
+            rachelLessonDay = outfitDay
+            if (!restoring) newVisit()
+            auxiliary = AuxiliarySession(item, content.first, content.second,
+                turn = checkpoint?.missing?.toIntOrNull() ?: 0,
+                draft = checkpoint?.answer.orEmpty(), correct = slot.recognized, journeySlot = slot)
+            if (!restoring) persistAuxiliaryDraft(slot, auxiliary?.draft.orEmpty(), auxiliary?.turn ?: 0, false)
+            page = Page.Auxiliary
+            return
+        }
+        if (plan.plan.mode == JourneyActivity.MeaningRating.name ||
+            plan.plan.mode == JourneyActivity.Recognition.name) {
+            rachelLessonDay = outfitDay
+            if (!restoring) newVisit()
+            meaningPlan = plan
+            if (!restoring) {
+                val slot = plan.checkpoint?.let { plan.slots.getOrNull(it.ordinal) }
+                    ?: plan.slots.firstOrNull { !it.resolved }
+                if (slot != null) persistAuxiliaryDraft(slot, plan.checkpoint?.answer.orEmpty(), 0,
+                    plan.checkpoint?.fullAnswer == true)
+            }
+            navigate(Page.Rating)
+            return
+        }
+        val snapshot = library ?: return
+        val eligible = snapshot.recallCandidates(course).filter { it.availableAt <= now }
+            .mapTo(mutableSetOf(), RecallCandidate::occurrence)
+        val items = snapshot.items.associateBy(Item::id)
+        val unanswered = plan.slots.filter { it.completionEventId == null && it.occurrence in eligible }
+            .mapNotNull { slot -> items[slot.itemId]?.takeIf { it.revision == slot.itemRevision } }
+        if (unanswered.isEmpty()) {
+            notice("There are no eligible questions left in this activity.")
+            return
+        }
+        val origin = page
+        scope.launch {
+            try {
+                resumeJourney(plan, unanswered, origin)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                notice(error.message ?: "Could not resume the activity.")
+            }
+        }
+    }
+
+    private suspend fun resumeJourney(plan: PlannedJourney, items: List<Item>, origin: Page, rehearsal: Boolean = false) {
+        val checkpoint = withContext(Dispatchers.IO) { store.journeyCheckpoint(plan.plan.id) }
+        val slot = checkpoint?.let { plan.slots.getOrNull(it.ordinal) }
+        val item = slot?.let { saved -> items.firstOrNull { it.id == saved.itemId && it.revision == saved.itemRevision } }
+        val feedback = if (checkpoint?.checked == true && item != null) withContext(Dispatchers.IO) {
+            store.question(item.id, false, checkpoint.answer).getJSONObject("feedback")
+        } else null
+        if (page != origin || busy) return
+        val remaining = if (item == null) items else items.dropWhile { it != item }
+        start(remaining, origin, rehearsal, plan.plan.id)
+        rachelLessonDay = extraOrigin?.day?.takeIf { origin == Page.Extra } ?: plan.plan.day
+        if (checkpoint != null && item != null) {
+            card = card?.copy(eventId = checkpoint.eventId, answer = checkpoint.answer,
+                missingLetters = checkpoint.missing, hintLevel = checkpoint.hintLevel,
+                fullAnswer = checkpoint.fullAnswer, feedback = feedback)
+            if (feedback != null) celebrated.add(checkpoint.eventId)
+        }
+    }
     var library by mutableStateOf<Library?>(null)
     var libraryFailed by mutableStateOf(false)
         private set
@@ -146,6 +457,11 @@ internal class AppController(
     suspend fun openLibrary() {
         if (library != null) return
         try {
+            if (isJourneyDemo) withContext(Dispatchers.IO) {
+                store.populateJourneyDemo(context, Instant.now().epochSecond)
+                voice.clips = media.load()
+                voice.indexed = true
+            }
             reload()
         } catch (error: CancellationException) {
             throw error
@@ -154,6 +470,14 @@ internal class AppController(
             notice(error.message ?: "The library couldn't open.")
             return
         }
+        try {
+            if (restoreAuxiliaryLesson()) return
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            notice("The open lesson could not be restored.")
+        }
+        clearAuxiliaryDraft()
         val draft = saved.get<String>("studyDraft") ?: return
         try {
             val data = JSONObject(draft)
@@ -179,11 +503,18 @@ internal class AppController(
             queue = restoredQueue
             card = restoredCard
             sessionSize = data.getInt("size")
+            sessionPlanId = data.optString("planId").ifBlank { null }
+            rachelLessonDay = if (data.has("outfitDay")) data.getLong("outfitDay") else null
             sessionId = data.getString("session")
             sessionWithoutClues = data.optBoolean("withoutClues")
             sessionRehearsal = data.optBoolean("sessionRehearsal")
             finishedSession = data.optBoolean("finishedSession", true)
             studyOrigin = Page.valueOf(data.getString("origin"))
+            if (studyOrigin == Page.Extra) {
+                val originId = data.getString("extraOriginId")
+                extraOrigin = withContext(Dispatchers.IO) { store.journeyPlan(originId) }
+                if (extraOrigin == null) studyOrigin = Page.Today
+            }
             results = Results(data.getInt("correct"), data.getInt("assisted"), data.getInt("missed"))
             if (activePage == Page.Summary) celebrated.add("session:$sessionId")
             page = activePage
@@ -209,6 +540,9 @@ internal class AppController(
             .put("withoutClues", sessionWithoutClues)
             .put("sessionRehearsal", sessionRehearsal)
             .put("finishedSession", finishedSession)
+            .put("outfitDay", rachelLessonDay ?: localDay(now))
+            .put("planId", sessionPlanId.orEmpty())
+            .put("extraOriginId", extraOrigin?.id.orEmpty())
             .put("origin", studyOrigin.name).put("correct", results.correct).put("assisted", results.assisted)
             .put("missed", results.missed).toString()
     }
@@ -242,7 +576,20 @@ internal class AppController(
 
     fun open(uri: Uri, restore: Boolean) = run {
         val max = if (restore) 8 * 1024 * 1024 + 16 * 1024 else 1024 * 1024 + 16 * 1024
-        val bytes = withContext(Dispatchers.IO) { readUri(context, uri, max) }
+        val bytes = withContext(Dispatchers.IO) { readUri(context, uri, if (!restore && isJourneyDemo) 4194304 else max) }
+        if (!restore && bytes.take(4).toByteArray().decodeToString() in setOf("SMA1", "SMA2")) {
+            require(isJourneyDemo) { "Open the Demo library to import lesson audio." }
+            val items = requireNotNull(library).items
+            voice.stop()
+            voice.clips = withContext(Dispatchers.IO) {
+                val imported = media.install(bytes, items)
+                media.load().also { check(it == imported) { "Demo audio verification failed. Reimport the pack." } }
+            }
+            voice.indexed = true
+            notice("Speech · ${voice.clips.size} clips installed in Demo")
+            return@run
+        }
+        require(bytes.size <= max)
         if (restore) {
             pendingRestore = withContext(Dispatchers.IO) { store.previewRestore(bytes) }
         } else {
@@ -283,9 +630,10 @@ internal class AppController(
 
     fun restore(preview: RestorePreview) = run {
         withContext(Dispatchers.IO) { store.applyRestore(preview) }
+        clearAuxiliaryDraft()
         pendingRestore = null
         reload()
-        notice("Backup restored.")
+        notice(if (isJourneyDemo) "Backup restored. Demo audio stays local. Reimport the audio pack if needed." else "Backup restored.")
     }
 
     fun prepareBackup() = run {
@@ -344,37 +692,70 @@ internal class AppController(
 
     fun startAuxiliary(item: Item, lesson: JSONObject, exercise: JSONObject) {
         if (busy) return
+        newVisit()
         auxiliary = AuxiliarySession(item, lesson, exercise)
         page = Page.Auxiliary
     }
 
     fun stopAuxiliary() {
+        voice.stop()
         if (busy) return
-        auxiliary = null
-        page = Page.Library
+        val session = auxiliary ?: return
+        val slot = session.journeySlot
+        if (slot == null) {
+            auxiliary = null
+            page = Page.Library
+            return
+        }
+        run {
+            if (session.correct == null) {
+                val draft = JourneyCheckpoint(slot.planId, slot.ordinal, java.util.UUID.randomUUID().toString(),
+                    session.draft, session.turn.toString(), 0, false, false)
+                withContext(Dispatchers.IO) { store.saveJourneyCheckpoint(draft) }
+            } else withContext(Dispatchers.IO) { store.clearMeaningCheckpoint(slot.planId) }
+            clearAuxiliaryDraft()
+            auxiliary = null
+            page = if (withContext(Dispatchers.IO) { store.journeyPlan(slot.planId) }
+                    ?.activity?.startsWith("Extra") == true) Page.Extra else Page.Today
+        }
     }
 
     fun nextAuxiliaryTurn(skip: Boolean) {
         val current = auxiliary ?: return
         val count = current.turns?.length() ?: 0
-        auxiliary = current.copy(turn = if (skip) count else minOf(count, current.turn + 1))
+        val turn = if (skip) count else minOf(count, current.turn + 1)
+        auxiliary = current.copy(turn = turn)
+        current.journeySlot?.let { persistAuxiliaryDraft(it, current.draft, turn, false) }
     }
 
     fun editAuxiliary(answer: String) {
         val current = auxiliary ?: return
-        if (!busy && current.correct == null && answer.length <= 512) auxiliary = current.copy(draft = answer)
+        if (!busy && current.correct == null && answer.length <= 512) {
+            auxiliary = current.copy(draft = answer)
+            current.journeySlot?.let { persistAuxiliaryDraft(it, answer, current.turn, false) }
+        }
     }
+
+    fun auxiliaryKey(session: AuxiliarySession) =
+        wordKey(session.journeySlot?.planId ?: session.item.id, session.journeySlot?.ordinal ?: 0)
 
     fun checkAuxiliary() = run {
         val current = auxiliary ?: return@run
+        voice.stop()
         if (current.draft.isBlank() || current.correct != null) return@run
         val correct = withContext(Dispatchers.IO) {
-            if (current.exercise.getString("type") == "recall")
+            val slot = current.journeySlot
+            if (slot != null)
+                store.completeContext(slot, current.exercise.getString("id"), current.draft, localDay(now))
+            else if (current.exercise.getString("type") == "recall")
                 store.question(current.item.id, false, current.draft).getJSONObject("feedback").getBoolean("correct")
             else store.checkAuxiliary(current.item.id, current.exercise.getString("id"), current.draft)
         }
         auxiliary = current.copy(correct = correct)
-        feedback.send(null, if (correct) FeedbackEvent.Assisted else FeedbackEvent.Missed)
+        val event = if (correct) FeedbackEvent.Assisted else FeedbackEvent.Missed
+        if (isJourneyDemo && current.item.hasDemoVoice && current.exercise.getString("type") in listOf("cloze", "recall"))
+            voice.result(current.item, event, visit = auxiliaryKey(current), phase = current.copy(correct = correct).safePhase())
+        else feedback.send(null, event)
     }
 
 
@@ -405,8 +786,10 @@ internal class AppController(
         val mask = clues?.optString(0)
         val active = card ?: return
         if (active.eventId == requested.eventId && active.feedback == null && !active.fullAnswer) {
-            card = active.copy(letterMask = mask, hintLevel = if (mask?.any { it.isLetterOrDigit() } == true) 1 else 0,
-                nextLetterMask = clues?.takeUnless { it.isNull(1) }?.optString(1), letterClueReady = true)
+            val next = clues?.takeUnless { it.isNull(1) }?.optString(1)
+            card = active.copy(letterMask = if (active.hintLevel == 2) next ?: mask else mask,
+                hintLevel = maxOf(active.hintLevel, if (mask?.any { it.isLetterOrDigit() } == true) 1 else 0),
+                nextLetterMask = next.takeUnless { active.hintLevel == 2 }, letterClueReady = true)
         }
     }
 
@@ -428,12 +811,14 @@ internal class AppController(
         if (!busy && active.feedback == null) card = active.copy(fullAnswer = true, answer = "")
     }
 
-    fun start(items: List<Item>, origin: Page = Page.Today, rehearsal: Boolean = false) {
+    fun start(items: List<Item>, origin: Page = Page.Today, rehearsal: Boolean = false, planId: String? = null) {
         if (items.isEmpty() || busy) return
         feedback.startSession()
         celebrated.clear()
         studyOrigin = origin
-        queue = items.take(12)
+        rachelLessonDay = localDay(now)
+        sessionPlanId = planId
+        queue = if (planId == null) items.take(12) else items
         sessionSize = queue.size
         results = Results()
         finishedSession = false
@@ -462,31 +847,50 @@ internal class AppController(
             original.copy(answer = answer)
         } else original
         if (current.feedback != null || current.saved || (!reveal && current.answer.isBlank())) return@run
+        voice.stop()
         val feedback = withContext(Dispatchers.IO) {
             store.question(current.item.id, false, current.answer).getJSONObject("feedback")
         }
         val checked = current.copy(feedback = feedback, revealed = reveal)
-        card = checked
-        if (reveal || !feedback.getBoolean("correct")) save(checked, "again")
-        else if (checked.hintLevel > 0 || checked.rehearsal) save(checked, "good")
-        else this.feedback.send(checked.eventId, FeedbackEvent.Correct)
+        val missed = reveal || !feedback.getBoolean("correct")
+        val assisted = checked.hintLevel > 0 || checked.rehearsal
+        submitting = true
+        try {
+            card = checked
+            if (missed) save(checked, "again")
+            else if (assisted) save(checked, "good")
+            val outcome = when {
+                missed -> FeedbackEvent.Missed
+                assisted -> FeedbackEvent.Assisted
+                else -> FeedbackEvent.Correct
+            }
+            persistStudyDraft(studyDraft())
+            if (isJourneyDemo && checked.item.hasDemoVoice) voice.result(checked.item, outcome, visit = "demo/$sessionId/${checked.eventId}")
+            else this.feedback.send(checked.eventId, outcome)
+        } finally { submitting = false }
     }
 
     fun rate(rating: String) = run {
         val current = card ?: return@run
-        if (!current.saved && current.feedback != null) save(current, rating)
+        if (voice.locked || voice.waiting || current.saved || current.feedback == null) return@run
+        voice.stop()
+        save(current, rating)
+        if (current.item.hasDemoVoice && isJourneyDemo) feedback.send(current.eventId, FeedbackEvent.Next)
     }
 
     private suspend fun save(current: Card, rating: String) {
         val timestamp = Instant.now().epochSecond
         val event = withContext(Dispatchers.IO) {
             store.review(current.item.id, current.item.revision, current.eventId, current.answer, current.hintLevel > 0,
-                current.revealed, rating, timestamp, localDay(timestamp), current.rehearsal)
+                current.revealed, rating, timestamp, localDay(timestamp), current.rehearsal,
+                sessionPlanId?.takeUnless { current.rehearsal && !sessionRehearsal }?.let { plan ->
+                    checkNotNull(store.recallSlot(plan, current.item.id)) { "The study plan is no longer available." }
+                })
         }
         val before = library?.progression
         val outcome = when {
             !event.getBoolean("first_answer_correct") || current.revealed || event.optString("rating") == "again" -> FeedbackEvent.Missed
-            event.getBoolean("hint_used") || current.rehearsal -> FeedbackEvent.Assisted
+            event.getBoolean("hint_used") || current.rehearsal && !sessionRehearsal -> FeedbackEvent.Assisted
             else -> FeedbackEvent.Correct
         }
         results = when (outcome) {
@@ -496,14 +900,14 @@ internal class AppController(
         }
         card = current.copy(saved = true)
         reload()
-        if (outcome != FeedbackEvent.Missed || current.revealed || !event.getBoolean("first_answer_correct")) {
+        if (!submitting && (!current.item.hasDemoVoice || !isJourneyDemo) && (outcome != FeedbackEvent.Missed || current.revealed || !event.getBoolean("first_answer_correct"))) {
             feedback.send(current.eventId, outcome)
         }
         val after = library?.progression
         if (before != null && after != null) {
             val unlocked = after.achievements.zip(before.achievements).firstOrNull { (new, old) -> new.earned && !old.earned }
             if (unlocked != null) {
-                feedback.send(current.eventId, FeedbackEvent.Achievement)
+                if (!submitting || !current.item.hasDemoVoice || !isJourneyDemo) feedback.send(current.eventId, FeedbackEvent.Achievement)
                 notice("Achievement earned · ${unlocked.first.title}")
             }
         }
@@ -511,12 +915,14 @@ internal class AppController(
 
     fun navigate(destination: Page) {
         if (busy || page == destination) return
+        voice.stop()
         page = destination
         feedback.send(null, FeedbackEvent.Next)
     }
 
     fun advance() {
-        if (busy || card?.saved != true) return
+        if (busy || voice.locked || voice.waiting || card?.saved != true) return
+        voice.stop()
         val id = card!!.eventId
         queue = queue.drop(1)
         card = queue.firstOrNull()?.let { Card(it, rehearsal = sessionRehearsal, fullAnswer = sessionWithoutClues) }
@@ -528,12 +934,34 @@ internal class AppController(
     }
 
     fun retryUnaided() {
+        if (voice.locked || voice.waiting) return
+        voice.stop()
         val current = card ?: return
         if (!busy && current.saved && !current.rehearsal) card = Card(current.item, rehearsal = true)
     }
 
     fun leaveStudy() {
+        voice.stop()
         if (busy) return
+        val plan = sessionPlanId
+        val active = card
+        if (plan != null && active != null && !active.saved && (!active.rehearsal || sessionRehearsal)) {
+            run {
+                persistJourneyCard(plan, active)
+                closeStudy()
+            }
+        } else closeStudy()
+    }
+
+    private suspend fun persistJourneyCard(plan: String, active: Card) = withContext(Dispatchers.IO) {
+        val slot = store.recallSlot(plan, active.item.id)
+        if (slot != null && slot.itemRevision == active.item.revision) {
+            store.saveJourneyCheckpoint(JourneyCheckpoint(plan, slot.ordinal, active.eventId, active.answer,
+                active.missingLetters, active.hintLevel, active.fullAnswer, active.feedback != null))
+        }
+    }
+
+    private fun closeStudy() {
         card = null
         queue = emptyList()
         page = if (results.total > 0) Page.Summary else studyOrigin
@@ -550,12 +978,24 @@ internal fun SmrutraApp() {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             // A resumed screen owns its samples. Backgrounding releases them and drops pending cues.
             val player = FeedbackPlayer(view.context, soundEnabled)
+            val voice = controller.voice
+            fun effect(event: FeedbackEvent): Long {
+                val duration = player.play(event, view, if (controller.soundEnabled) controller.soundVolume else 0f,
+                    controller.library?.settings?.haptics == true)
+                controller.traceVoice("effect $event $duration")
+                return duration
+            }
+            voice.output = PhoneVoice(view.context, {
+                if (controller.speechEnabled) controller.speechVolume else 0f
+            }, player, ::effect, controller::traceVoice, view::hasWindowFocus)
             try {
                 controller.feedback.events.collect { event ->
-                    player.play(event, view, if (controller.soundEnabled) controller.soundVolume else 0f,
-                        controller.library?.settings?.haptics == true)
+                    if (event == FeedbackEvent.Complete) voice.stop()
+                    if (!voice.playing) effect(event)
                 }
             } finally {
+                voice.interrupt()
+                voice.output = null
                 player.close()
             }
         }
@@ -592,6 +1032,7 @@ internal fun SmrutraApp() {
     BackHandler(controller.page != Page.Today) {
         if (controller.page == Page.Study) controller.leaveStudy()
         else if (controller.page == Page.Auxiliary) controller.stopAuxiliary()
+        else if (controller.page == Page.Summary) controller.leaveSummary()
         else if (!controller.busy) controller.page = Page.Today
     }
     SmrutraScreen(controller,

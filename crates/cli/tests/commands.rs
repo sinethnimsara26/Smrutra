@@ -71,12 +71,14 @@ fn backup_inspect_accepts_a_verified_logical_archive() {
         smrutra_core::Content::from_json(include_str!("../../../specs/fixtures/content-v1.json"))
             .unwrap();
     let backup = Backup {
+        journey: None,
         decks: None,
         schema_version: 1,
         content,
         events: Vec::new(),
         settings: BackupSettings {
             daily_goal: 5,
+            course_workloads: None,
             reduced_motion: false,
             haptics: true,
         },

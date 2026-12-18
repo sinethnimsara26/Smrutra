@@ -45,10 +45,6 @@ private val destinations = listOf(
 
 internal val Page.isDashboard get() = destinations.any { it.page == this }
 
-internal fun Modifier.dashboardBackground() = background(Brush.verticalGradient(
-    listOf(Color(0xFF11162A), Color(0xFF211D43), Color(0xFF301D43)),
-))
-
 private val deckColors = listOf(
     Color(0xFF554584) to Color(0xFF342650),
     Color(0xFF275963) to Color(0xFF193C4A),
@@ -60,7 +56,7 @@ private val deckColors = listOf(
 internal fun DeckSurface(index: Int, content: @Composable ColumnScope.() -> Unit) {
     val (top, bottom) = deckColors[index % deckColors.size]
     val shape = RoundedCornerShape(26.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(top, bottom)))
+    Column(Modifier.fillMaxWidth().clip(shape).appLight(1).background(Brush.verticalGradient(listOf(top.copy(.25f), bottom.copy(.38f))))
         .border(1.dp, top.copy(red = (top.red + .18f).coerceAtMost(1f),
             green = (top.green + .18f).coerceAtMost(1f), blue = (top.blue + .18f).coerceAtMost(1f)), shape)
         .padding(horizontal = 17.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -118,24 +114,23 @@ internal fun HomeMascot(library: Library?, now: Long) {
 internal fun DashboardContent(page: Page, reducedMotion: Boolean, content: @Composable (Page) -> Unit) {
     val state = rememberSaveableStateHolder()
     val previous = remember { arrayOf(page) }
-    val entrance = remember { Animatable(1f) }
+    val direction = remember(page) {
+        if (page == Page.Today || (previous[0] != Page.Today && page.ordinal < previous[0].ordinal)) -1f else 1f
+    }
     val motion = !reducedMotion && android.animation.ValueAnimator.areAnimatorsEnabled()
-    LaunchedEffect(page, motion) {
-        val from = previous[0]
+    val entrance = remember(page, motion) { Animatable(if (motion && previous[0] != page) 0f else 1f) }
+    LaunchedEffect(entrance) {
         previous[0] = page
-        if (motion && from != page && from.isDashboard && page.isDashboard) {
-            val sign = if (destinations.indexOfFirst { it.page == page } >
-                destinations.indexOfFirst { it.page == from }) 1f else -1f
-            entrance.snapTo(sign * .01f)
-            entrance.animateTo(sign, tween(180))
-        } else entrance.snapTo(1f)
+        if (entrance.value < 1f) entrance.animateTo(1f, tween(340,
+            easing = androidx.compose.animation.core.CubicBezierEasing(.18f, .82f, .22f, 1f)))
     }
     Box(Modifier.fillMaxSize().graphicsLayer {
-        if (motion && page.isDashboard) {
-            val progress = kotlin.math.abs(entrance.value)
-            val direction = if (entrance.value < 0f) -1f else 1f
-            translationX = direction * (1f - progress) * 18.dp.toPx()
-            alpha = .78f + .22f * progress
+        if (motion) {
+            val p = entrance.value
+            translationX = direction * (1f - p) * size.width * .17f
+            scaleX = .96f + .04f * p
+            scaleY = scaleX
+            alpha = .3f + .7f * p
             compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
         }
     }) {

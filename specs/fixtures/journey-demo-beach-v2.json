@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "entries": [{
+    "id": "journey-demo-tide-pool-entry",
+    "language": "en",
+    "form": "tide pool",
+    "senses": [{
+      "id": "journey-demo-tide-pool-sense",
+      "revision": 1,
+      "meaning": "A shallow pool of seawater left among rocks when the tide goes out.",
+      "item": {"id": "journey-demo-tide-pool-item", "skill": "meaning_to_form"},
+      "learning": {
+        "exercises": [{
+          "type": "cloze",
+          "id": "beach-context",
+          "before": "At the beach, we watched tiny crabs in the ",
+          "after": ".",
+          "answers": ["tide pool"],
+          "explanation": "A tide pool forms when seawater remains in a rocky hollow as the tide retreats."
+        }]
+      }
+    }]
+  }]
+}

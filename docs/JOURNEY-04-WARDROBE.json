@@ -1,0 +1,1118 @@
+[
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "path",
+    "look": null,
+    "source": "mon-wed.png",
+    "sha256": "13cb49c5622b93facb1253a7c2bfc927be409b273eb6e88d3b323a4ee31febdf",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "path",
+    "look": null,
+    "source": "mon-wed.png",
+    "sha256": "682232bbf24e9b3e065531e742cec20d4779e44e8ea3cad17c7c1e3252973ab8",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "path",
+    "look": null,
+    "source": "mon-wed.png",
+    "sha256": "8cbded0d2d72ebc1ff5f6e81333300dae68b2dac0832b64d1b766ee7913c1563",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "path",
+    "look": null,
+    "source": "mon-wed.png",
+    "sha256": "fbf6eeea1bfaae3b019d664072d56abf4841a1ff3d2e0a8e1d988b36bd43538f",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "path",
+    "look": null,
+    "source": "mon-wed.png",
+    "sha256": "4d49ab82c667e0fd863cac9d36a26ff94ae57fa372122617d783e00030ae7aa3",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "path",
+    "look": null,
+    "source": "mon-wed.png",
+    "sha256": "8cefa845b51a68ce378a1b4cf3286e58ae208f7aa75f6df873508aa977d18119",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "path",
+    "look": null,
+    "source": "thu-fri.png",
+    "sha256": "ecd1b907fbe2804e9a552fdb1c8d0a31d164f7167a2cae4d98263972777993d7",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "path",
+    "look": null,
+    "source": "thu-fri.png",
+    "sha256": "5b7f2d6ffe16d65c76a909f4a762c1db82743fa9b7003864a577863790481e8c",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "path",
+    "look": null,
+    "source": "thu-fri.png",
+    "sha256": "cc9eb32addbaffc7b1b93196481b51edfb89931479e0849a56535d4d7e805606",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "path",
+    "look": null,
+    "source": "thu-fri.png",
+    "sha256": "087956b67d7059e6c061e71504cc8f5b123751f1a336ac312aacf1856af35ebd",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "path",
+    "look": null,
+    "source": "sat-sun.png",
+    "sha256": "0b6f44d2f6c45d06a6e516774329f9d537ab58133531be258295accb528e1afa",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "path",
+    "look": null,
+    "source": "sat-sun.png",
+    "sha256": "118a1d48f32dfcd75b6bc489eae70b58f53ee959c7b464c50d505cfab6be052a",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "path",
+    "look": null,
+    "source": "sat-sun.png",
+    "sha256": "a61648f1eddee17da51f8e6d89cdfb2bf130e843ab09a2628253f8ec57589e19",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "path",
+    "look": null,
+    "source": "sat-sun.png",
+    "sha256": "069c065636610333b7147b53860a721d8c56855a525dc6a247e32096515fd563",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "mon-thu-lesson.png",
+    "sha256": "0eb01c69389e20896ddb863f1d825fd024b58a4718330a2b854e223f1eae42fc",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "mon-thu-lesson.png",
+    "sha256": "11cc808a9c098882701afab3366eabc1de08cbab6f6d7fa9c5bea66c985473cc",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "mon-thu-lesson.png",
+    "sha256": "e80dbb5a425e8fcaf253c565930aad27ad8588c6b7cef9a305cb91eaeb196d38",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "mon-thu-lesson.png",
+    "sha256": "fa90a0d540b8a7b0863905653cddb9d81ea90dc47472ef78e21262cf4cf0010f",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "mon-thu-lesson.png",
+    "sha256": "688e02848416d9ea9ae9eb5d28eb83e3fe09f795f1c8249c74f69311a81e9e43",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "mon-thu-lesson.png",
+    "sha256": "7300b9cdda4a0fc70774b75f4b693eda55d530da68e91f27621210f90abcda9d",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "mon-thu-lesson.png",
+    "sha256": "b46ad914e7ca53e35e5d5874565d472b9a75a1caa467c3ea09401da41a64d79f",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "mon-thu-lesson.png",
+    "sha256": "994eb4bfe2517b32894843791fef435858e9281472f5ae7152edbefcd894eee5",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "fri-sun-lesson.png",
+    "sha256": "2cac9033272b1139c5f8160fba8428d66f8afde418ab8170b6805c3f59aed89d",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "fri-sun-lesson.png",
+    "sha256": "4a99715c0266ec0fea7f72076bf097777c4ce29966add8b65563b88261afacdc",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "fri-sun-lesson.png",
+    "sha256": "ecc41cfe0177bf2b32b6496339199b95785fbf775e238cbd750a32868608d160",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "fri-sun-lesson.png",
+    "sha256": "94c8dd7f751fc7ec57dc203932f8dad3835b94679a9c3c727b34f1b86efc23f9",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "fri-sun-lesson.png",
+    "sha256": "e1ce7e0f39fc2fac249d94088308afd89b1cf9953234c75d50dffe07de39a628",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "fri-sun-lesson.png",
+    "sha256": "0bdfd529d39a4583bfd717ae2b27818f80b8838445f0dd288995db5a3990ec31",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "crop",
+    "source": "extra-reactions.png",
+    "sha256": "0cddf582a8faaa00062cd47dcfab3a50422e366d387f8cce3bfcb260623cd7c2",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "crop",
+    "source": "extra-reactions.png",
+    "sha256": "d8da839f5e7fa8c462dc3a7a8bdb8898642fa714e90d492cf69e27ea21be666f",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "v-neck",
+    "source": "extra-reactions.png",
+    "sha256": "7f0ef1e1e2fb2cebcf2752df26a3bc411a4328dd81ddc77f89202e227b407059",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "v-neck",
+    "source": "extra-reactions.png",
+    "sha256": "31546e10f2709b4ef69869ee2cf0e987a8d4c12c304cdedadc347488b1789f65",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "beach",
+    "source": "extra-reactions.png",
+    "sha256": "94ffda2014a91e14a1e624843796ff153277722ffb5656f297de28738ef0b12e",
+    "pose": "support"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "beach",
+    "source": "extra-reactions.png",
+    "sha256": "484e56a871f9a7758e0b386c46e6b353956430267c89819d4ab1324ee2849d9e",
+    "pose": "think"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "crop",
+    "source": "extra-tops.png",
+    "sha256": "336f504bac462c476a54e7d0ce070ba8aa1f563103fa8a6b94a8d302c868fc06",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "crop",
+    "source": "extra-tops.png",
+    "sha256": "db52e182c1542462f21cb8ef919daa160c315258b2c54c671230450f1c5e70f0",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "v-neck",
+    "source": "extra-tops.png",
+    "sha256": "e6c7a9210eb7afe80fa1babf651cf4fc6062455f258a0c197daca639341ffd65",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "v-neck",
+    "source": "extra-tops.png",
+    "sha256": "4189b8e517170534a66d342f512124926291f96086158beee15dedd2947a5659",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "beach",
+    "source": "extra-tops.png",
+    "sha256": "0ee982fe8883af1bd0572e49203ca9f3d72840e92d203261131c0800fb0d6eb3",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": null,
+    "framing": "lesson",
+    "look": "beach",
+    "source": "extra-tops.png",
+    "sha256": "dca2414f44f101f8e8569600aab8273f06f010f91f49e5b1a3a7df3df1464760",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add8.png",
+    "sha256": "1969d289442d5470901e7d17ff8ad3226570af5a683cb081ce3e65a65d2a6d8f",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add8.png",
+    "sha256": "5ae74c796f2f00b2b61c6cacb656140edee01f7e67dc7aee42cfd6731971b86b",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add8.png",
+    "sha256": "d37e43c3d2ca1613042bff9c6bd6baa454ff4547e67e37aacda2c5f53ecadcc1",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add8.png",
+    "sha256": "c40c1e4f88a5236a00acc94893566d5512cb1d3832fef30bbd4ec9994caad517",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add8.png",
+    "sha256": "13bc296ee61ffccf4ee8146c217ef4dc498d42bd45d30af9a1517f75a4351078",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add8.png",
+    "sha256": "d0700d11c975b1216b43a39edd298f6da55d674920564e9f9176887cf6205876",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add8.png",
+    "sha256": "480d1c80cabbbfbab68a625052ec055383b1284a3edc04192af84ddec77b0e97",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add8.png",
+    "sha256": "fe94717c24b2846f2c271a906e936b534f9143e4e0f2105feeeb2082fed4c312",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add9.png",
+    "sha256": "eed4445006bc81db13f40bcb6c7c248ed0f3f472ec599bebae3e9ba5e9ffa196",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add9.png",
+    "sha256": "df3f0f00464bafbce5652a98562b54d1a8d880943bf4d53984c687d4aedd0c65",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add9.png",
+    "sha256": "b9dcfd051722ddfb0576b64b315ef12e9aad56262acf7c08af3bea8b5ede76c7",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add9.png",
+    "sha256": "7efbcab313f906d54496039baf8e046d7c31c3a5b5b85f4373129bfb15a80b98",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add9.png",
+    "sha256": "ea8351e295992befe55ce2e1c8994f015d6038d212c9880bfd2cf0c5c800adc4",
+    "pose": "ready"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add9.png",
+    "sha256": "43843bda2ac9be08e54923e7d8c2fd20fe39bbc087e1fe678934c7e0d375bf96",
+    "pose": "cheer"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "path",
+    "look": null,
+    "source": "add1.png",
+    "sha256": "932db70f22d9381addf443e2b630a18e89318016d400280f95ded1751c08d23e",
+    "pose": "wave"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "path",
+    "look": null,
+    "source": "add1.png",
+    "sha256": "e7d4d8ce7a8aa0c93f258cad506404331187ff61f7357230f4bba020f6382572",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "path",
+    "look": null,
+    "source": "add1.png",
+    "sha256": "d9519fc32f75a98ca6ebac598f6736ce04c31eeec73cc62e7d95e69f1ea56926",
+    "pose": "wave"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "path",
+    "look": null,
+    "source": "add1.png",
+    "sha256": "119ae690b3b27e46c8cd0c9de0b893f3753c64cdc0800809106bf63a0e774b94",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "path",
+    "look": null,
+    "source": "add1.png",
+    "sha256": "2c7439b64d70522ac0c362192c53b7d16bf7fe30feeab726673d871bb5279f1c",
+    "pose": "wave"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "path",
+    "look": null,
+    "source": "add1.png",
+    "sha256": "95b880c5fd94248e9fa5c90a125a1c3f7cbdbf94bdae749d692c7290b0cd90ca",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "path",
+    "look": null,
+    "source": "add2.png",
+    "sha256": "536fdfaf1938e980c1d48a235fa95be6cee2ec22ac93eba8a26b3c57941949e2",
+    "pose": "wave"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "path",
+    "look": null,
+    "source": "add2.png",
+    "sha256": "d7bda78964cb9c9c87650b1703bf1433ef5e6233863933575a8ca8227d4a9df0",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "path",
+    "look": null,
+    "source": "add2.png",
+    "sha256": "bd90a0300bb26c64abfee452f1d987becec8c43c3774acc530360db0007d0012",
+    "pose": "wave"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "path",
+    "look": null,
+    "source": "add2.png",
+    "sha256": "0817a1f599f6c3aa9d29609fd96fe463190201fd384991d28f8c6d48e6176d1e",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "path",
+    "look": null,
+    "source": "add3.png",
+    "sha256": "aa910b8730370ef83f12869eb0d423577bc4bc86395a04b17b4e755ea39f15e6",
+    "pose": "wave"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "path",
+    "look": null,
+    "source": "add3.png",
+    "sha256": "96b162358a5d83d1fa7ad46568d0f60288bb531de135c5c3f57bd6a499391054",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "path",
+    "look": null,
+    "source": "add3.png",
+    "sha256": "6673e80ec0d1933e0f7f99293dfec3ca29274b6bb37b5bffb030ed461048a548",
+    "pose": "wave"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "path",
+    "look": null,
+    "source": "add3.png",
+    "sha256": "d218e85a71403a84974a2a8002e2561dc58d483e96b3eb0ce7970967718352bd",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "37fb5ded549c616bacd141e56f6c205624bad2f087c47b04c7272f20cd82c153",
+    "pose": "thumb"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "8e5518271f0f563400a19f44ff039e934e71d0f9af6fc788967b6bce70457fa8",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "5d276f5bc9c60967ce6b4f5879a24d1387b4e37f05a19b3532c9c81f1ffed65b",
+    "pose": "surprise"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "c9604e29d47f6d5ceafd1988200d5563d94c51ceb3dcae6e9f22fc29cac0124c",
+    "pose": "clap"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "317633852420b1b5caaba55eb2f35867da696b7f60b9d476be4b08768d1e4e35",
+    "pose": "thumb"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "b7b253b5fba9fb2fba15b5f8f7e874b8563ca1dff7e8ee29a16b04dbfd2e3375",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "9c4024f0cc8e4ab50be5a048a2cd9bb4d7471b5b3cf4e159f0cf9438a362fc3f",
+    "pose": "surprise"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "ffbbd33929be0e8061190380cd02dbe68c4e908baf87f266bb1ac8f112e621a9",
+    "pose": "clap"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "15c263d0912adf9024d528e9abe6aa55e1075e9bcaeaed815a5b964b7ae09dda",
+    "pose": "thumb"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "5cd23890060de600836f2feff94bbe3703d1482d18c2e4dc6154932e750c14ad",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "3d1e64c8491988fdbb0b8f895aee012607669087feac6fdb38760ffb7527b25a",
+    "pose": "surprise"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "14ac9de7cd26887a67bc6015d33ba3c34de9de5ff68d2a32b81abce4b78873e7",
+    "pose": "clap"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "8cccb70802df6953eee37373900a702cf68304a0906c38c438cc3da3a1df2da2",
+    "pose": "thumb"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "b140268763921c180f5187f6a42368ae17486f27fe114e946fc52a2b056b83c5",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "3b0f6510082dcf9a783ac517b51d891f311c5b749e0443c2be542c1802d00312",
+    "pose": "surprise"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add4.png",
+    "sha256": "8f635daf0f3b7e937c9c60957b5bf1304b26c35fb078fa6b5c22a40b6ac7473e",
+    "pose": "clap"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "896601d688fb8c09057be077133208226070048aba55822f269d74bdb89fbac9",
+    "pose": "thumb"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "f64c3b328072afac77f651aa8ded7161f4f1c881a7b09a80230ef848234e9771",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "aa5a52383b9af6ea71c55c8eef44c04eeb451b43501e18aef09bcd2257e9ab35",
+    "pose": "surprise"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "6815bc8285d79da1140f40130dcca96a158ba9a30b0991de701f599c50c92657",
+    "pose": "clap"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "a40aae42846d608ab4a7b23fb88932784b565b9e63dd998ec4bd89fdd8b30543",
+    "pose": "thumb"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "7b4c437aa0d2aa12eb800a061e6b65f0352421319f2e6f20596507437b404339",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "a70b87e0a0774f8ac1deb8fdec499a9271adbe5ca7c909b536834873b8f41c62",
+    "pose": "surprise"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "2cbc52317e24fdb2c8af384a054264f91f4de1a18a650b0c1f329c267fb60fb0",
+    "pose": "clap"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "f331a43d58e4ca19a04896c61e7ca01f8bf19b5c6107dc20992f48840a2eadc2",
+    "pose": "thumb"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "966fc1ae6f5d1aea20a71008124165ed630fdc808cc0a5bdebcbae34f37f35aa",
+    "pose": "plead"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "f248136f1f518080893c4ac31ca71703edb77780b682dc59a52011289ac1c058",
+    "pose": "surprise"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add5.png",
+    "sha256": "f0567347d7296a33d6cf8e70dfab13f39deccea3eb59979158ad4e3bcd3f5d8f",
+    "pose": "clap"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "4420095cff9d2a40127004d38bebbd620392718b16ff89fc8932402284725da4",
+    "pose": "reflect"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "8af8879d570bd4894b40f072310259e50d1d656d0094689a4b1572137c5d7eb3",
+    "pose": "wink"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "0e444f288a1af36b5be32efe5b283d2d9fdb7a67568cd980ada121cbc2912bd7",
+    "pose": "pout"
+  },
+  {
+    "frame": 0,
+    "weekday": 1,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "f5609a930e31669cf68fe9142acf93c54055b302ed33302df6a02c3ab0c26131",
+    "pose": "laugh"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "c0983919ad9bcb29a556079fa07a329be4e4bfd6a6ec88f605de4105bb187cb6",
+    "pose": "reflect"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "6d22b2e35ebba860b6b0067b866ae5eee0dec256d25649f7f8fdf11eb74ffbb6",
+    "pose": "wink"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "878d50ebe9b30f03d8018c141b16cb31e95d6f0c25f40ec25b7ec90db624f451",
+    "pose": "pout"
+  },
+  {
+    "frame": 0,
+    "weekday": 2,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "4479454ce797e721d4adb0d1f87eae1d6610f5cae9d1f25f0d3c3e929b3c688d",
+    "pose": "laugh"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "087d3a43759ac4671642c2e4c786e297ef84997a10a425eb359228d327e61b7a",
+    "pose": "reflect"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "f67fe1273e5ee95b8a953fd9da408ea7bc0ac05b8feadfbaf7bb44d6df4f8136",
+    "pose": "wink"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "0d2a12a8c911a255a6898d53f94a9a43c6eef9d5a970073981087ee1b5e324f0",
+    "pose": "pout"
+  },
+  {
+    "frame": 0,
+    "weekday": 3,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "ac249b848f633e2a820b96d469a26ec57dcce7d77588510004515770c32fa3da",
+    "pose": "laugh"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "530e407af3f6b7e692b110509d9257511cf9f771a252ec7d2e2b2d22ed09e71e",
+    "pose": "reflect"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "e0eb0a5fb24ab67b43a6550940d562f57bfa56c8540996319f90f4e72bf292c3",
+    "pose": "wink"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "c8421f78ee860685756028f27940cba119a237a2a8447f10858c4eae144eda39",
+    "pose": "pout"
+  },
+  {
+    "frame": 0,
+    "weekday": 4,
+    "framing": "lesson",
+    "look": null,
+    "source": "add6.png",
+    "sha256": "b664ef6b23aaf3c85c3ed037e5a5d6ac662d06cee04b94aebc3811b986acd1a8",
+    "pose": "laugh"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "2ef3ee777fdf465a2ce42021422961bc2feed0d3c83764505322f0007400dd25",
+    "pose": "reflect"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "8836614047d751080d701d3f2e910983c9a65fc28b60988ea46e7f392bc40e57",
+    "pose": "wink"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "b12f186ceedf5f4dabf95cd02c537ce008431ac4662cec41ca41f26052c27136",
+    "pose": "pout"
+  },
+  {
+    "frame": 0,
+    "weekday": 5,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "c615b5238c341f874987e68ea0ef19be09040253a266b851d0f9551b1afbe938",
+    "pose": "laugh"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "a85c65fa00f844e4b0c9d0d4af04306bd113959046ae753d878954c1e2fd3f8b",
+    "pose": "reflect"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "a137d3370ec2a0f80f37bb57aa40f72f3fcace2e6e288e195ae321453ae9da6f",
+    "pose": "wink"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "47b5a0099648bae18570e321fabce3da34cf42a916a3a0eddeecfa89897786c2",
+    "pose": "pout"
+  },
+  {
+    "frame": 0,
+    "weekday": 6,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "b5a3116283becd3724e9306cf3c657cc9c9dfebc62dfc5232f31f7c774c0e031",
+    "pose": "laugh"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "59743adaffd883765d12e3db4369f16afc317004d4bff663787f099a97de5780",
+    "pose": "reflect"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "84176a0e8c1b6079f4474024b2fe166f12ae8e261cf68ee5ead511f0c75dd568",
+    "pose": "wink"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "aff88b9c0ef872c477f4ed4be480d069bbd2385f567ff98a8930aa073c60ca73",
+    "pose": "pout"
+  },
+  {
+    "frame": 0,
+    "weekday": 7,
+    "framing": "lesson",
+    "look": null,
+    "source": "add7.png",
+    "sha256": "06af9d46e4c3ed4e6c7550c4752dcc9d9142fa5f8a249b9683d9a2bc042e67b7",
+    "pose": "laugh"
+  }
+]

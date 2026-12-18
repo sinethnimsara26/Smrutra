@@ -167,12 +167,14 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     let second = serde_json::to_value(review).unwrap();
     assert_eq!(second["schedule"]["due_utc_seconds"], 87_001);
     let mut backup = Backup {
+        journey: None,
         decks: None,
         schema_version: 1,
         content,
         events: vec![first, second],
         settings: BackupSettings {
             daily_goal: 5,
+            course_workloads: None,
             reduced_motion: false,
             haptics: true,
         },
@@ -206,8 +208,172 @@ fn portable_backup_validates_review_replay_and_rejects_invalid_state() {
     });
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
     backup.decks.as_mut().unwrap().memberships.pop();
+    backup.schema_version = 3;
+    let completion = &backup.events[0];
+    let day = completion["study_day"].as_i64().unwrap();
+    backup.journey = Some(vec![BackupJourneyPlan {
+        checkpoint: None,
+        id: ID,
+        course_id: "en".into(),
+        day,
+        activity: "Recall".into(),
+        slots: vec![BackupJourneySlot {
+            recognized: None,
+            recognition_choices: None,
+            self_rating: None,
+            item_id: completion["item_id"].as_str().unwrap().into(),
+            item_revision: completion["revision"].as_u64().unwrap() as u32,
+            generation: None,
+            completion_event_id: Some(completion["event_id"].as_str().unwrap().into()),
+            completion_day: Some(day),
+        }],
+    }]);
+    let extra_id = uuid::Uuid::from_u128(2);
+    let extra_source = &backup.journey.as_ref().unwrap()[0].slots[0];
+    let extra_slot = BackupJourneySlot {
+        recognized: None,
+        recognition_choices: None,
+        self_rating: None,
+        item_id: extra_source.item_id.clone(),
+        item_revision: extra_source.item_revision,
+        generation: extra_source.completion_event_id.clone(),
+        completion_event_id: None,
+        completion_day: None,
+    };
+    backup.journey.as_mut().unwrap().push(BackupJourneyPlan {
+        checkpoint: None,
+        id: extra_id,
+        course_id: "en".into(),
+        day,
+        activity: format!("ExtraRecall/{ID}/0"),
+        slots: vec![extra_slot],
+    });
+    let restored = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
+    let journey = restored.journey.unwrap();
+    assert_eq!(journey[0].slots[0].completion_day, Some(day));
+    assert_eq!(journey[1].id, extra_id);
+    assert_eq!(restored.events, backup.events);
+    backup.journey.as_mut().unwrap()[1].activity = format!("ExtraRecall/{ID}/1");
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.journey.as_mut().unwrap()[1].activity = format!("ExtraRecall/{ID}/0");
+    backup.journey.as_mut().unwrap()[1].checkpoint = Some(BackupJourneyCheckpoint {
+        ordinal: 0,
+        event_id: uuid::Uuid::from_u128(11),
+        answer: String::new(),
+        missing: "an".into(),
+        hint_level: 1,
+        full_answer: false,
+        checked: false,
+    });
+    let restored = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
+    assert_eq!(
+        restored.journey.unwrap()[1]
+            .checkpoint
+            .as_ref()
+            .unwrap()
+            .missing,
+        "an"
+    );
+    backup.journey.as_mut().unwrap()[1]
+        .checkpoint
+        .as_mut()
+        .unwrap()
+        .ordinal = 1;
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.journey.as_mut().unwrap()[1].checkpoint = None;
+    let replay = BackupJourneyPlan {
+        checkpoint: None,
+        id: uuid::Uuid::from_u128(3),
+        course_id: "en".into(),
+        day,
+        activity: format!("ReplayRecall/{ID}/0"),
+        slots: vec![BackupJourneySlot {
+            recognized: None,
+            recognition_choices: None,
+            self_rating: None,
+            item_id: completion["item_id"].as_str().unwrap().into(),
+            item_revision: completion["revision"].as_u64().unwrap() as u32,
+            generation: None,
+            completion_event_id: None,
+            completion_day: None,
+        }],
+    };
+    backup.journey.as_mut().unwrap().push(replay);
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_ok());
+    let replay_slot = &mut backup.journey.as_mut().unwrap()[2].slots[0];
+    replay_slot.completion_event_id = Some(completion["event_id"].as_str().unwrap().into());
+    replay_slot.completion_day = Some(day);
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.journey.as_mut().unwrap().pop();
+    backup.journey.as_mut().unwrap().push(BackupJourneyPlan {
+        checkpoint: None,
+        id: uuid::Uuid::from_u128(4),
+        course_id: "en".into(),
+        day,
+        activity: "MeaningRating".into(),
+        slots: vec![BackupJourneySlot {
+            recognized: None,
+            recognition_choices: None,
+            self_rating: Some("Hard".into()),
+            item_id: completion["item_id"].as_str().unwrap().into(),
+            item_revision: completion["revision"].as_u64().unwrap() as u32,
+            generation: None,
+            completion_event_id: None,
+            completion_day: Some(day),
+        }],
+    });
+    let rated = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
+    assert_eq!(rated.events, backup.events);
+    backup.journey.as_mut().unwrap().last_mut().unwrap().slots[0].self_rating =
+        Some("Perfect".into());
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    let recognition = backup.journey.as_mut().unwrap().last_mut().unwrap();
+    recognition.activity = "Recognition".into();
+    recognition.slots[0].self_rating = None;
+    recognition.slots[0].recognized = Some(true);
+    let ordered_choices = vec!["third".into(), "first".into(), "second".into()];
+    recognition.slots[0].recognition_choices = Some(ordered_choices.clone());
+    let restored = unpack_backup(&pack_backup(&backup, ID).unwrap()).unwrap().1;
+    assert_eq!(
+        restored.journey.unwrap().last().unwrap().slots[0].recognition_choices,
+        Some(ordered_choices)
+    );
+    backup.journey.as_mut().unwrap().last_mut().unwrap().slots[0].recognition_choices =
+        Some(vec!["same".into(), "same".into(), "distinct".into()]);
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.journey.as_mut().unwrap().pop();
+    let slot = &mut backup.journey.as_mut().unwrap()[0].slots[0];
+    slot.completion_day = Some(day - 1);
+    assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+    backup.journey.as_mut().unwrap()[0].slots[0].completion_day = Some(day);
     backup.events[1]["schedule"]["difficulty"] = 99.into();
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
     backup.events[1] = backup.events[0].clone();
     assert!(unpack_backup(&pack_backup(&backup, ID).unwrap()).is_err());
+}
+
+#[test]
+fn audio_sidecar_refuses_untrusted_paths_and_stale_text_before_loading() {
+    let content = smrutra_core::Content::from_json(include_str!(
+        "../../../specs/fixtures/learning-demo-v2.json"
+    ))
+    .unwrap();
+    for (role, text, hash) in [
+        ("target", "impulsive", "../bad".to_string()),
+        ("meaning", "wrong definition", "a".repeat(64)),
+        ("unexpected", "impulsive", "a".repeat(64)),
+    ] {
+        let row = format!("learning-sense-0\t1\t{role}\t{text}\t{hash}\t2880\t480\n");
+        assert!(
+            smrutra_core::portable::audio_pack(std::slice::from_ref(&content), &row, |_| panic!(
+                "invalid lookup"
+            ))
+            .is_err()
+        );
+    }
+    let row = format!(
+        "learning-sense-0\t1\ttarget\timpulsive\t{}\t2880\t480\n",
+        "a".repeat(64)
+    );
+    assert!(smrutra_core::portable::audio_pack(&[content], &row, |_| Ok(vec![0; 2880])).is_err());
 }

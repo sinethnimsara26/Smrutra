@@ -5,6 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.kapt") version "2.3.21"
 }
 
+val auditSandbox = providers.gradleProperty("auditSandbox").isPresent
+
 android {
     namespace = "com.smrutra.app"
     compileSdk = 36
@@ -13,9 +15,12 @@ android {
         applicationId = "com.smrutra.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        if (providers.gradleProperty("auditSandbox").isPresent) applicationIdSuffix = ".audit"
-        versionName = "0.4.0-dev"
+        versionCode = 10
+        if (auditSandbox) applicationIdSuffix = ".audit"
+        resValue("bool", "audit_solid_chrome",
+            (auditSandbox && providers.gradleProperty("auditSolidChrome").isPresent).toString())
+        manifestPlaceholders["launcherLabel"] = "@string/app_name"
+        versionName = "0.6.0-dev"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -26,7 +31,14 @@ android {
             assets.srcDir(layout.buildDirectory.dir("fontAudit"))
         }
     }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "release.pro")
+        }
+    }
     buildFeatures { compose = true }
+    sourceSets.named("main") { assets.srcDir(layout.buildDirectory.dir("journeyDemoAssets")) }
     sourceSets.named("androidTest") { assets.srcDir("schemas") }
     sourceSets.named("main") {
         jniLibs.srcDir(layout.buildDirectory.dir("rustJni"))

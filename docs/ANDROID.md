@@ -1,5 +1,7 @@
 # Smrutra Android development build
 
+Before changing Android features, read the [performance guide](ANDROID-PERFORMANCE.md) for reusable patterns, rejected experiments and device checks.
+
 On the Windows build host use JDK 21, Gradle 8.13 (wrapper supplied), SDK platform 36, Build Tools 35.0.0 or newer, and the pinned Android NDK r27c (27.2.12479018). The device build uses arm64-v8a, minSdk 26 and package ID `com.smrutra.app`. The Gradle distribution is checksummed by the wrapper. The Windows NDK r27c archive SHA-1 from the official release is `ac5f7762764b1f15341094e148ad4f847d050c38`. Install the matching Rust target once:
 
 ```powershell

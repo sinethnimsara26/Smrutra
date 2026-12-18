@@ -1,0 +1,73 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "id": "recognition-entry-kiln",
+      "language": "en",
+      "form": "kiln",
+      "senses": [
+        {
+          "id": "recognition-sense-kiln",
+          "revision": 1,
+          "meaning": "An oven for firing pottery.",
+          "part_of_speech": "noun",
+          "item": {
+            "id": "recognition-item-kiln",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "recognition-entry-orchard",
+      "language": "en",
+      "form": "orchard",
+      "senses": [
+        {
+          "id": "recognition-sense-orchard",
+          "revision": 1,
+          "meaning": "Land planted with fruit trees.",
+          "part_of_speech": "noun",
+          "item": {
+            "id": "recognition-item-orchard",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "recognition-entry-harbor",
+      "language": "en",
+      "form": "harbor",
+      "senses": [
+        {
+          "id": "recognition-sense-harbor",
+          "revision": 1,
+          "meaning": "A sheltered inlet for vessels.",
+          "part_of_speech": "noun",
+          "item": {
+            "id": "recognition-item-harbor",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    },
+    {
+      "id": "recognition-entry-compass",
+      "language": "en",
+      "form": "compass",
+      "senses": [
+        {
+          "id": "recognition-sense-compass",
+          "revision": 1,
+          "meaning": "An instrument that indicates direction.",
+          "part_of_speech": "noun",
+          "item": {
+            "id": "recognition-item-compass",
+            "skill": "meaning_to_form"
+          }
+        }
+      ]
+    }
+  ]
+}

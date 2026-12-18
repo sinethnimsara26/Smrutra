@@ -2,7 +2,9 @@ param(
     [Parameter(Mandatory)] [string] $Sdk,
     [string] $Gradle = "$PSScriptRoot/gradlew.bat",
     [switch] $DeviceTests,
-    [switch] $Release
+    [switch] $Release,
+    [string] $JourneyPortrait,
+    [string] $JourneyReactionPortrait
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,6 +34,34 @@ try {
     cargo run --locked -p smrutra -- pack specs/fixtures/learning-demo-v2.json $learningTemp --package-id 27780041-afc8-42c6-b318-5f7ecbfeb048
     if ($LASTEXITCODE) { throw 'Learning sample build failed' }
     Move-Item -LiteralPath $learningTemp -Destination $learningAsset -Force
+    $recognitionAsset = Join-Path $assets.FullName 'recognition-demo.smrpack'
+    $recognitionTemp = Join-Path $assets.FullName ([guid]::NewGuid().ToString() + '.tmp')
+    cargo run --locked -p smrutra -- pack specs/fixtures/recognition-demo-v2.json $recognitionTemp --package-id a6c644c8-f2a1-4e25-ad6b-a92eaf291cad
+    if ($LASTEXITCODE) { throw 'Recognition sample build failed' }
+    Move-Item -LiteralPath $recognitionTemp -Destination $recognitionAsset -Force
+    & {
+        $demoAssets = New-Item -ItemType Directory -Force "$PSScriptRoot/app/build/journeyDemoAssets"
+        $demoTemp = Join-Path $demoAssets.FullName ([guid]::NewGuid().ToString() + '.tmp')
+        cargo run --locked -p smrutra -- pack specs/fixtures/journey-demo-hindi-v2.json $demoTemp --package-id 5aacea38-f6dd-4a28-9f76-cae9f5850e92
+        if ($LASTEXITCODE) { throw 'Hindi journey demo build failed' }
+        Move-Item -LiteralPath $demoTemp -Destination (Join-Path $demoAssets.FullName 'journey-hindi.smrpack') -Force
+    }
+    if ($JourneyPortrait) {
+        $portrait = Get-Item -LiteralPath $JourneyPortrait
+        if ($portrait.Extension -ne '.webp' -or $portrait.Length -gt 512KB) {
+            throw 'Journey portrait must be a WebP no larger than 512 KiB.'
+        }
+        $cast = New-Item -ItemType Directory -Force "$PSScriptRoot/app/build/localCastAssets/cast/recall"
+        Copy-Item -LiteralPath $portrait.FullName -Destination (Join-Path $cast.FullName 'journey.full.webp')
+    }
+    if ($JourneyReactionPortrait) {
+        $reaction = Get-Item -LiteralPath $JourneyReactionPortrait
+        if ($reaction.Extension -ne '.webp' -or $reaction.Length -gt 512KB) {
+            throw 'Journey reaction portrait must be a WebP no larger than 512 KiB.'
+        }
+        $cast = New-Item -ItemType Directory -Force "$PSScriptRoot/app/build/localCastAssets/cast/recall"
+        Copy-Item -LiteralPath $reaction.FullName -Destination (Join-Path $cast.FullName 'journey.reaction.webp')
+    }
     $tasks = @(':app:testDebugUnitTest', ':app:assembleDebug')
     if ($DeviceTests) {
         # Connected tests may remove the target package. Only target the disposable sandbox.
