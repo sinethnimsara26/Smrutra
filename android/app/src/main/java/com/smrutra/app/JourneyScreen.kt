@@ -9,7 +9,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.input.pointer.pointerInput
@@ -65,8 +64,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
@@ -646,10 +643,10 @@ private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boo
                         tween(if (!motion) 0 else if (targetState) PANEL_IN_MS else PANEL_OUT_MS,
                             easing = androidx.compose.animation.core.LinearEasing)
                     }, label = "Attached card") { if (it) 1f else 0f }
-                    var detail by remember(slot, density.fontScale) { mutableStateOf(false) }
                     val body: @Composable () -> Unit = {
                         val tight = slot.height < with(density) { 196.dp.roundToPx() }
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (tight) 8.dp else 12.dp),
+                        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = if (tight) 8.dp else 12.dp),
                             verticalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 6.dp)) {
                             Text(title, color = Color.White, style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold)
@@ -663,32 +660,41 @@ private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boo
                                 resolved == 0 -> "Start"
                                 else -> "Continue"
                             }
-                            GameButton(primary, if (finished) review ?: dismiss else start,
-                                Modifier.fillMaxWidth(), enabled = dateAvailable && expanded,
-                                reducedMotion = !motion, face = color, ink = JourneyActionText)
-                            if (finished && extra != null && dateAvailable) {
-                                OutlinedButton(onClick = extra, enabled = expanded,
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, color),
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                                    Text("Extra work", color = Color.White)
-                                }
+                            val action: @Composable (Modifier) -> Unit = { modifier ->
+                                GameButton(primary, if (finished) review ?: dismiss else start,
+                                    modifier, enabled = dateAvailable && expanded,
+                                    reducedMotion = !motion, face = color, ink = JourneyActionText)
                             }
+                            if (finished && extra != null && dateAvailable) {
+                                val secondary: @Composable (Modifier) -> Unit = { modifier ->
+                                    OutlinedButton(onClick = extra, enabled = expanded,
+                                        contentPadding = PaddingValues(horizontal = 8.dp),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, color),
+                                        modifier = modifier.heightIn(min = 48.dp)) {
+                                        Text("Extra work", color = Color.White)
+                                    }
+                                }
+                                BoxWithConstraints {
+                                    if (maxWidth >= 276.dp * density.fontScale) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically) {
+                                            action(Modifier.weight(1f))
+                                            secondary(Modifier.weight(1f))
+                                        }
+                                    } else {
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            action(Modifier.fillMaxWidth())
+                                            secondary(Modifier.fillMaxWidth())
+                                        }
+                                    }
+                                }
+                            } else action(Modifier.fillMaxWidth())
                         }
                     }
-                    if (detail) {
-                        if (expanded) ActivityDetails(dismiss, body)
-                    } else Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
-                        // Measure the full, unscrolled surface. Never place a partially visible action.
-                        Box(Modifier.layout { measurable, limits ->
-                            val card = measurable.measure(limits.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
-                            if (card.height > minOf(slot.height, limits.maxHeight)) {
-                                detail = true
-                                layout(1, 1) {}
-                            } else layout(card.width, card.height) { card.place(0, 0) }
-                        }.padding(top = if (slot.below) pointerDepth else 0.dp)
-                            .pointerInput(Unit) {
-                                detectVerticalDragGestures { change, _ -> change.consume() }
-                            }) {
+                    Popup(position, onDismissRequest = dismiss, properties = PopupProperties(focusable = true)) {
+                        // Keep the anchor and glass rim fixed when large text needs scrolling.
+                        Box(Modifier.heightIn(max = with(density) { slot.height.coerceAtLeast(1).toDp() })
+                            .padding(top = if (slot.below) pointerDepth else 0.dp)) {
                             Surface(Modifier.widthIn(max = 480.dp).fillMaxWidth(.91f)
                                 .graphicsLayer {
                                     val t = arrival.value
@@ -703,7 +709,8 @@ private fun RecallNode(ticker: BubbleTicker, node: PlannedJourney, expanded: Boo
                                 border = androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = .84f)),
                                 color = JourneyPopupBackground, shadowElevation = 6.dp) {
                                 Box(Modifier.panelGlass { arrival.value }
-                                    .background(Color(0x44102032)).drawBehind {
+                                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(
+                                        Color(0x228DEAFF), Color.Transparent, Color(0x30102032)))).drawBehind {
                                         val x = position.pointer?.x?.toFloat() ?: size.width / 2
                                         val y = if (slot.below) 0f else size.height
                                         val spread = (14f + 16f * arrival.value).dp.toPx()
@@ -806,21 +813,6 @@ internal fun activityDescription(activity: JourneyActivity) = when (activity) {
     JourneyActivity.MeaningRating -> "Rate how well you remember the meaning."
     JourneyActivity.Recognition -> "Choose the meaning of the word."
     else -> "Remember the word from its meaning."
-}
-
-@Composable
-private fun ActivityDetails(close: () -> Unit, content: @Composable () -> Unit) {
-    Dialog(close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize(), color = JourneyPopupBackground) {
-            Column(Modifier.appLight().safeDrawingPadding()) {
-                TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) { Text("Back", color = Color.White) }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.Center) {
-                    Box(Modifier.padding(12.dp).glassSurface()) { content() }
-                }
-            }
-        }
-    }
 }
 
 internal data class PopupSlot(val top: Int, val bottom: Int, val below: Boolean) {
