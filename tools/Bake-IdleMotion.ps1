@@ -35,16 +35,16 @@ public static class IdleBake {
             }
         }
     }
-    public static void Pack(string folder, string raw, int start, int w, int h, int padX, int padY, bool quick) {
-        byte[] row=new byte[w*h*4*15];
-        for(int i=0;i<15;i++){
+    public static void Pack(string folder, string raw, int start, int w, int h, int padX, int padY, bool quick, int count) {
+        byte[] row=new byte[w*h*4*count];
+        for(int i=0;i<count;i++){
             // Accelerate through occlusions where the palm crosses the torso.
             int[] fast = {0,1,2,3,4,5,7,22,24,25,26,27,28,29,30};
-            int frame = quick ? fast[i] : (w == 256 ? 2*i+1 : i);
+            int frame = count==31 ? i : count==21 ? (i<10 ? i : i+10) : quick ? fast[i] : (w == 256 ? 2*i+1 : i);
             using(var b=new Bitmap(Path.Combine(folder,(start+frame).ToString("D8")+".png"))){
                 var bits=b.LockBits(new Rectangle(padX,padY,w,h),ImageLockMode.ReadOnly,PixelFormat.Format32bppArgb);
                 for(int y=0;y<h;y++){
-                    int dst=(y*w*15+i*w)*4;
+                    int dst=(y*w*count+i*w)*4;
                     Marshal.Copy(IntPtr.Add(bits.Scan0,y*bits.Stride),row,dst,w*4);
                     for(int x=dst;x<dst+w*4;x+=4){
                         int green=row[x+1]-Math.Max(row[x],row[x+2]);
@@ -103,8 +103,9 @@ if ($Lesson) {
         elseif($a -like '*-ready'){$key=$b}
         elseif($a -like '*-think'){$key=$a}
         else{continue}
-        [IdleBake]::Pack($out,"$root/lesson.raw",2+32*$i,256,256,0,0,($key -like "day*"))
-        & ffmpeg -v error -y -f rawvideo -pixel_format bgra -video_size 3840x256 -i "$root/lesson.raw" -frames:v 1 -c:v libwebp -q:v 94 "$dest/$key.webp"
+        $count=if($key -notmatch '-(again|good|easy)$'){15}elseif($key -like 'day*'){21}else{31}
+        [IdleBake]::Pack($out,"$root/lesson.raw",2+32*$i,256,256,0,0,($key -like "day*"),$count)
+        & ffmpeg -v error -y -f rawvideo -pixel_format bgra -video_size "$($count*256)x256" -i "$root/lesson.raw" -frames:v 1 -c:v libwebp -q:v 94 "$dest/$key.webp"
         if($LASTEXITCODE){throw $key}
     }
     return
@@ -142,7 +143,7 @@ foreach($day in $Days) {
         $b=$order[$i+1]
         if($done["$b-$a"] -or $done["$a-$b"]){continue}
         $done["$a-$b"]=$true
-        [IdleBake]::Pack($out,"$root/strip.raw",2+16*$i,180,304,6,8,($false))
+        [IdleBake]::Pack($out,"$root/strip.raw",2+16*$i,180,304,6,8,($false),15)
         & ffmpeg -v error -y -f rawvideo -pixel_format bgra -video_size 2700x304 -i "$root/strip.raw" -frames:v 1 -c:v libwebp -q:v 85 "$dest/$a-$b.webp"
         if($LASTEXITCODE){throw "Failed $day/$a-$b"}
     }

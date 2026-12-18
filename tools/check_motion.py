@@ -35,7 +35,8 @@ for look in looks:
         with Image.open(asset) as im:
             assert im.width == im.height and im.width >= 256 and 'A' in im.getbands(), asset
         if pose != 'ready':
-            validate(root/'bridges'/f'{look}-{pose}.webp',256,256,15)
+            count = (21 if look.startswith('day') else 31) if pose in ('again','good','easy') else 15
+            validate(root/'bridges'/f'{look}-{pose}.webp',256,256,count)
     for motion in motions:
         assert all(p == 'ready' or root/'bridges'/f'{look}-{p}.webp' in counts for p in motion)
 print('Questions',len(counts),sum(counts.values()),'finishes',len(looks)*len(motions))

@@ -6,6 +6,9 @@ import androidx.compose.runtime.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -56,25 +59,29 @@ internal fun still(look: String, pose: String): String {
     return "cast/wardrobe/${look.last()}/lesson-$name.webp"
 }
 
-internal suspend fun playStrip(ms: Int, reverse: Boolean, show: (Int) -> Unit) {
+internal suspend fun playStrip(ms: Int, reverse: Boolean, count: Int = 15, show: (Int) -> Unit) {
     val start = withFrameNanos { it }
     var step = 0
-    while (step < 15) {
-        show(if (reverse) 14-step else step)
-        step = withFrameNanos { ((it-start)*15 / (ms*1000000L)).toInt() }
+    while (step < count) {
+        show(if (reverse) count-1-step else step)
+        step = withFrameNanos { ((it-start)*count / (ms*1000000L)).toInt() }
     }
 }
 
 @Composable
 internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
                       modifier: Modifier = Modifier, finish: Int? = null,
-                      pulse: MutableFloatState? = null, settled: Boolean = false) {
+                      pulse: MutableFloatState? = null, settled: Boolean = false, breeze: State<Float>? = null) {
     val assets = LocalContext.current.assets
     val target by rememberUpdatedState(pose)
     val animate = !reduced && android.animation.ValueAnimator.areAnimatorsEnabled()
     val active = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     key(look, animate, finish) {
         var image by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+        val hair = remember(look,finish) { if (finish != null && animate) HairMesh(look.startsWith("day")) else null }
+        var expressionPose by remember { mutableStateOf(pose) }
+        var amount by remember { mutableFloatStateOf(1f) }
+        var resting by remember { mutableStateOf(false) }
         val eyes = remember(look) { eyesFor(look) }
         var eyelids by remember { mutableFloatStateOf(0f) }
         var frame by remember { mutableIntStateOf(0) }
@@ -85,34 +92,44 @@ internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
                 suspend fun load(path: String) = withContext(Dispatchers.IO) {
                     CastCache.load(assets,listOf(path),1)?.asImageBitmap()
                 }
+                resting = false
                 eyelids = 0f
                 pulse?.floatValue = 0f
                 val perform = finish != null && animate && !settled && !played
                 played = true
                 var current = if (perform) "ready" else target
                 image = load(still(look,current))
+                expressionPose = current
+                amount = 1f
                 if (opacity.value < 1f) launch { opacity.animateTo(1f, androidx.compose.animation.core.tween(150)) }
                 frame = 0
+                var returning: androidx.compose.ui.graphics.ImageBitmap? = null
                 suspend fun move(next: String) {
                     if (next == current) return
                     android.util.Log.d("Immersion","$look $current>$next finish=$finish")
                     val end = async { load(still(look,next)) }
                     if (animate) {
                         val edge = if (current == "ready") next else current
-                        val strip = load("cast/bridges/$look-$edge.webp")
-                        if (strip != null) playStrip(if (finish == null) 475 else 510,
-                            (current == "ready") == (edge == "think")) {
+                        val strip = returning ?: load("cast/bridges/$look-$edge.webp")
+                        returning = if (finish != null && next != "ready") strip else null
+                        val count = strip?.let { it.width / it.height } ?: 15
+                        if (strip != null) playStrip(if (finish == null) 475 else if (next == "ready") 625 else 560,
+                            (current == "ready") == (edge == "think"), count) {
                                 image = strip
+                                expressionPose = edge
+                                amount = if (edge == "think") 1f-(it+1f)/(count+1) else (it+1f)/(count+1)
                                 frame = it
-                                pulse?.floatValue = kotlin.math.sin(Math.PI * it / 14).toFloat()
+                                pulse?.floatValue = kotlin.math.sin(Math.PI * it / (count-1)).toFloat()
                             }
                     }
                     pulse?.floatValue = 0f
                     image = end.await()
+                    expressionPose = next
+                    amount = 1f
                     frame = 0
                     current = next
                 }
-                if (perform && finish != null) {
+                if (perform) {
                     val first = listOf("easy","good","again")[finish]
                     move(first)
                     delay(290)
@@ -122,6 +139,7 @@ internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
                     move("ready")
                 }
                 if (finish != null && animate) {
+                    resting = true
                     delay(690)
                     while (isActive) {
                         val start = withFrameNanos { it }
@@ -141,9 +159,13 @@ internal fun Portrait(look: String, pose: String, size: Int, reduced: Boolean,
         Canvas(modifier.size(size.dp).graphicsLayer { alpha = opacity.value }) {
             val img = image ?: return@Canvas
             val side = img.height
-            drawImage(img,srcOffset=IntOffset(frame*side,0),srcSize=IntSize(side,side),
+            if (resting && hair != null && breeze != null) {
+                val phase = breeze.value
+                drawIntoCanvas { hair.draw(it.nativeCanvas,img.asAndroidBitmap(),this.size.width,phase) }
+            } else drawImage(img,srcOffset=IntOffset(frame*side,0),srcSize=IntSize(side,side),
                 dstSize=IntSize(this.size.width.toInt(),this.size.height.toInt()),
                 filterQuality=androidx.compose.ui.graphics.FilterQuality.Medium)
+            expression(look,expressionPose,amount)
             blink(eyes,look.startsWith("day"),eyelids)
         }
     }

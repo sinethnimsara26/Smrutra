@@ -1,6 +1,9 @@
 package com.smrutra.app
 
 import androidx.compose.animation.core.*
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -61,14 +64,47 @@ internal fun Modifier.arrive(clock: State<Float>, start: Int, distance: Float = 
 @Composable
 private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int, finale: Finale) {
 
+    val breeze = remember(finale) { mutableFloatStateOf(0f) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    val moving = focused && !reduced && android.animation.ValueAnimator.areAnimatorsEnabled() &&
+        !androidx.compose.ui.platform.LocalContext.current.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
+    LaunchedEffect(lifecycle, moving, breeze) {
+        if (moving) lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            var last = android.os.SystemClock.uptimeMillis()
+            while (isActive) {
+                delay(40)
+                val now = android.os.SystemClock.uptimeMillis()
+                breeze.floatValue = (breeze.floatValue + (now-last).coerceAtMost(100)*.00088f) % (4f*PI.toFloat())
+                last = now
+            }
+        }
+    }
+    val star = remember { Path() }
     val pulse = remember(finale) { mutableFloatStateOf(0f) }
     Box(Modifier.size(side.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val ms = timer.value
             val r = size.minDimension / 2
+            val phase = breeze.floatValue
+            val drift = sin(phase)
+            val shine = center + Offset(.22f*r*drift, .16f*r*cos(phase))
+            drawCircle(Brush.radialGradient(listOf(Sky.copy(.21f), Color.Transparent), shine, r), r, shine)
+            val ring = r*(.89f+.014f*drift+.04f*pulse.floatValue)
+            val pearl = Color.White.copy(.74f)
+            val ice = Sky.copy(.12f)
+            rotate(36f*drift + 10f*pulse.floatValue,center) {
+                val rim = Brush.sweepGradient(listOf(ice,pearl,ice,Gold.copy(.42f),ice,pearl,ice),center)
+                drawCircle(rim,ring,alpha=.29f,style=androidx.compose.ui.graphics.drawscope.Stroke(9.dp.toPx()))
+                drawArc(rim, -148f, 83f, false, center-Offset(ring,ring),
+                    androidx.compose.ui.geometry.Size(2*ring,2*ring),
+                    style=androidx.compose.ui.graphics.drawscope.Stroke(2.3.dp.toPx(),cap=StrokeCap.Round))
+                drawCircle(rim,ring,style=androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+                drawCircle(rim,ring-5.dp.toPx(),alpha=.44f,style=androidx.compose.ui.graphics.drawscope.Stroke(.7.dp.toPx()))
+            }
             drawCircle(Brush.radialGradient(listOf(Gold.copy(.22f), Color.Transparent),
                 center, r), r)
-            repeat(22) { i ->
+            if (ms < 1500f) repeat(22) { i ->
                 val f = ms.progress(80 + i % 4 * 45, 1100 + i % 5 * 100)
                 val angle = i * 2.39996f
                 val radius = r * (.32f + .78f * (1 - (1-f).pow(3)))
@@ -82,15 +118,16 @@ private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int, finale: 
             repeat(6) { i ->
                 val beat = pulse.floatValue
                 val orbit = if (reduced || finale.seen) 0f else ms.progress(0,1780)
-                val angle = i * 1.0472f - .38f + .42f*(orbit-1f) + beat * (if (i%2==0) .13f else -.10f)
+                val twinkle = sin(phase*2f+i*1.7f)
+                val angle = .10f*sin(phase+i) + i * 1.0472f - .38f + .42f*(orbit-1f) + beat * (if (i%2==0) .13f else -.10f)
                 val point = center + Offset(cos(angle)*r*(.93f+.06f*beat),
-                    sin(angle)*r*(.89f+.05f*beat)-r*.04f*beat)
-                val a = (if (i%2 == 0) 9.dp else 6.dp).toPx() * (1 + .38f*beat + ms.arc(140+i*90,500+i*90))
-                val path = Path()
+                    sin(angle)*r*(.89f+.05f*beat)-r*.04f*beat + r*.042f*twinkle)
+                val a = (if (i%2 == 0) 9.dp else 6.dp).toPx() * (1 + .23f*twinkle + .38f*beat + ms.arc(140+i*90,500+i*90))
+                val path = star.apply { rewind() }
                 repeat(8) { n ->
                     val d = if (n%2 == 0) a else a*.32f
-                    val x = point.x + cos(n*.785398f+beat*.52f)*d
-                    val y = point.y + sin(n*.785398f+beat*.52f)*d
+                    val x = point.x + cos(n*.785398f+beat*.52f + drift*.32f)*d
+                    val y = point.y + sin(n*.785398f+beat*.52f + drift*.32f)*d
                     if (n == 0) path.moveTo(x,y) else path.lineTo(x,y)
                 }
                 path.close()
@@ -105,7 +142,7 @@ private fun TrophyArt(timer: State<Float>, reduced: Boolean, side: Int, finale: 
                 blendMode = BlendMode.DstIn)
         }, contentAlignment = Alignment.BottomCenter) {
             val size = (side*.93f).toInt()
-            Portrait(finale.look, "ready", size, reduced, finish = finale.style, pulse = pulse, settled = finale.seen)
+            Portrait(finale.look, "ready", size, reduced, finish = finale.style, pulse = pulse, settled = finale.seen, breeze = breeze)
         }
     }
 }
@@ -125,18 +162,18 @@ private fun StatCard(stat: ResultStat, index: Int, timer: State<Float>, modifier
             verticalAlignment = Alignment.CenterVertically) {
             Text(stat.label, Modifier.weight(1f), color = Color(0xFFE4EFF7),
                 fontFamily = MascotDisplayFont, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text("$number${stat.suffix}", color = accent, fontFamily = MascotDisplayFont,
-                fontWeight = FontWeight.ExtraBold, fontSize = 24.sp)
+            Text("$number${stat.suffix}", color = accent, fontFamily = WordmarkFont,
+                fontWeight = FontWeight.Bold, fontSize = 28.sp)
         }
         return
     }
-    Column(cell.padding(vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("$number${stat.suffix}", color = accent, fontFamily = MascotDisplayFont,
-            fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, fontSize = 29.sp,
-            lineHeight = 32.sp, textAlign = TextAlign.Center)
+    Column(cell.padding(vertical = 21.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("$number${stat.suffix}", color = accent, fontFamily = WordmarkFont,
+            fontWeight = FontWeight.Bold, letterSpacing = .3.sp, fontSize = 36.sp,
+            lineHeight = 40.sp, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"), textAlign = TextAlign.Center)
         Text(stat.label, color = Color(0xFFE4EFF7), fontFamily = MascotDisplayFont,
             fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 21.sp,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -175,7 +212,7 @@ internal fun LessonFinish(id: String, title: String, message: String, stats: Lis
                         if (row > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = Color.White.copy(.18f))
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             entries.forEachIndexed { i, stat ->
-                                if (i > 0) Spacer(Modifier.width(1.dp).height(48.dp)
+                                if (i > 0) Spacer(Modifier.width(1.dp).height(66.dp)
                                     .background(Brush.verticalGradient(listOf(Color.Transparent,
                                         Color.White.copy(.5f), Color.Transparent))))
                                 StatCard(stat, row * columns + i, timer, Modifier.weight(1f), wideText)

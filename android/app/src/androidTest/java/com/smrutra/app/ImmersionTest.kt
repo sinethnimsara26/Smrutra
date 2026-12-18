@@ -14,6 +14,30 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ImmersionTest {
+    @Test fun inspectExpressions() {
+        val args = InstrumentationRegistry.getArguments()
+        org.junit.Assume.assumeTrue(args.getString("expressions") == "true")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xff132643))) {
+                        val side = (maxWidth.value / 4).toInt()
+                        Column(Modifier.align(androidx.compose.ui.Alignment.Center)) {
+                            ratingLooks.forEach { look ->
+                                Row {
+                                    listOf("ready","hard","again","think").forEach {
+                                        Portrait(look,it,side,true)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            SystemClock.sleep(12000)
+        }
+    }
+
     @Test fun restoredLooksAndCompletion() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         check(context.packageName.endsWith(".audit"))
@@ -55,11 +79,11 @@ class ImmersionTest {
                 activity.setContent {
                     val i = index.intValue
                     key(i) {
-                        val look = cases[i % cases.size]
+                        val look = args.getString("look") ?: cases[i % cases.size]
                         val variant = (i + i / cases.size) % 3
                         Box(Modifier.fillMaxSize().background(Color(0xff111c37))) {
-                            LessonFinish("sample$i","Lesson complete!","4 meanings practiced",
-                                listOf(ResultStat("Correct",3),ResultStat("Best run",2)),
+                            LessonFinish("sample$i","Review complete!","Perfect! You got all 4 right.",
+                                recognitionStats(List(4) { true }),
                                 false,true,"Continue",{},Finale(look,variant,false))
                         }
                     }
@@ -68,7 +92,7 @@ class ImmersionTest {
             val count = args.getString("count")?.toInt() ?: 36
             repeat(count) { i ->
                 scenario.onActivity { index.intValue = i }
-                SystemClock.sleep(4500)
+                SystemClock.sleep(args.getString("hold")?.toLong() ?: 4500)
             }
         }
     }

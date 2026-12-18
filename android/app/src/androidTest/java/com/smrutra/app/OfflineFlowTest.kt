@@ -108,16 +108,18 @@ class OfflineFlowTest {
                 checkNotNull(android.graphics.BitmapFactory.decodeStream(it))
             }
             try {
-                assertEquals(3840, strip.width)
+                val count = if (key.substringAfterLast('-') !in setOf("again","good","easy")) 15
+                    else if (key.startsWith("day")) 21 else 31
+                assertEquals(count*256, strip.width)
                 assertEquals(256, strip.height)
                 assertTrue(strip.hasAlpha())
                 val pixels = IntArray(256 * 256)
-                val hashes = (0..14).map { frame ->
+                val hashes = (0 until count).map { frame ->
                     strip.getPixels(pixels, 0, 256, frame * 256, 0, 256, 256)
                     assertTrue(key, pixels.count { android.graphics.Color.alpha(it) > 128 } in 8000..62000)
                     pixels.contentHashCode()
                 }
-                assertEquals(key, 15, hashes.distinct().size)
+                assertEquals(key, count, hashes.distinct().size)
             } finally { strip.recycle() }
         }
         val victory = assets.open("cast/motion/victory.webp").use {
